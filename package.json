@@ -15,7 +15,8 @@
     "relay:sim": "tsx server/relay/sim/run.ts",
     "pack": "tsx tools/pack/cli.ts",
     "quality:mutate": "tsx tools/quality/mutate.ts",
-    "quality:probe": "tsx tools/quality/probe.ts"
+    "quality:probe": "tsx tools/quality/probe.ts",
+    "quality:oversize": "tsx tools/quality/oversize.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -9,7 +9,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["engine/src/**", "contracts/src/**", "server/relay/src/**", "tools/**/*.ts"],
-      exclude: ["**/*.test.ts", "**/index.ts", "tools/pack/cli.ts", "tools/quality/mutate.ts", "tools/evidence/sensitivity.ts"],
+      exclude: ["**/*.test.ts", "**/index.ts", "tools/pack/cli.ts", "tools/quality/mutate.ts", "tools/quality/oversize.ts", "tools/evidence/sensitivity.ts"],
       thresholds: { statements: 90, branches: 85, functions: 90, lines: 90 },
     },
   },
