@@ -6,3 +6,5 @@ dist
 *.zip
 keys/
 *.pem
+
+coverage/

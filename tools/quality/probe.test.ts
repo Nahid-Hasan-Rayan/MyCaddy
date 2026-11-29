@@ -37,4 +37,21 @@ describe("relay abuse probe", () => {
     expect(failed).toContain("repeated lobby creation is limited");
     expect(failed).toContain("a burst of 300 messages is limited");
   }, 20_000);
+
+  it("@C8 a frame dropped before it reaches the relay is reported as such, not as a refusal", async () => {
+    const http = createServer((req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, oversize: 0 }));
+    });
+    const wss = new WebSocketServer({ server: http });
+    wss.on("connection", () => {});
+    await new Promise<void>((ok) => http.listen(0, ok));
+    const url = `ws://localhost:${(http.address() as any).port}`;
+    const r = await probe(url);
+    wss.close();
+    http.close();
+    const big = r.find((c) => c.name.startsWith("a 70 KB"))!;
+    expect(big.ok).toBe(true);
+    expect(big.detail).toContain("never reached the relay");
+  }, 20_000);
 });

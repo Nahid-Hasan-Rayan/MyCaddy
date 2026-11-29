@@ -252,6 +252,12 @@
     "line": 17
   },
   {
+    "tag": "C8",
+    "title": "@C8 a frame dropped before it reaches the relay is reported as such, not as a refusal",
+    "file": "tools/quality/probe.test.ts",
+    "line": 41
+  },
+  {
     "tag": "F3",
     "title": "@Q3 @F3 four phones, one drop and rejoin, one relay restart, 0 lost events",
     "file": "server/relay/test/lobby.e2e.test.ts",
@@ -316,6 +322,18 @@
     "title": "@Q7 draws a plot",
     "file": "tools/evidence/gps.test.ts",
     "line": 49
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 measures the distance error against tape marks",
+    "file": "tools/evidence/gps.test.ts",
+    "line": 61
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 needs a start point and moved readings, and reads its csv",
+    "file": "tools/evidence/gps.test.ts",
+    "line": 70
   },
   {
     "tag": "R1",
@@ -567,13 +585,13 @@
     "tag": "R1",
     "title": "@R1 health reports counts only, never names or scores",
     "file": "server/relay/test/security.test.ts",
-    "line": 164
+    "line": 166
   },
   {
     "tag": "R1",
     "title": "@R1 the largest allowed message full of empty objects is rejected quickly",
     "file": "server/relay/test/security.test.ts",
-    "line": 178
+    "line": 180
   },
   {
     "tag": "R2",

@@ -10,7 +10,7 @@ Author: Nahid Hasan Rayan.
 | `engine/` | Pure TypeScript rules, hazard maths, twin and load logic. No react-native or expo imports. |
 | `contracts/` | zod schemas, fixtures and `VERSION` for the relay, proxy, course pack and export. |
 | `server/` | Relay (done, P2). Optional AI proxy later. |
-| `tools/` | Trace collector and course facts now. Mock servers, pack tools and evidence scripts later. |
+| `tools/` | Trace collector, course facts, OSM coverage, pack signer and builder, evidence scripts, fuzz, mutation test and relay probe. |
 | `docs/` | Hosting limits, branch rules, course focus, generated trace table. |
 
 ## Install and run
@@ -23,6 +23,8 @@ npm run trace
 npm run engine:types
 npx tsx tools/osm/coverage.ts path/to/export.geojson
 npm run relay:sim
+npm run quality:mutate
+npm run quality:probe -- wss://your-relay
 ```
 
 Node 22 or newer. `npm run trace` writes `docs/TRACE.md` and `docs/trace.json` from the `@TAG` markers in test titles.

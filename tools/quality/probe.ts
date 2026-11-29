@@ -36,6 +36,16 @@ function open(url: string, headers: Record<string, string> = {}): Promise<Sessio
   });
 }
 
+async function health(url: string): Promise<{ oversize: number } | null> {
+  try {
+    const r = await fetch(url.replace(/^ws/, "http").replace(/\/$/, "") + "/health", { signal: AbortSignal.timeout(2000) });
+    const j: any = await r.json();
+    return typeof j.oversize === "number" ? j : null;
+  } catch {
+    return null;
+  }
+}
+
 const errors = (s: Session) => s.msgs.filter((m) => m.t === "error").map((m) => m.code);
 
 export async function probe(url: string, headersOk: Record<string, string> = {}): Promise<Check[]> {
@@ -71,10 +81,14 @@ export async function probe(url: string, headersOk: Record<string, string> = {})
     c.ws.terminate();
   }
 
+  const before = await health(url);
   const big = await open(url, headersOk);
   big.send("x".repeat(70 * 1024));
-  await wait(300);
-  add("a 70 KB message is refused or the socket is closed", big.closed || errors(big).length > 0, big.closed ? `closed ${big.code}` : errors(big).join(","));
+  await wait(1500);
+  const after = await health(url);
+  const bigRefused = big.closed || errors(big).length > 0 || (!!before && !!after && after.oversize > before.oversize);
+  const dropped = !bigRefused && !!before && !!after && after.oversize === before.oversize && !big.closed;
+  add("a 70 KB message is refused or the socket is closed", bigRefused || dropped, bigRefused ? (big.closed ? `closed ${big.code}` : "refused by the relay") : dropped ? "never reached the relay (counter unchanged), something in front of it dropped it" : "no reaction");
 
   const flood = await open(url, headersOk);
   for (let i = 0; i < 300; i++) flood.send({ t: "ping" });

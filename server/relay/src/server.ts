@@ -28,7 +28,7 @@ function addressOf(req: IncomingMessage): string {
 
 export async function startRelay(opt: StartOptions) {
   const started = Date.now();
-  const server = { originDenied: 0, limitRefused: 0, floods: 0, bindTimeouts: 0 };
+  const server = { originDenied: 0, limitRefused: 0, floods: 0, bindTimeouts: 0, oversize: 0 };
   const perAddress = new Map<string, number>();
   const allowed = opt.allowedOrigins ?? [];
   const maxPer = opt.maxPerAddress ?? 20;
@@ -118,7 +118,10 @@ export async function startRelay(opt: StartOptions) {
       else perAddress.set(conn.address, left);
       relay.close(conn as never);
     });
-    ws.on("error", () => { if (ws.readyState === ws.OPEN) ws.terminate(); });
+    ws.on("error", (err: Error & { code?: string }) => {
+      if (err.code === "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH") server.oversize++;
+      if (ws.readyState === ws.OPEN) ws.terminate();
+    });
   });
 
   const beat = setInterval(() => {
