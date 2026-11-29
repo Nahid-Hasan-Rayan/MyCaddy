@@ -158,6 +158,8 @@ describe("server limits", () => {
     ws.send("x".repeat(MAX_MESSAGE + 10));
     await wait(200);
     expect(code).toBe(1009);
+    const h: any = await (await fetch(`http://localhost:${s.port}/health`)).json();
+    expect(h.oversize).toBe(1);
     await s.close();
   });
 

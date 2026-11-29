@@ -104,9 +104,54 @@ export function report(st: GpsStats, label: string, target = 5): string {
   ].join("\n");
 }
 
+export interface LineReading {
+  point: string;
+  tape: number;
+  lat: number;
+  lng: number;
+  accuracy: number;
+}
+
+export function parseLineCsv(text: string): LineReading[] {
+  const lines = text.trim().split(/\r?\n/);
+  const head = lines.shift()!.split(",").map((h) => h.trim());
+  const col = (n: string) => head.indexOf(n);
+  for (const n of ["point", "tape_m", "lat", "lng", "accuracy_m"]) if (col(n) < 0) throw new Error(`missing column ${n}`);
+  return lines.filter((l) => l.trim()).map((l, i) => {
+    const c = l.split(",").map((x) => x.trim());
+    const r = { point: c[col("point")]!, tape: Number(c[col("tape_m")]), lat: Number(c[col("lat")]), lng: Number(c[col("lng")]), accuracy: Number(c[col("accuracy_m")]) };
+    if ([r.tape, r.lat, r.lng, r.accuracy].some((v) => !Number.isFinite(v))) throw new Error(`bad number on row ${i + 2}`);
+    return r;
+  });
+}
+
+export function analyseLine(rows: LineReading[], target = 5) {
+  const start = rows.filter((r) => r.tape === 0);
+  if (!start.length) throw new Error("need readings at tape_m 0 as the start point");
+  const ref = { lat: start.reduce((a, r) => a + r.lat, 0) / start.length, lng: start.reduce((a, r) => a + r.lng, 0) / start.length };
+  const moved = rows.filter((r) => r.tape > 0);
+  if (!moved.length) throw new Error("need readings at distances above 0");
+  const signed = moved.map((r) => haversine(ref, { lat: r.lat, lng: r.lng }) - r.tape);
+  const abs = signed.map(Math.abs).sort((a, b) => a - b);
+  return {
+    n: moved.length,
+    median: quantile(abs, 0.5),
+    p90: quantile(abs, 0.9),
+    max: abs[abs.length - 1]!,
+    bias: signed.reduce((a, e) => a + e, 0) / signed.length,
+    within5: abs.filter((e) => e <= target).length / abs.length,
+  };
+}
+
 const isMain = process.argv[1] === fileURLToPath(import.meta.url);
 if (isMain) {
-  const [file, out = "gps-report"] = process.argv.slice(2);
+  const args = process.argv.slice(2).filter((a) => a !== "--line");
+  const [file, out = "gps-report"] = args;
+  if (process.argv.includes("--line") && file) {
+    const r = analyseLine(parseLineCsv(readFileSync(file, "utf8")));
+    console.log(`distance error over ${r.n} readings: median ${r.median.toFixed(2)} m, p90 ${r.p90.toFixed(2)} m, largest ${r.max.toFixed(2)} m, bias ${r.bias.toFixed(2)} m, within 5 m ${(r.within5 * 100).toFixed(1)}%`);
+    process.exit(0);
+  }
   if (!file) {
     console.error("usage: npx tsx tools/evidence/gps.ts readings.csv [output-name]");
     process.exit(1);

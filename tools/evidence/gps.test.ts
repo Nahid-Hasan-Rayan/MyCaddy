@@ -1,6 +1,6 @@
 // NHR: GPS analysis on synthetic readings with a known error
 import { describe, it, expect } from "vitest";
-import { analyse, parseCsv, cdfSvg, report, type Reading } from "./gps";
+import { analyse, analyseLine, parseCsv, parseLineCsv, cdfSvg, report, type Reading } from "./gps";
 import { rng } from "../fuzz/mockModel";
 import { fromMeters } from "../../engine/src/hazards";
 import { RADIUS68_TO_SIGMA } from "../../engine/src/hazards";
@@ -48,5 +48,29 @@ describe("gps analysis", () => {
 
   it("@Q7 draws a plot", () => {
     expect(cdfSvg(analyse(synth(3, 200)).errors)).toContain("<polyline");
+  });
+});
+
+describe("distance along a measured line", () => {
+  const base = { lat: 1.5586, lng: 103.6376 };
+  const row = (tape: number, noise: number) => {
+    const p = fromMeters(base, tape + noise, 0);
+    return { point: `T${tape}`, tape, lat: p.lat, lng: p.lng, accuracy: 4 };
+  };
+
+  it("@Q7 measures the distance error against tape marks", () => {
+    const rows = [row(0, 0), row(10, 1), row(10, -1), row(50, 2), row(100, -3), row(100, 3)];
+    const r = analyseLine(rows);
+    expect(r.n).toBe(5);
+    expect(r.max).toBeCloseTo(3, 1);
+    expect(r.median).toBeCloseTo(2, 1);
+    expect(r.within5).toBe(1);
+  });
+
+  it("@Q7 needs a start point and moved readings, and reads its csv", () => {
+    expect(() => analyseLine([row(10, 0)])).toThrow(/start point/);
+    expect(() => analyseLine([row(0, 0)])).toThrow(/above 0/);
+    expect(parseLineCsv("point,tape_m,lat,lng,accuracy_m\nA,0,1.5,103.6,4\n")).toHaveLength(1);
+    expect(() => parseLineCsv("point,lat\nA,1")).toThrow(/missing column/);
   });
 });
