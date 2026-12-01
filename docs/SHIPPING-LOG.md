@@ -1,50 +1,38 @@
 # Shipping log: relay and repository
 
-Author: Nahid Hasan Rayan. Written 27 November 2026 for the MyCaddy prototype.
+Author: Nahid Hasan Rayan. Covers 27 to 29 November 2026, MyCaddy prototype.
 
-## 1. Where things stand
-
-The repository is public, CI is green, the relay is live on Render and the build is tagged `server-v0.5.0`. All 194 tests passed on my laptop and in CI at that tag. The live relay passes 7 of the 8 probe checks. The eighth check (a 70 KB message) shows no reaction on Render. I measured it (section 7) and think a limit in Render's proxy drops the frame before it reaches the relay. I have not proved that yet, section 7.4 says how I will.
+## 1. State
 
 | Item | Detail |
 |---|---|
-| Repository | github.com/Nahid-Hasan-Rayan/MyCaddy, public, 115 files in the first commit |
-| CI | `.github/workflows/ci.yml`, Node 22, green on the first push |
-| Relay | https://mycaddy-relay.onrender.com, Render Free plan, Singapore |
-| Tag | `server-v0.5.0` on the merge commit `2348e92` |
-| Tests | 194 passed, 23 files |
+| Repository | github.com/Nahid-Hasan-Rayan/MyCaddy, public, `main` at `e5470e8` |
+| CI | `.github/workflows/ci.yml`, Node 22, green on every run |
+| Relay | https://mycaddy-relay.onrender.com, Render Free, Singapore, Node 22, live on `e5470e8` |
+| Tests | 197 pass. Coverage: 93.35% statements, 85.18% branches, 97.23% functions, 95.04% lines |
+| Probe against the live relay | 8 of 8 checks pass |
+| Tags | `server-v0.5.0` on `2348e92`. `server-v0.5.1` still to set |
+
+Open items are in section 9.
 
 ## 2. Environment
 
 | Where | Node | Notes |
 |---|---|---|
-| Laptop (Windows 11, PowerShell) | 24.14.0 | Already installed. I kept it because `npm ci`, the typecheck and all tests passed. I avoided Node 26 because some native packages may lack prebuilt files |
+| Laptop (Windows 11, PowerShell 5.1, Git 2.53) | 24.14.0 | Already installed. I kept it because `npm ci`, the typecheck and the tests passed. I avoided Node 26, which nodejs.org now offers by default, because some native packages may lack prebuilt files |
 | CI and Render | 22 | Render uses `NODE_VERSION=22` |
 
-Because the laptop and Render use different Node versions, a difference between them is the first thing to suspect when something fails.
+The two Node versions differ, so a difference between laptop and Render is the first thing to suspect. It mattered in section 3.
 
-Render settings: runtime Node (not Docker), build `npm ci && npm run relay:build`, start `npm run relay:start`, health check `/health`, root directory empty, Free instance. Environment variables: `NODE_VERSION`, `RELAY_SECRET` (random, must never change) and `PUBLIC_URL`. The secret is not in this file.
+Render: runtime Node (not Docker), build `npm ci && npm run relay:build`, start `npm run relay:start`, health check `/health`, root directory empty, Free instance. Variables: `NODE_VERSION`, `RELAY_SECRET` (random, must never change, the organiser token is derived from it) and `PUBLIC_URL`. The secret is not in this file.
 
-## 3. Local build
+Three Render form defaults had to be changed: Docker to Node, the $7 instance to Free, and health check `/healthz` to `/health`. The Root Directory field stays empty.
 
-```
-npm ci
-npm run typecheck
-npm test
-npm run relay:sim
-```
+## 3. The 1006 against 1009 bug
 
-The first `npm test` gave 1 failed and 193 passed (section 4). After the fix: 194 passed. `relay:sim` printed `events per phone: 12, 12, 12, 12; on relay: 12; lost: 0`.
+The test "a message over the size limit closes the socket" failed with `expected 1006 to be 1009`. Code 1009 is "message too big", 1006 is a connection that ended with no close frame.
 
-`npm ci` also prints one high severity advisory. It is for zod 3, which the relay uses at run time, not a dev tool. I did not run `npm audit fix --force`, because it would move zod to version 4 and change the contracts that the app also uses. The reason and the limits I rely on instead (64 KB message cap, array limits checked before the schema runs) are in ADR-15.
-
-## 4. The 1006 against 1009 bug
-
-Test: `server/relay/test/security.test.ts`, "a message over the size limit closes the socket". It failed with `expected 1006 to be 1009`. Close code 1009 means "message too big", 1006 means the connection ended with no close frame.
-
-Cause: `ws` rejects a frame over `maxPayload`, queues a 1009 close frame and then emits an `error` event. My handler was `ws.on("error", () => ws.terminate())`. `terminate()` destroys the socket at once and throws away the queued close frame, so the client sees 1006. On Node 22 the frame happened to be sent first, on Node 24 it was not. The bug existed on both.
-
-Fix (`server/relay/src/server.ts`): only terminate while the socket is still open.
+`ws` rejects a frame over `maxPayload`, queues a 1009 close frame and emits `error`. My handler `ws.on("error", () => ws.terminate())` destroyed the socket and threw the queued frame away. On Node 22 the frame happened to leave first, on Node 24 it did not. A pass on one version was a race won, not correct behaviour.
 
 ```ts
 ws.on("error", (err: Error & { code?: string }) => {
@@ -53,44 +41,35 @@ ws.on("error", (err: Error & { code?: string }) => {
 });
 ```
 
-After `ws` starts closing, `readyState` is CLOSING, so the close frame is sent. Real transport errors still terminate the socket. The `oversize` counter is new and shows in `/health`.
+Once `ws` starts closing, `readyState` is CLOSING, so the close frame is sent. Real transport errors still terminate the socket. Result: 193 pass and 1 fail became 194 pass, then 197 after the patch in section 6. CI on Node 22 was green with the fix.
 
-| Check | Before | After |
-|---|---|---|
-| security test file | 13 pass, 1 fail | all pass |
-| `npm test` | 193 pass, 1 fail | 194 pass |
-| CI on Node 22 | not run | green |
+## 4. GitHub
 
-## 5. GitHub
-
-Created the repository empty (no README, `.gitignore` or license, so the first push has no conflict). Before committing I checked that nothing secret was staged:
+I created the repository empty (no README, `.gitignore` or license) so the first push had nothing to conflict with, and checked before committing:
 
 ```
 git ls-files | Select-String "node_modules|\.pem|keys/"   # empty
 (git ls-files).Count                                       # 115
 ```
 
-A second repository, `MyCaddy-NHR`, was created by mistake. Only `MyCaddy` is used and connected to Render. I will delete the other one.
+First commit `5105213`, 115 files. A duplicate repository `MyCaddy-NHR` was created by mistake and is not connected to anything.
 
-### Dependabot
-
-Seven pull requests appeared after the first push. None are merged.
+Dependabot opened 7 pull requests at once, and later #10.
 
 | PR | Change | CI | Decision |
 |---|---|---|---|
-| #1 | actions/checkout 4 to 7 | pass | merge when I choose |
-| #2 | actions/setup-node 4 to 7 | pass | merge when I choose |
+| #1 | actions/checkout 4 to 7 | pass | merge |
+| #2 | actions/setup-node 4 to 7 | pass | merge |
 | #3 | @vitest/coverage-v8 4 to 5 | fail | close |
 | #4 | zod 3 to 4 | fail | close, shared with the app |
 | #5 | typescript 5 to 7 | pass | close, major version |
-| #6 | @types/node 22 to 26 | pass | close, passes CI but describes Node 26 and I deploy on Node 22 |
+| #6 | @types/node 22 to 26 | pass | close |
 | #7 | vitest 4 to 5 | fail | close |
+| #10 | @types/node 22.20.5 to 22.20.7 | pass | merge after the demo |
 
-`.github/dependabot.yml` now ignores major versions and runs monthly, so these do not come back every week.
+PR #6 is green but would let TypeScript accept Node 26 interfaces that do not exist on Render's Node 22, so a green tick did not mean safe. `.github/dependabot.yml` now ignores major versions and runs monthly.
 
-## 6. Render
-
-Three form defaults had to be changed: language Docker to Node, instance type to Free, and health check path `/healthz` to `/health` (the relay only serves `/health`). The guide's default yarn commands were replaced with the npm ones above. The Root Directory field stays empty.
+## 5. Render
 
 Deploy log, trimmed:
 
@@ -98,71 +77,91 @@ Deploy log, trimmed:
 ==> Using Node.js version 22.23.5 via environment variable NODE_VERSION
 ==> Running build command 'npm ci && npm run relay:build'...
   server/relay/dist/index.cjs  269.0kb
-==> Build successful
 ==> Running 'npm run relay:start'
 relay listening on 10000
 ==> Your service is live
 ```
 
-`/health` answered `{"ok":true,"uptime":133,"lobbies":0,"connections":0,...}` with every counter at zero. The bare address `/` gives 404 on purpose: the relay serves only `/health`, `/join/*` and WebSockets. On the Free plan the service sleeps after 15 minutes, so the first request can take about a minute.
+`/health` first answered `{"ok":true,"uptime":133,"lobbies":0,"connections":0,...}` with all counters at zero. The bare address `/` returns 404 on purpose: the relay serves `/health`, `/join/*` and WebSockets only. On the Free plan the service sleeps after 15 minutes, so the first request can take about a minute. The dashboard does not refresh by itself and auto-deploy sometimes misses a merge, so I trust the deploy log and `/health`, and use Manual Deploy when needed.
 
-## 7. Probe against the live relay
+## 6. The probe and the oversize frame
 
-```
-pass  bad json and unknown messages get BAD  (errors: BAD,BAD)
-pass  a lobby can be created
-pass  no device id guess is approved without the organiser
-pass  resume with a wrong token is refused  (got: error)
-FAIL  a 70 KB message is refused or the socket is closed
-pass  a burst of 300 messages is limited  (closed)
-pass  repeated lobby creation is limited  (errors: RATE)
-pass  a browser origin that is not listed is refused
-```
-
-### 7.1 What I measured
+First probe against `server-v0.5.0`: 7 pass and 1 fail, the same on a rerun. The failing check sends a 70 KB message and expects a close or an error within 300 ms.
 
 | Test | Result |
 |---|---|
 | One 70 KB frame to Render, wait 8 s | sent cleanly, socket still open after 8 s, no message, no close |
-| The same frame to a relay on my laptop (same commit) | `close 1009` after 9 ms |
-| Size sweep against Render, 2 s each | 60, 63 and 64 KB: `BAD` reply. 65 and 70 KB: no reply |
+| Same frame to a relay on my laptop | `close 1009` after 9 ms |
+| Size sweep on Render, 2 s each | 60, 63 and 64 KB: `BAD` reply. 65 and 70 KB: no reply |
 
-The limit sits exactly at 64 KB, which is also my `maxPayload`.
-
-### 7.2 What I conclude, and what I do not
-
-My relay is correct, because the local run closes with 1009. On Render, frames above 64 KB get no reaction. That fits a limit in Render's proxy, but two other explanations are possible, so this is likely, not proven. Either way nothing oversize is parsed or stored, and the connection stays usable.
-
-### 7.3 What I did not do
-
-I did not edit the probe or lower `maxPayload` just to turn the check green.
-
-### 7.4 How I will settle it
-
-The relay now counts oversize frames in `/health` (`oversize`). After deploying this version I run the probe again. If the 70 KB frame was dropped before the relay, `oversize` stays unchanged and the probe says so ("never reached the relay"). If the relay refused it, `oversize` goes up. The probe has three outcomes now: refused, dropped before the relay, or no reaction (a real failure).
-
-## 8. Endpoints and tag
-
-`contracts/endpoints.json` now has the live addresses for `relay` and `relayHealth`. `proxy` stays a placeholder until the AI proxy exists. I made the change on branch `p2/endpoints`, opened PR #8, waited for CI and merged.
-
-My first tag pointed at the commit before the merge, which still had the placeholders. I deleted it and tagged the merge commit instead, which is acceptable because I am the only author and nobody depends on the tag.
+My first conclusion was that Render's proxy drops frames over 64 KB. I added an `oversize` counter to `/health` (patch `1a6d16f`, PR #9, merge `e5470e8`) so the relay itself could say whether it saw such a frame. After deploying it, the probe passed 8 of 8 and `/health` showed `"oversize":1`:
 
 ```
-2348e92 (HEAD -> main, tag: server-v0.5.0) Merge pull request #8 from Nahid-Hasan-Rayan/p2/endpoints
+{"ok":true,"uptime":311,"lobbies":5,"connections":0,"rateLimited":16,"badMessages":0,
+ "capped":7,"denied":1,"originDenied":1,"limitRefused":0,"floods":148,"bindTimeouts":9,"oversize":1}
+```
+
+So the proxy hypothesis was wrong: oversize frames do reach the relay and it refuses them. The counters `floods` and `bindTimeouts` come from repeated probe runs and reset on redeploy.
+
+One question is still open. My probe prints `closed 1009` when it sees the close frame. The line it printed was `refused by the relay`, which is the wording for "the counter went up but I saw no close". The earlier 8 second test also saw no close. So through Render the client may not receive the 1009 frame. That is not a security problem, because the frame is counted and never parsed or stored, but I do not know why. I will find out with `npm run quality:oversize -- wss://mycaddy-relay.onrender.com 71680 10000`, which prints every event with its time and the counter before and after. Locally it shows `close 1009` after 3 ms.
+
+I did not edit the probe or lower `maxPayload` to get a green tick, and I left the wrong first conclusion in this log.
+
+## 7. The patch
+
+I applied the patch over the first build instead of unzipping a full copy, so the fix in section 3 survived, and I read `git diff server/relay/src/server.ts` before testing. My first commit of it held 59 files instead of 12, because `npx vitest run --coverage` had just written a `coverage/` folder and `git add .` took it. Nothing secret was in it. I rewrote that commit with `git reset --soft HEAD~1` and a force push, which was safe only because no pull request or CI run existed for the branch yet, and added `coverage/` to `.gitignore`.
+
+## 8. Endpoints and tags
+
+`contracts/endpoints.json` holds the live relay addresses (PR #8). `proxy` stays a placeholder until the AI proxy exists. My first `server-v0.5.0` tag sat before the merge and still had the placeholders, so I deleted it and tagged the merge commit. I will not move it again: a tag is a snapshot, so tag after the merge.
+
+```
+e5470e8 (main) Merge pull request #9 from Nahid-Hasan-Rayan/p5/hardening-patch
+1a6d16f Relay oversize counter, smarter probe, monthly Dependabot, ...
+2348e92 (tag: server-v0.5.0) Merge pull request #8 from Nahid-Hasan-Rayan/p2/endpoints
 9695430 Set relay endpoint
 5105213 Track B: engine, contracts, relay, tools
 ```
 
-## 9. Still open
+## 9. Still to do
 
-| Item | Plan |
+| Item | How |
 |---|---|
-| Branch protection on `main` | Settings, Branches, rule for `main`, require a pull request and the `ci` check |
-| Oversize result on Render | Section 7.4 |
-| KLGCC West geometry | OpenStreetMap has 20 water hazards, 1 green, 4 bunkers and no hole lines. Hand mapping takes about 3 to 4 hours |
+| Dependabot | Merge #1 and #2. Close #3 to #7 with the comment `@dependabot ignore this major version`. Leave #10 until after the demo |
+| Settle the 1009 question | Run the oversize command in section 6 and add the output here |
+| Tag `server-v0.5.1` | After this file is merged: `git checkout main`, `git pull`, `git tag server-v0.5.1`, `git push origin server-v0.5.1` |
+| Branch protection | Settings, Branches, rule for `main`, require a pull request and the status check named `check` (the job name in `ci.yml`) |
+| Delete `MyCaddy-NHR` | Repository settings |
+| Branch coverage margin | 85.18% against a gate of 85%, so one untested branch can fail CI. Add tests with the next change |
 | Phone spike | `docs/PHONE-SPIKE.md` |
-| Delete the extra repository `MyCaddy-NHR` | When convenient |
+| Account A's app | Unzip into a separate folder, copy only `app/` and reviewed files onto a branch, tag `app-v0.7.0` |
+| KLGCC West | Hand mapping of greens, tees, hole lines and bunkers (3 to 4 hours) before the pack builder is useful |
+| Vercel and OpenRouter | When the AI proxy phase starts |
 
-## 10. Habits
+## 10. What went wrong and what I learned
 
-Open `/health` five minutes before any demo. Never commit anything from `keys/` or a `.pem` file. Make every change on a branch and merge after CI is green.
+| What happened | Cause | Lesson |
+|---|---|---|
+| `npm ci` failed with EUSAGE | I ran it from `C:\WINDOWS\System32` | Check the folder in the prompt before every command |
+| Node 26 offered as the default download | The site changed its default | Read the version the project pins first |
+| 1006 against 1009 | `terminate()` discarded the close frame | A test that passes on one Node version may be a race I won |
+| First tag on the wrong commit | Tagged before the merge | Tag after the merge |
+| Pasted URLs and JSON into PowerShell | The shell is not a browser | URLs and `/health` go in a browser |
+| `coverage/` in a commit | Ran coverage, then `git add .` | Run `git status --short` before `git add .` |
+| Wrong first conclusion about Render | I measured from the client side only | Two explanations that predict the same observation need a signal from inside the system |
+| Green Dependabot PR that was unsafe | Types for Node 26 against a Node 22 host | CI green is not the same as safe |
+| Dashboard showed an old commit | It does not refresh | Trust the deploy log and `/health` |
+
+## 11. Commands
+
+```
+cd C:\dev\mycaddy
+npm run typecheck
+npx vitest run --coverage              # 197 pass
+npm run relay:sim                      # 12, 12, 12, 12; on relay: 12; lost: 0
+npm run quality:probe -- wss://mycaddy-relay.onrender.com
+npm run quality:oversize -- wss://mycaddy-relay.onrender.com 71680 10000
+git status --short                     # before every git add .
+```
+
+Open `/health` in a browser five minutes before any demo, and never commit anything from `keys/` or a `.pem` file.
