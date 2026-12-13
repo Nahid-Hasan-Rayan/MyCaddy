@@ -1,6 +1,8 @@
-// NHR: course facts file shape (par, lengths, hazards the club page mentions)
+// NHR - Nahid Hasan Rayan
+// facts.ts: course facts file shape (par, lengths, hazards the club page mentions)
 import { z } from "zod";
 
+// NHR: course facts
 export const CourseFacts = z
   .object({
     id: z.string().min(1),
@@ -33,8 +35,10 @@ export const CourseFacts = z
           ctx.addIssue({ code: z.ZodIssueCode.custom, message: `hole ${h.n} tee lengths must not increase` });
     });
   });
+// NHR: course facts type
 export type CourseFacts = z.infer<typeof CourseFacts>;
 
+// NHR: summary
 export function summary(c: CourseFacts) {
   const par = c.holes.reduce((a, h) => a + h.par, 0);
   const back = c.teeSets.map((_, k) => c.holes.reduce((a, h) => a + h.lengths[k]!, 0));

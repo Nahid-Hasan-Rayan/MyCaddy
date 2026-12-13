@@ -1,4 +1,5 @@
-// NHR: relay rules with fake connections and a fake clock
+// NHR - Nahid Hasan Rayan
+// relay.test.ts: relay rules with fake connections and a fake clock
 import { describe, it, expect } from "vitest";
 import { Relay, AWAY_MS } from "../src/relay";
 import { RULES, type ServerMsg, type ClientMsg } from "../../../contracts/src";
@@ -234,4 +235,30 @@ describe("relay restart and expiry", () => {
     relay.handle(c, { t: "join", code: created.code, name: "L", deviceId: "dl" });
     expect(c.last("error").code).toBe("UNKNOWN_LOBBY");
   });
+});
+
+describe("relay memory", () => {
+  it("@R1 a whole-relay event cap stops memory growth and frees on sweep", async () => {
+    const { MAX_TOTAL_EVENTS, MAX_EVENTS } = await import("../src/relay");
+    const { relay, clock } = setup();
+    const per = MAX_EVENTS;
+    const lobbies = Math.ceil(MAX_TOTAL_EVENTS / per);
+    let n = 0;
+    for (let l = 0; l < lobbies; l++) {
+      const org = conn(`o${l}`, `10.${l >> 8}.${l & 255}.1`);
+      relay.handle(org, { t: "create", name: "Org", mode: "play", holes: 18 });
+      for (let b = 0; b < per; b += RULES.maxBatch) {
+        const batch = Array.from({ length: Math.min(RULES.maxBatch, per - b) }, () => ev(`e${n++}`));
+        relay.handle(org, { t: "events", batch });
+      }
+    }
+    expect(relay.stats().events).toBe(MAX_TOTAL_EVENTS);
+    const late = conn("late", "11.0.0.1");
+    relay.handle(late, { t: "create", name: "Late", mode: "play", holes: 18 });
+    relay.handle(late, { t: "events", batch: [ev("x1")] });
+    expect(late.last("error").code).toBe("CAP");
+    clock.tick(RULES.deleteAfterHours * HOUR + 1);
+    relay.sweep();
+    expect(relay.stats().events).toBe(0);
+  }, 60_000);
 });

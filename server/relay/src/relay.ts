@@ -1,7 +1,9 @@
-// NHR: in-memory lobby logic for the relay, no sockets, no logging of names or scores
+// NHR - Nahid Hasan Rayan
+// relay.ts: in-memory lobby logic for the relay, no sockets, no logging of names or scores
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { RULES, type ClientMsg, type ServerMsg, type ScoreEvent, type ErrorCode } from "../../../contracts/src";
 
+// NHR: conn type
 export interface Conn {
   id: string;
   address: string;
@@ -31,6 +33,7 @@ interface Lobby {
   lastState: string;
 }
 
+// NHR: relay options type
 export interface RelayOptions {
   secret: string;
   publicUrl: string;
@@ -38,13 +41,21 @@ export interface RelayOptions {
 }
 
 const HOUR = 3_600_000;
+// NHR: away ms
 export const AWAY_MS = 60_000;
+// NHR: max events
 export const MAX_EVENTS = 2000;
+// NHR: max lobbies
 export const MAX_LOBBIES = 1000;
+// NHR: whole-relay event cap, keeps memory far below the 512 MB free instance (about 75 MB)
+export const MAX_TOTAL_EVENTS = 400_000;
+// NHR: creates per minute
 export const CREATES_PER_MINUTE = 5;
 
+// NHR: relay
 export class Relay {
   private lobbies = new Map<string, Lobby>();
+  private totalEvents = 0;
   private byCode = new Map<string, Lobby>();
   private bound = new Map<string, { lobby: Lobby; player: Player }>();
   private joinLog = new Map<string, number[]>();
@@ -57,7 +68,7 @@ export class Relay {
   }
 
   stats() {
-    return { lobbies: this.lobbies.size, connections: this.bound.size, ...this.counters };
+    return { lobbies: this.lobbies.size, connections: this.bound.size, events: this.totalEvents, ...this.counters };
   }
 
   isBound(connId: string): boolean {
@@ -284,8 +295,9 @@ export class Relay {
     const fresh: ScoreEvent[] = [];
     for (const e of batch) {
       if (lobby.events.has(e.id)) continue;
-      if (lobby.events.size >= MAX_EVENTS) return "CAP";
+      if (lobby.events.size >= MAX_EVENTS || this.totalEvents >= MAX_TOTAL_EVENTS) return "CAP";
       lobby.events.set(e.id, e);
+      this.totalEvents++;
       fresh.push(e);
     }
     return fresh;
@@ -325,6 +337,7 @@ export class Relay {
     for (const l of [...this.lobbies.values()]) {
       if (t >= l.createdAt + RULES.deleteAfterHours * HOUR) {
         for (const p of l.players.values()) if (p.conn) this.bound.delete(p.conn.id);
+        this.totalEvents -= l.events.size;
         this.lobbies.delete(l.id);
         this.byCode.delete(l.code);
       } else if (JSON.stringify(this.stateMsg(l)) !== l.lastState) this.broadcastState(l);

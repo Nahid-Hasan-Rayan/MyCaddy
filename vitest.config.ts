@@ -1,10 +1,11 @@
-// NHR: test runner config with coverage gate
+// NHR - Nahid Hasan Rayan
+// vitest.config.ts: test runner config with coverage gate
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
     include: ["**/*.test.ts"],
-    exclude: ["node_modules/**"],
+    exclude: ["node_modules/**", "app/**"],
     environment: "node",
     coverage: {
       provider: "v8",

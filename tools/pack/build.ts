@@ -1,4 +1,5 @@
-// NHR: course pack from an Overpass export, honest about what is missing
+// NHR - Nahid Hasan Rayan
+// build.ts: course pack from an Overpass export, honest about what is missing
 import { CoursePack } from "../../contracts/src";
 import type { LatLng } from "../../engine/src/hazards";
 import { centroid, distToLine, distToPoint, inRing, kindOf, points, str, ringArea, type Feat } from "../osm/coverage";
@@ -11,6 +12,7 @@ const ring = (f: Feat): LatLng[] => {
   return out.map(ll);
 };
 
+// NHR: build options type
 export interface BuildOptions {
   courseName: string;
   id: string;
@@ -18,6 +20,7 @@ export interface BuildOptions {
   nearLine?: number;
   nearEnd?: number;
 }
+// NHR: build report type
 export interface BuildReport {
   holes: number;
   withGreen: number;
@@ -26,6 +29,7 @@ export interface BuildReport {
   dropped: number;
 }
 
+// NHR: build pack
 export function buildPack(features: Feat[], opt: BuildOptions): { pack: CoursePack; report: BuildReport } {
   const wanted = opt.courseName.toLowerCase();
   const course = features.find(

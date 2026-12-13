@@ -1,9 +1,11 @@
-// NHR: GPS trace analysis at marked points: median, p90, accuracy calibration, cdf plot
+// NHR - Nahid Hasan Rayan
+// gps.ts: GPS trace analysis at marked points: median, p90, accuracy calibration, cdf plot
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { haversine } from "../../engine/src/hazards";
 import { RADIUS68_TO_SIGMA } from "../../engine/src/hazards";
 
+// NHR: reading type
 export interface Reading {
   point: string;
   trueLat: number;
@@ -13,6 +15,7 @@ export interface Reading {
   accuracy: number;
 }
 
+// NHR: parse csv
 export function parseCsv(text: string): Reading[] {
   const lines = text.trim().split(/\r?\n/);
   const head = lines.shift()!.split(",").map((h) => h.trim());
@@ -35,6 +38,7 @@ const quantile = (sorted: number[], q: number) => {
   return sorted[lo]! + (sorted[Math.ceil(pos)]! - sorted[lo]!) * (pos - lo);
 };
 
+// NHR: gps stats type
 export interface GpsStats {
   n: number;
   points: number;
@@ -49,6 +53,7 @@ export interface GpsStats {
   errors: number[];
 }
 
+// NHR: analyse
 export function analyse(rows: Reading[], target = 5): GpsStats {
   if (!rows.length) throw new Error("no readings");
   const errors = rows.map((r) => haversine({ lat: r.trueLat, lng: r.trueLng }, { lat: r.lat, lng: r.lng }));
@@ -71,6 +76,7 @@ export function analyse(rows: Reading[], target = 5): GpsStats {
   };
 }
 
+// NHR: cdf svg
 export function cdfSvg(errors: number[], target = 5): string {
   const s = [...errors].sort((a, b) => a - b);
   const xmax = Math.max(10, Math.ceil(s[s.length - 1]!));
@@ -81,6 +87,7 @@ export function cdfSvg(errors: number[], target = 5): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="sans-serif" font-size="11"><rect width="${W}" height="${H}" fill="white"/><line x1="${L}" y1="${y(0)}" x2="${W - 16}" y2="${y(0)}" stroke="#888"/><line x1="${L}" y1="${y(0)}" x2="${L}" y2="${y(1)}" stroke="#888"/><line x1="${x(target)}" y1="${y(0)}" x2="${x(target)}" y2="${y(1)}" stroke="#c0392b" stroke-dasharray="4 3"/><line x1="${L}" y1="${y(0.9)}" x2="${W - 16}" y2="${y(0.9)}" stroke="#bbb" stroke-dasharray="2 3"/><polyline fill="none" stroke="#2F6FB7" stroke-width="2" points="${pts}"/><text x="${x(target) + 4}" y="${y(0.08)}" fill="#c0392b">${target} m target</text><text x="${L + 4}" y="${y(0.9) - 4}" fill="#666">90%</text><text x="${W / 2 - 40}" y="${H - 8}">error in metres</text><text x="6" y="${y(1) + 4}">100%</text><text x="${L - 14}" y="${y(0) + 14}">0</text><text x="${W - 40}" y="${y(0) + 14}">${xmax}</text></svg>\n`;
 }
 
+// NHR: report
 export function report(st: GpsStats, label: string, target = 5): string {
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
   return [
@@ -104,6 +111,7 @@ export function report(st: GpsStats, label: string, target = 5): string {
   ].join("\n");
 }
 
+// NHR: line reading type
 export interface LineReading {
   point: string;
   tape: number;
@@ -112,6 +120,7 @@ export interface LineReading {
   accuracy: number;
 }
 
+// NHR: parse line csv
 export function parseLineCsv(text: string): LineReading[] {
   const lines = text.trim().split(/\r?\n/);
   const head = lines.shift()!.split(",").map((h) => h.trim());
@@ -125,6 +134,7 @@ export function parseLineCsv(text: string): LineReading[] {
   });
 }
 
+// NHR: analyse line
 export function analyseLine(rows: LineReading[], target = 5) {
   const start = rows.filter((r) => r.tape === 0);
   if (!start.length) throw new Error("need readings at tape_m 0 as the start point");

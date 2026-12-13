@@ -1,8 +1,10 @@
-// NHR: collects requirement tags (@Q3, @C6, @R2) from test titles
+// NHR - Nahid Hasan Rayan
+// collect.ts: collects requirement tags (@Q3, @C6, @R2) from test titles
 import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// NHR: hit type
 export interface Hit {
   tag: string;
   title: string;
@@ -24,6 +26,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+// NHR: collect
 export function collect(root: string): Hit[] {
   const hits: Hit[] = [];
   for (const file of walk(root)) {
@@ -38,6 +41,7 @@ export function collect(root: string): Hit[] {
   return hits.sort((a, b) => a.tag.localeCompare(b.tag, undefined, { numeric: true }) || a.file.localeCompare(b.file));
 }
 
+// NHR: to markdown
 export function toMarkdown(hits: Hit[]): string {
   const byTag = new Map<string, Hit[]>();
   for (const h of hits) byTag.set(h.tag, [...(byTag.get(h.tag) ?? []), h]);

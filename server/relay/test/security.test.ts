@@ -1,4 +1,5 @@
-// NHR: relay abuse cases: takeover, floods, bad players, odd names, origin, limits
+// NHR - Nahid Hasan Rayan
+// security.test.ts: relay abuse cases: takeover, floods, bad players, odd names, origin, limits
 import { describe, it, expect } from "vitest";
 import WebSocket from "ws";
 import { Relay, MAX_LOBBIES, CREATES_PER_MINUTE } from "../src/relay";

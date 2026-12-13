@@ -1,4 +1,5 @@
-// NHR: twin error falls as shots are added
+// NHR - Nahid Hasan Rayan
+// twin-eval.test.ts: twin error falls as shots are added
 import { describe, it, expect } from "vitest";
 import { evaluate } from "./twin-eval";
 

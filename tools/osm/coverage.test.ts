@@ -1,4 +1,5 @@
-// NHR: coverage report on a small synthetic export
+// NHR - Nahid Hasan Rayan
+// coverage.test.ts: coverage report on a small synthetic export
 import { describe, it, expect } from "vitest";
 import { report, kindOf, formatText, type Feat } from "./coverage";
 

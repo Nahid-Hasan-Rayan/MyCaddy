@@ -1,4 +1,5 @@
-// NHR: end-to-end lobby on real websockets, including a relay restart
+// NHR - Nahid Hasan Rayan
+// lobby.e2e.test.ts: end-to-end lobby on real websockets, including a relay restart
 import { describe, it, expect } from "vitest";
 import WebSocket from "ws";
 import { fourPhones } from "../sim/fourPhones";

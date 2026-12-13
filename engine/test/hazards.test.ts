@@ -1,4 +1,5 @@
-// NHR: hazard maths against hand-checked values, and shot-line geometry
+// NHR - Nahid Hasan Rayan
+// hazards.test.ts: hazard maths against hand-checked values, and shot-line geometry
 import { describe, it, expect } from "vitest";
 import { phi, sigma, gpsSigmaFromRadius68, pHazard2D, toFrame, pShort, pHazard, band, rayHits, assessHazards, haversine, type LatLng } from "../src/hazards";
 

@@ -1,6 +1,8 @@
-// NHR: score event shape shared by the app, engine and relay
+// NHR - Nahid Hasan Rayan
+// scoreEvent.ts: score event shape shared by the app, engine and relay
 import { z } from "zod";
 
+// NHR: score event
 export const ScoreEvent = z
   .object({
     id: z.string().min(1).max(64),
@@ -20,4 +22,5 @@ export const ScoreEvent = z
     message: "correction needs supersedes",
     path: ["supersedes"],
   });
+// NHR: score event type
 export type ScoreEvent = z.infer<typeof ScoreEvent>;

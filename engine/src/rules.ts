@@ -1,7 +1,10 @@
-// NHR: rules matrix (R2) as data, plus the always-banned inputs
+// NHR - Nahid Hasan Rayan
+// rules.ts: rules matrix (R2) as data, plus the always-banned inputs
 export const MODES = ["play", "learn", "relax", "practice", "competition"] as const;
+// NHR: mode type
 export type Mode = (typeof MODES)[number];
 
+// NHR: message types
 export const MESSAGE_TYPES = [
   "distance",
   "hazard_distance",
@@ -12,18 +15,27 @@ export const MESSAGE_TYPES = [
   "game_plan",
   "debrief",
   "club_chart",
+  "strategy",
+  "layup",
+  "routine",
+  "pace",
   "safety_alert",
   "scoring",
 ] as const;
+// NHR: message type type
 export type MessageType = (typeof MESSAGE_TYPES)[number];
 
+// NHR: level type
 export type Level = "yes" | "request" | "no" | "before_round" | "prior_rounds";
+// NHR: column type
 export type Column = Mode | "competition_banned";
 
+// NHR: flags type
 export interface Flags {
   distanceAllowed: boolean;
 }
 
+// NHR: ask type
 export interface Ask {
   requested?: boolean;
   madeBeforeRound?: boolean;
@@ -41,6 +53,7 @@ const row = (play: Level, learn: Level, relax: Level, practice: Level, competiti
   competition_banned: banned,
 });
 
+// NHR: matrix
 export const MATRIX: Record<MessageType, Row> = {
   distance: row("yes", "yes", "request", "yes", "yes", "no"),
   hazard_distance: row("yes", "yes", "request", "yes", "yes", "no"),
@@ -51,29 +64,45 @@ export const MATRIX: Record<MessageType, Row> = {
   game_plan: row("yes", "yes", "yes", "yes", "before_round", "no"),
   debrief: row("yes", "yes", "yes", "yes", "no", "no"),
   club_chart: row("yes", "yes", "yes", "yes", "prior_rounds", "no"),
+  strategy: row("yes", "yes", "request", "yes", "no", "no"),
+  layup: row("yes", "yes", "request", "yes", "no", "no"),
+  routine: row("yes", "yes", "yes", "yes", "yes", "no"),
+  pace: row("yes", "yes", "yes", "yes", "yes", "no"),
   safety_alert: row("yes", "yes", "yes", "yes", "yes", "yes"),
   scoring: row("yes", "yes", "yes", "yes", "yes", "yes"),
 };
 
+// NHR: always on
 export const ALWAYS_ON: MessageType[] = ["safety_alert", "scoring"];
+// NHR: learn with why
 export const LEARN_WITH_WHY: MessageType[] = ["club_advice"];
 
+// NHR: banned inputs
 export const BANNED_INPUTS = ["elevation", "slope", "plays_like", "heart_rate", "mental_state"] as const;
 
+// NHR: is banned input
 export function isBannedInput(name: string): boolean {
   const n = name.trim().toLowerCase().replace(/[\s-]+/g, "_");
   return (BANNED_INPUTS as readonly string[]).includes(n);
 }
 
+// NHR: the mode actually enforced; a handicap round or an organiser lock means competition rules
+export function effectiveMode(chosen: Mode, handicapRound: boolean, organiserLock: boolean): Mode {
+  return handicapRound || organiserLock ? "competition" : chosen;
+}
+
+// NHR: column
 export function column(mode: Mode, flags: Flags): Column {
   if (mode === "competition" && !flags.distanceAllowed) return "competition_banned";
   return mode;
 }
 
+// NHR: level for
 export function levelFor(type: MessageType, mode: Mode, flags: Flags): Level {
   return MATRIX[type][column(mode, flags)];
 }
 
+// NHR: is allowed
 export function isAllowed(type: MessageType, mode: Mode, flags: Flags, ask: Ask = {}): boolean {
   const level = levelFor(type, mode, flags);
   if (level === "yes") return true;
@@ -83,6 +112,7 @@ export function isAllowed(type: MessageType, mode: Mode, flags: Flags, ask: Ask 
   return false;
 }
 
+// NHR: needs why
 export function needsWhy(type: MessageType, mode: Mode): boolean {
   return mode === "learn" && LEARN_WITH_WHY.includes(type);
 }

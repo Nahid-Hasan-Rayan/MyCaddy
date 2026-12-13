@@ -1,4 +1,5 @@
-// NHR: trace collector finds tags in test titles only
+// NHR - Nahid Hasan Rayan
+// collect.test.ts: trace collector finds tags in test titles only
 import { describe, it, expect } from "vitest";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";

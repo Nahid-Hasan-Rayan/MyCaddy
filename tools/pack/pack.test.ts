@@ -1,4 +1,5 @@
-// NHR: pack signing, validation, building and the demo course
+// NHR - Nahid Hasan Rayan
+// pack.test.ts: pack signing, validation, building and the demo course
 import { describe, it, expect } from "vitest";
 import { canonicalize, signingBytes } from "./canonical";
 import { generateKeys, signPack, verifyPack } from "./sign";

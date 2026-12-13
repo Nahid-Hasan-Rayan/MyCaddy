@@ -1,4 +1,5 @@
-// NHR: sensitivity table behaves as expected
+// NHR - Nahid Hasan Rayan
+// sensitivity.test.ts: sensitivity table behaves as expected
 import { describe, it, expect } from "vitest";
 import { table } from "./sensitivity";
 

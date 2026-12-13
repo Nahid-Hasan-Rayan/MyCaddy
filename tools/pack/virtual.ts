@@ -1,7 +1,9 @@
-// NHR: virtual demo course around marked points, hazards labelled as simulated
+// NHR - Nahid Hasan Rayan
+// virtual.ts: virtual demo course around marked points, hazards labelled as simulated
 import { fromMeters, type LatLng } from "../../engine/src/hazards";
 import type { CoursePack } from "../../contracts/src";
 
+// NHR: virtual hazard type
 export interface VirtualHazard {
   type: "water" | "bunker" | "ob";
   along: number;
@@ -9,6 +11,7 @@ export interface VirtualHazard {
   depth: number;
   width: number;
 }
+// NHR: virtual hole type
 export interface VirtualHole {
   par: number;
   tee: LatLng;
@@ -27,6 +30,7 @@ function place(tee: LatLng, bearing: number, along: number, across: number): Lat
   return fromMeters(tee, east, north);
 }
 
+// NHR: build virtual pack
 export function buildVirtualPack(id: string, name: string, holes: VirtualHole[]): CoursePack {
   return {
     id,
@@ -60,6 +64,7 @@ export function buildVirtualPack(id: string, name: string, holes: VirtualHole[])
   };
 }
 
+// NHR: campus demo
 export function campusDemo(origin: LatLng): CoursePack {
   const t2 = fromMeters(origin, 60, 0);
   const t3 = fromMeters(origin, 120, 0);

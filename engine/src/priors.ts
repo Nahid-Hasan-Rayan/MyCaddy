@@ -1,6 +1,8 @@
-// NHR: club spread priors implied by published within-5-yard rates
+// NHR - Nahid Hasan Rayan
+// priors.ts: club spread priors implied by published within-5-yard rates
 import { phi } from "./hazards";
 
+// NHR: yard
 export const YARD = 0.9144;
 
 const SEVEN_IRON_MEAN_YD: [number, number][] = [[0, 178], [5, 164], [10, 161], [15, 154], [20, 146], [25, 132]];
@@ -16,6 +18,7 @@ function lerp(points: [number, number][], x: number): number {
   return points[points.length - 1]![1];
 }
 
+// NHR: inverse normal
 export function inverseNormal(p: number): number {
   let lo = -8;
   let hi = 8;
@@ -27,14 +30,17 @@ export function inverseNormal(p: number): number {
   return (lo + hi) / 2;
 }
 
+// NHR: sigma from within
 export function sigmaFromWithin(pWithin: number, tolerance: number): number {
   return tolerance / inverseNormal((1 + pWithin) / 2);
 }
 
+// NHR: seven iron spread yd
 export function sevenIronSpreadYd(handicap: number): number {
   return sigmaFromWithin(lerp(WITHIN_5_YD, handicap), 5);
 }
 
+// NHR: spread prior
 export function spreadPrior(handicap: number, clubMean: number): number {
   const cv = sevenIronSpreadYd(handicap) / lerp(SEVEN_IRON_MEAN_YD, handicap);
   return cv * clubMean;

@@ -1,4 +1,5 @@
-// NHR: spread priors from the within-5-yard rate
+// NHR - Nahid Hasan Rayan
+// priors.test.ts: spread priors from the within-5-yard rate
 import { describe, it, expect } from "vitest";
 import { inverseNormal, sigmaFromWithin, sevenIronSpreadYd, spreadPrior, YARD } from "../src/priors";
 

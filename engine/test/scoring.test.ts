@@ -1,4 +1,5 @@
-// NHR: score resolution and merge-order independence
+// NHR - Nahid Hasan Rayan
+// scoring.test.ts: score resolution and merge-order independence
 import { describe, it, expect } from "vitest";
 import { resolveScores, mergeEvents, totals, conflicts, type ScoreEv } from "../src/scoring";
 import { rng } from "../../tools/fuzz/mockModel";

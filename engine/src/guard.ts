@@ -1,10 +1,12 @@
-// NHR: number guard, rejects any number in wording that is not in the facts
+// NHR - Nahid Hasan Rayan
+// guard.ts: number guard, rejects any number in wording that is not in the facts
 const EN_UNIT: Record<string, number> = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
 const EN_TEEN: Record<string, number> = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
 const EN_TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 const MS_UNIT: Record<string, number> = { kosong: 0, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, lapan: 8, sembilan: 9 };
 const MS_TEEN: Record<string, number> = { sepuluh: 10, sebelas: 11 };
 
+// NHR: guard result type
 export interface GuardResult {
   ok: boolean;
   invented: number[];
@@ -28,6 +30,7 @@ function digitNumbers(token: string): number[] {
   return parts.map(Number);
 }
 
+// NHR: numbers in
 export function numbersIn(text: string): number[] {
   const out: number[] = [];
   const tokens = asciiDigits(text).toLowerCase().match(/\d+(?:[.,]\d+)*|\p{L}+|[^\s\-]/gu) ?? [];
@@ -97,6 +100,7 @@ export function numbersIn(text: string): number[] {
   return out;
 }
 
+// NHR: guard
 export function guard(text: string, allowed: number[], tolerance = 0): GuardResult {
   const invented = numbersIn(text).filter((n) => !allowed.some((a) => Math.abs(a - n) <= tolerance));
   return { ok: invented.length === 0, invented };

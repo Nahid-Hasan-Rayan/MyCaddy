@@ -1,6 +1,7 @@
-// NHR: rules matrix cells and banned inputs
+// NHR - Nahid Hasan Rayan
+// rules.test.ts: rules matrix cells and banned inputs
 import { describe, it, expect } from "vitest";
-import { isAllowed, levelFor, column, needsWhy, isBannedInput, MATRIX, MESSAGE_TYPES } from "../src/rules";
+import { isAllowed, levelFor, column, needsWhy, isBannedInput, MATRIX, MESSAGE_TYPES, effectiveMode } from "../src/rules";
 
 const on = { distanceAllowed: true };
 const off = { distanceAllowed: false };
@@ -57,5 +58,13 @@ describe("rules matrix", () => {
     for (const n of ["elevation", "Slope", "plays like", "plays-like", "heart_rate", "Heart Rate", "mental_state"])
       expect(isBannedInput(n)).toBe(true);
     expect(isBannedInput("distance")).toBe(false);
+  });
+});
+
+describe("effective mode", () => {
+  it("@C6 a handicap round or an organiser lock enforces competition rules", () => {
+    expect(effectiveMode("learn", true, false)).toBe("competition");
+    expect(effectiveMode("play", false, true)).toBe("competition");
+    expect(effectiveMode("relax", false, false)).toBe("relax");
   });
 });
