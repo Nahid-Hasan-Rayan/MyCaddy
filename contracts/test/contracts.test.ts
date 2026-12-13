@@ -1,4 +1,5 @@
-// NHR: every fixture parses, every invalid fixture is rejected
+// NHR - Nahid Hasan Rayan
+// contracts.test.ts: every fixture parses, every invalid fixture is rejected
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";

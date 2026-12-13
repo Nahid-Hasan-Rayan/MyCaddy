@@ -1,4 +1,5 @@
-// NHR: four simulated phones on real websockets, one drop and rejoin, one relay restart
+// NHR - Nahid Hasan Rayan
+// fourPhones.ts: four simulated phones on real websockets, one drop and rejoin, one relay restart
 import WebSocket from "ws";
 import { parseServer, type ClientMsg, type ScoreEvent, type ServerMsg } from "../../../contracts/src";
 import { startRelay } from "../src/server";
@@ -52,12 +53,14 @@ class Phone {
   }
 }
 
+// NHR: sim result type
 export interface SimResult {
   perPhone: number[];
   relayEvents: number;
   lost: number;
 }
 
+// NHR: four phones
 export async function fourPhones(): Promise<SimResult> {
   const secret = "sim-secret";
   let relay = await startRelay({ secret });

@@ -1,4 +1,5 @@
-// NHR: relay entry point, settings come from environment variables
+// NHR - Nahid Hasan Rayan
+// index.ts: relay entry point, settings come from environment variables
 import { randomBytes } from "node:crypto";
 import { startRelay } from "./server";
 

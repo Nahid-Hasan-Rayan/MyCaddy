@@ -1,4 +1,5 @@
-// NHR: seeded mock model that writes wording with allowed and invented numbers
+// NHR - Nahid Hasan Rayan
+// mockModel.ts: seeded mock model that writes wording with allowed and invented numbers
 export function rng(seed: number) {
   let a = seed;
   return () => {
@@ -20,6 +21,7 @@ function underHundred(n: number): string {
   if (n < 20) return TEEN[n - 10]!;
   return TENS[Math.floor(n / 10)]! + (n % 10 ? "-" + UNIT[n % 10] : "");
 }
+// NHR: english
 export function english(n: number): string {
   if (n < 100) return underHundred(n);
   const h = `${UNIT[Math.floor(n / 100)]} hundred`;
@@ -32,6 +34,7 @@ function malayUnder(n: number): string {
   if (n < 20) return `${MUNIT[n - 10]} belas`;
   return `${MUNIT[Math.floor(n / 10)]} puluh` + (n % 10 ? ` ${MUNIT[n % 10]}` : "");
 }
+// NHR: malay
 export function malay(n: number): string {
   if (n < 100) return malayUnder(n);
   const h = Math.floor(n / 100) === 1 ? "seratus" : `${MUNIT[Math.floor(n / 100)]} ratus`;
@@ -39,9 +42,12 @@ export function malay(n: number): string {
 }
 const shift = (n: number, zero: number) => String(n).replace(/\d/g, (d) => String.fromCodePoint(zero + Number(d)));
 
+// NHR: format type
 export type Format = "digits" | "unit" | "percent" | "english" | "malay" | "fullwidth" | "arabic" | "comma" | "decimal";
+// NHR: formats
 export const FORMATS: Format[] = ["digits", "unit", "percent", "english", "malay", "fullwidth", "arabic", "comma", "decimal"];
 
+// NHR: render
 export function render(n: number, f: Format): string {
   switch (f) {
     case "unit": return `${n} m`;
@@ -65,12 +71,14 @@ const FRAMES = [
   "{0} / {1}. Stay left of the bunker.",
 ];
 
+// NHR: case type
 export interface Case {
   text: string;
   allowed: number[];
   hasInvented: boolean;
 }
 
+// NHR: mock model
 export function mockModel(seed: number, count: number): Case[] {
   const r = rng(seed);
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)]!;

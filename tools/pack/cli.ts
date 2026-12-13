@@ -1,7 +1,9 @@
-// NHR: pack command line: keygen, sign, verify, validate, build, demo
+// NHR - Nahid Hasan Rayan
+// cli.ts: pack command line: keygen, sign, verify, validate, build, demo
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildPack } from "./build";
+import { buildFromLayout, parseScorecard } from "./layout";
 import { campusDemo } from "./virtual";
 import { generateKeys, signPack, verifyPack } from "./sign";
 import { validatePack } from "./validate";
@@ -10,7 +12,7 @@ const [cmd, ...a] = process.argv.slice(2);
 const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 const out = (p: string, v: unknown) => writeFileSync(p, JSON.stringify(v, null, 2) + "\n");
 const usage = () => {
-  console.error("pack keygen <dir> | sign <pack> <private.pem> <out> | verify <pack> <public.txt> | validate <pack> [public.txt] [--require-signature] | build <export.geojson> <course name> <id> <out> | demo <lat> <lng> <out>");
+  console.error("pack keygen <dir> | sign <pack> <private.pem> <out> | verify <pack> <public.txt> | validate <pack> [public.txt] [--require-signature] | build <export.geojson> <course name> <id> <out> | layout <layout.geojson> <scorecard.csv> <id> <name> <out> [--tees name:rating:slope,...] | demo <lat> <lng> <out>");
   process.exit(2);
 };
 
@@ -34,6 +36,18 @@ if (cmd === "keygen" && a[0]) {
   for (const w of v.warnings) console.log(`warning: ${w}`);
   console.log(v.ok ? "pack ok" : "pack INVALID");
   process.exit(v.ok ? 0 : 1);
+} else if (cmd === "layout" && a.length >= 5) {
+  const tf = a.indexOf("--tees");
+  const teeSets = tf > 0 && a[tf + 1] ? a[tf + 1]!.split(",").map((t) => { const [name, rating, slope] = t.split(":"); return { name: name!, rating: Number(rating), slope: Number(slope) }; }) : undefined;
+  const card = parseScorecard(readFileSync(a[1]!, "utf8"));
+  const { pack, report } = buildFromLayout(read(a[0]!).features, card, {
+    id: a[2]!,
+    name: a[3]!,
+    ...(teeSets ? { teeSets } : {}),
+    attribution: "Map data (c) OpenStreetMap contributors, ODbL. Ditches traced by BSCT from Esri World Imagery, approximate. Scorecard checked against the club card.",
+  });
+  out(a[4]!, pack);
+  console.log(JSON.stringify(report));
 } else if (cmd === "build" && a.length === 4) {
   const { pack, report } = buildPack(read(a[0]!).features, { courseName: a[1]!, id: a[2]! });
   out(a[3]!, pack);

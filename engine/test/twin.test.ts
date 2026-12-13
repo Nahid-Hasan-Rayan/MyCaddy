@@ -1,4 +1,5 @@
-// NHR: twin shrinkage, miss tendency and drift
+// NHR - Nahid Hasan Rayan
+// twin.test.ts: twin shrinkage, miss tendency and drift
 import { describe, it, expect } from "vitest";
 import { twinClub, quality, missTendency, drift, type Prior } from "../src/twin";
 

@@ -1,4 +1,5 @@
-// NHR: shows what a client sees after sending one oversize frame, and whether the relay counted it
+// NHR - Nahid Hasan Rayan
+// oversize.ts: shows what a client sees after sending one oversize frame, and whether the relay counted it
 import WebSocket from "ws";
 
 const [url, sizeArg, waitArg] = process.argv.slice(2);

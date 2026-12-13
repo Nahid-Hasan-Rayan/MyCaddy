@@ -1,8 +1,10 @@
-// NHR: small mutation test, breaks key logic one line at a time and checks the tests notice
+// NHR - Nahid Hasan Rayan
+// mutate.ts: small mutation test, breaks key logic one line at a time and checks the tests notice
 import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+// NHR: mutant type
 export interface Mutant {
   file: string;
   from: string;
@@ -11,6 +13,7 @@ export interface Mutant {
   why: string;
 }
 
+// NHR: mutants
 export const mutants: Mutant[] = [
   { file: "engine/src/rules.ts", from: 'if (level === "request") return ask.requested === true;', to: 'if (level === "request") return true;', tests: ["engine/test/rules"], why: "request-only messages always allowed" },
   { file: "engine/src/rules.ts", from: 'if (mode === "competition" && !flags.distanceAllowed)', to: "if (false)", tests: ["engine/test/rules"], why: "devices-banned column ignored" },
@@ -35,8 +38,40 @@ export const mutants: Mutant[] = [
   { file: "tools/pack/canonical.ts", from: "const { signature: _signature, ...rest } = pack;", to: "const rest = pack;", tests: ["tools/pack"], why: "signature included in signed bytes" },
   { file: "tools/pack/validate.ts", from: "if (area(z.polygon) < 1)", to: "if (area(z.polygon) < 0)", tests: ["tools/pack"], why: "zero-area hazards accepted" },
   { file: "contracts/src/relay.ts", from: "joinAttemptsPerMinute: 10,", to: "joinAttemptsPerMinute: 11,", tests: ["server/relay/test/relay"], why: "join rate limit" },
+  { file: "engine/src/gps.ts", from: "return Math.min(MAX_EFFECTIVE, 1 + spanS / CORRELATION_S);", to: "return fixes;", tests: ["engine/test/gps"], why: "fixes treated as independent" },
+  { file: "engine/src/gps.ts", from: "return Math.max(GPS_FLOOR_M, one / Math.sqrt(effectiveFixes(fixes, intervalS)));", to: "return one / Math.sqrt(effectiveFixes(fixes, intervalS));", tests: ["engine/test/gps"], why: "GPS floor removed" },
+  { file: "engine/src/gps.ts", from: "const pin = i.pinMarked ? PIN_MARKED_M : PIN_GUESS_M;", to: "const pin = 0;", tests: ["engine/test/gps"], why: "pin error ignored" },
+  { file: "engine/src/green.ts", from: "return fromMeters(mean, cx / (3 * area), cy / (3 * area));", to: "return mean;", tests: ["engine/test/green"], why: "vertex mean instead of area centroid" },
+  { file: "engine/src/handicap.ts", from: "(strokeIndex <= h % 18 ? 1 : 0)", to: "(strokeIndex < h % 18 ? 1 : 0)", tests: ["engine/test/handicap"], why: "stroke index edge" },
+  { file: "engine/src/handicap.ts", from: "return card.par + 2 + strokesReceived(courseHandicap, card.strokeIndex);", to: "return card.par + 2;", tests: ["engine/test/handicap"], why: "net double bogey ignores strokes" },
+  { file: "engine/src/handicap.ts", from: "return Math.max(0, 2 + card.par", to: "return (2 + card.par", tests: ["engine/test/handicap"], why: "negative Stableford points" },
+  { file: "engine/src/handicap.ts", from: "if (s == null) continue;", to: "if (s === undefined) continue;", tests: ["engine/test/handicap"], why: "not recorded counted as zero" },
+  { file: "engine/src/handicap.ts", from: "return Math.round((index * slope) / 113 + (rating - par));", to: "return Math.round(index);", tests: ["tools/pack/layout"], why: "slope and rating ignored" },
+  { file: "engine/src/strategy.ts", from: "if (!EXPLORE_MODES.includes(mode)) return", to: "if (false) return", tests: ["engine/test/strategy"], why: "explores in a round that counts" },
+  { file: "engine/src/strategy.ts", from: "const ready = options.filter((o) => o.plays >= MIN_PLAYS);", to: "const ready = options;", tests: ["engine/test/strategy"], why: "advises before enough plays" },
+  { file: "engine/src/strategy.ts", from: 'if (!adviceAllowed || mode === "competition")', to: "if (!adviceAllowed)", tests: ["engine/test/strategy"], why: "competition not blocked inside the learner" },
+  { file: "engine/src/strategy.ts", from: "const ok = strokes <= par;", to: "const ok = strokes < par;", tests: ["engine/test/strategy"], why: "par not counted as a win" },
+  { file: "engine/src/recall.ts", from: "const box = choice === card.answer ? Math.min(TOP_BOX, card.box + 1) : 1;", to: "const box = choice === card.answer ? card.box + 1 : card.box;", tests: ["engine/test/recall"], why: "wrong answers keep their box" },
+  { file: "engine/src/recall.ts", from: "c.dueAt <= now", to: "c.dueAt < now", tests: ["engine/test/recall"], why: "due edge" },
+  { file: "engine/src/practice.ts", from: "return hits >= d.need;", to: "return hits > d.need;", tests: ["engine/test/practice"], why: "target edge" },
+  { file: "engine/src/practice.ts", from: "putting: TARGETS.putting / Math.max(1, s.putts),", to: "putting: s.putts / TARGETS.putting,", tests: ["engine/test/practice"], why: "putting ratio inverted" },
+  { file: "engine/src/simulate.ts", from: 'if (i.duringRound) throw new Error("simulator is for planning before the round");', to: "", tests: ["engine/test/simulate"], why: "simulator usable during a round" },
+  { file: "engine/src/simulate.ts", from: "return { head: w.speed * Math.cos(rel), cross: -w.speed * Math.sin(rel) };", to: "return { head: -w.speed * Math.cos(rel), cross: -w.speed * Math.sin(rel) };", tests: ["engine/test/simulate"], why: "headwind sign flipped" },
+  { file: "engine/src/simulate.ts", from: "return mean * (head >= 0 ? 1 - HEAD_PER_MS * head : 1 - TAIL_PER_MS * head);", to: "return mean * (1 - HEAD_PER_MS * head);", tests: ["engine/test/simulate"], why: "tailwind treated like headwind" },
+  { file: "engine/src/safety.ts", from: "if (sirenOn) return", to: "if (false) return", tests: ["engine/test/safety"], why: "siren ignored" },
+  { file: "engine/src/safety.ts", from: "secondsFlashToBang <= FLASH_BANG_STOP_S", to: "secondsFlashToBang < FLASH_BANG_STOP_S", tests: ["engine/test/safety"], why: "30 s edge" },
+  { file: "engine/src/safety.ts", from: 'if (hiC < 39.4) return "extreme_caution";', to: 'if (hiC < 45) return "extreme_caution";', tests: ["engine/test/safety"], why: "danger band edge" },
+  { file: "engine/src/estimate.ts", from: "const sd = Math.max(MIN_SD,", to: "const sd = Math.max(0,", tests: ["engine/test/estimate"], why: "range can collapse" },
+  { file: "engine/src/estimate.ts", from: "if (n < MIN_ROUNDS) return", to: "if (n < 1) return", tests: ["engine/test/estimate"], why: "too few rounds trusted" },
+  { file: "engine/src/rules.ts", from: 'return handicapRound || organiserLock ? "competition" : chosen;', to: 'return organiserLock ? "competition" : chosen;', tests: ["engine/test/rules"], why: "handicap round not enforced" },
+  { file: "engine/src/rules.ts", from: 'strategy: row("yes", "yes", "request", "yes", "no", "no")', to: 'strategy: row("yes", "yes", "request", "yes", "yes", "no")', tests: ["engine/test/rules"], why: "strategy allowed in competition" },
+  { file: "tools/pack/layout.ts", from: "if (line) for (const w of water) if (nearLine(w.poly, line) <= reach)", to: "if (line) for (const w of water) if (true)", tests: ["tools/pack/layout"], why: "all water on every hole" },
+  { file: "tools/pack/layout.ts", from: "if (row.waterSeen !== undefined && row.waterSeen !== hasWater)", to: "if (false)", tests: ["tools/pack/layout"], why: "scorecard water check disabled" },
+  { file: "server/relay/src/relay.ts", from: "|| this.totalEvents >= MAX_TOTAL_EVENTS)", to: ")", tests: ["server/relay/test/relay"], why: "no whole-relay event cap" },
+  { file: "server/relay/src/server.ts", from: "list[list.length - trustedHops]", to: "list[0]", tests: ["server/relay/test/address"], why: "spoofable left-most address" },
 ];
 
+// NHR: run
 export function run(list = mutants) {
   const results: { m: Mutant; killed: boolean; note: string }[] = [];
   for (const m of list) {

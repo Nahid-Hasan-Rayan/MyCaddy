@@ -1,4 +1,5 @@
-// NHR: number guard behaviour on single cases
+// NHR - Nahid Hasan Rayan
+// guard.test.ts: number guard behaviour on single cases
 import { describe, it, expect } from "vitest";
 import { numbersIn, guard } from "../src/guard";
 

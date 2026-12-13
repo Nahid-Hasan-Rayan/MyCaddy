@@ -1,7 +1,9 @@
-// NHR: relay v1 websocket messages and lobby rules
+// NHR - Nahid Hasan Rayan
+// relay.ts: relay v1 websocket messages and lobby rules
 import { z } from "zod";
 import { ScoreEvent } from "./scoreEvent";
 
+// NHR: rules
 export const RULES = {
   maxPlayers: 4,
   codeLength: 6,
@@ -21,6 +23,7 @@ const Mode = z.enum(["play", "competition"]);
 const Lock = z.literal("competition").nullable();
 const Batch = z.array(ScoreEvent).max(RULES.maxBatch);
 
+// NHR: snapshot schema
 export const Snapshot = z.object({
   mode: Mode,
   holes: z.union([z.literal(9), z.literal(18)]),
@@ -32,8 +35,10 @@ export const Snapshot = z.object({
     .max(RULES.maxPlayers),
   events: Batch,
 });
+// NHR: snapshot type
 export type Snapshot = z.infer<typeof Snapshot>;
 
+// NHR: client msg schema
 export const ClientMsg = z.discriminatedUnion("t", [
   z.object({ t: z.literal("create"), name: Name, mode: Mode, holes: z.union([z.literal(9), z.literal(18)]) }),
   z.object({
@@ -49,11 +54,15 @@ export const ClientMsg = z.discriminatedUnion("t", [
   z.object({ t: z.literal("lock"), mode: Lock }),
   z.object({ t: z.literal("ping") }),
 ]);
+// NHR: client msg type
 export type ClientMsg = z.infer<typeof ClientMsg>;
 
+// NHR: error code schema
 export const ErrorCode = z.enum(["CAP", "EXPIRED", "DENIED", "RATE", "BAD", "UNKNOWN_LOBBY"]);
+// NHR: error code type
 export type ErrorCode = z.infer<typeof ErrorCode>;
 
+// NHR: server msg schema
 export const ServerMsg = z.discriminatedUnion("t", [
   z.object({
     t: z.literal("created"),
@@ -74,8 +83,10 @@ export const ServerMsg = z.discriminatedUnion("t", [
   }),
   z.object({ t: z.literal("error"), code: ErrorCode }),
 ]);
+// NHR: server msg type
 export type ServerMsg = z.infer<typeof ServerMsg>;
 
+// NHR: parsed type
 export type Parsed<T> = { ok: true; msg: T } | { ok: false; error: "BAD" };
 
 function oversized(v: unknown, depth = 0): boolean {
@@ -98,5 +109,7 @@ function parseWith<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, raw: unknown)
   return r.success ? { ok: true, msg: r.data } : { ok: false, error: "BAD" };
 }
 
+// NHR: parse client
 export const parseClient = (raw: unknown) => parseWith<ClientMsg>(ClientMsg, raw);
+// NHR: parse server
 export const parseServer = (raw: unknown) => parseWith<ServerMsg>(ServerMsg, raw);

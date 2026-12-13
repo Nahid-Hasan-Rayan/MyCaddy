@@ -1,0 +1,74 @@
+// NHR - Nahid Hasan Rayan
+// ports.ts: small interfaces between the app and the phone; real and fake adapters both implement them
+
+// NHR: time source, so tests and the demo can control the clock
+export interface Clock {
+  now(): number;
+}
+
+// NHR: one location fix; radius68 is the phone's 68% accuracy radius in metres
+export interface Fix {
+  lat: number;
+  lng: number;
+  radius68: number;
+  ts: number;
+}
+// NHR: gps type
+export interface Gps {
+  permission(): Promise<boolean>;
+  watch(onFix: (f: Fix) => void): () => void;
+}
+
+// NHR: append-only score events plus small key-value records, all on the phone
+export interface StoredEvent {
+  id: string;
+  roundId: string;
+  playerId: string;
+  hole: number;
+  strokes: number | null;
+  ts: number;
+  kind: "score" | "correction" | "not_recorded" | "pickup";
+  supersedes?: string;
+  resolves?: string[];
+  putts?: number | null;
+  penalties?: number | null;
+  source: "tap" | "voice" | "photo" | "pickup" | "relay";
+  editor: string;
+}
+// NHR: store type
+export interface Store {
+  open(): Promise<void>;
+  append(e: StoredEvent): Promise<void>;
+  events(roundId: string): Promise<StoredEvent[]>;
+  get<T>(key: string): Promise<T | null>;
+  set<T>(key: string, value: T): Promise<void>;
+  wipe(): Promise<void>;
+}
+
+// NHR: speech out
+export interface Speaker {
+  say(text: string, lang: "en" | "ms"): void;
+  stop(): void;
+}
+
+// NHR: short haptic tick on save
+export interface Haptic {
+  tick(): void;
+}
+
+// NHR: hand text or a file to the phone's share sheet; MyCaddy never reads contacts
+export interface Share {
+  text(message: string): Promise<void>;
+  json(name: string, value: unknown): Promise<void>;
+}
+
+// NHR: ports type
+export interface Ports {
+  clock: Clock;
+  gps: Gps;
+  store: Store;
+  speaker: Speaker;
+  haptic: Haptic;
+  share: Share;
+  simulated?: boolean;
+}

@@ -1,0 +1,337 @@
+// NHR - Nahid Hasan Rayan
+// state.tsx: app state and actions; screens call these and never touch ports directly
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { randomUUID } from "expo-crypto";
+import { loadScore, recordTee, talkLevel, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
+import { loadCourse, playOrder, type Course } from "./core/course";
+import { readSettings, type Settings } from "./core/settings";
+import { scorecard, scoreEvent, resolveEvent, cellKey, type Cell, type Round, type Player, type Format } from "./core/round";
+import { Outbox, type Context as OutCtx, type Message } from "./core/outbox";
+import { FixWindow, type PinSpot } from "./core/distance";
+import { clubModel, type ClubModel, type Shot } from "./core/twin";
+import { PHRASES } from "./core/phrases";
+import type { Fix, Ports, StoredEvent } from "./ports";
+import { WalkGps } from "./adapters/fake";
+
+const PACK = require("../../packs/bukit-jalil.json") as unknown;
+
+// NHR: practice entry type
+export interface PracticeEntry {
+  ts: number;
+  drill: string;
+  hits: number;
+}
+interface Persisted {
+  shots: Shot[];
+  visits: Record<string, Visit[]>;
+  arms: Record<string, HoleArms>;
+  practice: PracticeEntry[];
+  recall: RecallCard[];
+  rounds: { ts: number; gross: number; holes: number }[];
+}
+const EMPTY: Persisted = { shots: [], visits: {}, arms: {}, practice: [], recall: [], rounds: [] };
+
+// NHR: start options type
+export interface StartOptions {
+  tee: string;
+  holes: 9 | 18;
+  start: 1 | 10;
+  format: Format;
+  handicapRound: boolean;
+  teeTime: string;
+  others: string[];
+}
+
+// NHR: alert type
+export interface Alert {
+  title: string;
+  text: string;
+}
+
+interface Api {
+  ready: boolean;
+  settings: Settings;
+  course: Course;
+  round: Round | null;
+  cards: Map<string, Cell>;
+  data: Persisted;
+  models: ClubModel[];
+  outbox: Outbox;
+  version: number;
+  quiet: boolean;
+  demo: { on: boolean; gps: WalkGps };
+  fixes: FixWindow;
+  pin: PinSpot;
+  alert: Alert | null;
+  toast: string;
+  setPin(p: PinSpot): void;
+  update(patch: Partial<Settings>): Promise<void>;
+  startRound(o: StartOptions): Promise<void>;
+  goHole(n: number): void;
+  score(playerId: string, hole: number, strokes: number | null, extra?: { putts?: number | null; penalties?: number | null; pickup?: boolean; source?: StoredEvent["source"] }): Promise<void>;
+  resolve(playerId: string, hole: number, keepId: string): Promise<void>;
+  endRound(): Promise<void>;
+  logShot(s: Shot, teeMiss?: Visit): Promise<void>;
+  forgetHole(hole: number): Promise<void>;
+  logPractice(drill: string, hits: number): Promise<void>;
+  answerRecall(id: string, choice: number): Promise<boolean>;
+  send(m: Message): ReturnType<Outbox["send"]>;
+  setQuiet(q: boolean): void;
+  raise(a: Alert, speakText?: string): void;
+  dismiss(): void;
+  flash(text: string): void;
+  outCtx(): OutCtx;
+  exportAll(): Promise<void>;
+  shareText(text: string): Promise<void>;
+  wipe(): Promise<void>;
+}
+
+const Ctx = createContext<Api | null>(null);
+// NHR: use app
+export const useApp = () => {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useApp outside provider");
+  return v;
+};
+
+// NHR: app provider component
+export function AppProvider({ ports, children }: { ports: Ports; children: ReactNode }) {
+  const course = useMemo(() => loadCourse(PACK), []);
+  const [ready, setReady] = useState(false);
+  const [settings, setSettings] = useState<Settings>(readSettings({}));
+  const [round, setRound] = useState<Round | null>(null);
+  const [events, setEvents] = useState<StoredEvent[]>([]);
+  const [data, setData] = useState<Persisted>(EMPTY);
+  const [quiet, setQuietState] = useState(false);
+  const [pin, setPin] = useState<PinSpot>("middle");
+  const [alert, setAlert] = useState<Alert | null>(null);
+  const [toast, setToast] = useState("");
+  const [version, setVersion] = useState(0);
+  const outbox = useRef(new Outbox(ports.speaker, ports.clock)).current;
+  const fixes = useRef(new FixWindow()).current;
+  const walk = useRef(new WalkGps()).current;
+  const quietReq = useRef(0);
+  const bump = () => setVersion((v) => v + 1);
+
+  // NHR: open the encrypted store and restore everything; a failed open is shown, never hidden
+  useEffect(() => {
+    (async () => {
+      try {
+        await ports.store.open();
+        setSettings(readSettings(await ports.store.get("settings")));
+        setData({ ...EMPTY, ...((await ports.store.get<Persisted>("data")) ?? {}) });
+        const r = await ports.store.get<Round>("round");
+        if (r && !r.ended) {
+          setRound(r);
+          setEvents(await ports.store.events(r.id));
+        }
+      } catch (e) {
+        setAlert({ title: "Storage problem", text: `Your data could not be opened (${String(e)}). Nothing has been deleted.` });
+      } finally {
+        setReady(true);
+      }
+    })();
+  }, [ports]);
+
+  // NHR: GPS runs only during a round; demo mode walks the hole instead
+  useEffect(() => {
+    if (!round || round.ended) return;
+    const src = settings.demoGps || ports.simulated ? walk : ports.gps;
+    let stop = () => {};
+    let live = true;
+    src.permission().then((ok) => {
+      if (!ok || !live) return;
+      stop = src.watch((f: Fix) => {
+        fixes.push(f);
+        bump();
+      });
+    });
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [round?.id, round?.ended, settings.demoGps, ports]);
+
+  useEffect(() => {
+    if (!round) return;
+    const h = course.pack.holes.find((x) => x.n === round.current);
+    if (h?.line) walk.setLine(h.line);
+    fixes.reset();
+    setPin("middle");
+  }, [round?.current]);
+
+  const saveData = useCallback(async (next: Persisted) => {
+    setData(next);
+    await ports.store.set("data", next);
+  }, [ports]);
+
+  const cards = useMemo(() => scorecard(events), [events]);
+  const models = useMemo(() => Object.entries(settings.stated).map(([c, d]) => clubModel(c, d, data.shots)), [settings.stated, data.shots]);
+
+  const outCtx = useCallback((): OutCtx => {
+    const handicapRound = !!round?.handicapRound;
+    const gateBlocks = handicapRound || settings.mode === "competition";
+    const auto = talkLevel(loadScore({ ignoredRecent: 0, quietRequests: quietReq.current, recentHoles: 0, secsSinceStroke: 120, gateBlocksMessages: gateBlocks }));
+    return { mode: settings.mode, handicapRound, organiserLock: false, distanceAllowed: settings.distanceAllowed, quiet, talk: settings.talk === "auto" ? auto : settings.talk, insights: settings.alerts.insights, paceAlerts: settings.alerts.pace, speak: settings.speak, lang: settings.lang };
+  }, [round, settings, quiet]);
+
+  const send = useCallback((m: Message) => {
+    const r = outbox.send(m, outCtx());
+    if (r === "blocked" && m.asked) {
+      const ph = PHRASES[settings.lang];
+      outbox.say("system", settings.distanceAllowed ? ph.decline : ph.banned, "scoring");
+      outbox.lastWhy = ["Rules in force: " + (round?.handicapRound ? "a handicap round, so the Rules of Golf apply." : "Competition."), "Rule 4.3a: no club or line advice, no interpreted data, no measured wind, no body data during the round."];
+    }
+    bump();
+    return r;
+  }, [outCtx, settings, round]);
+
+  const flash = useCallback((t: string) => {
+    setToast(t);
+    setTimeout(() => setToast((x) => (x === t ? "" : x)), 2800);
+  }, []);
+
+  const raise = useCallback((a: Alert, speakText?: string) => {
+    setAlert(a);
+    if (speakText) outbox.send({ type: "safety_alert", text: speakText, facts: [] }, outCtx());
+    bump();
+  }, [outCtx]);
+
+  const update = useCallback(async (patch: Partial<Settings>) => {
+    const next = readSettings({ ...settings, ...patch });
+    setSettings(next);
+    await ports.store.set("settings", next);
+  }, [settings, ports]);
+
+  const saveRound = async (r: Round) => {
+    setRound(r);
+    await ports.store.set("round", r);
+  };
+
+  // NHR: tee insight on arrival, only with three or more visits and a clear majority
+  const arrive = useCallback((n: number, r: Round) => {
+    const v = data.visits[String(n)] ?? [];
+    if (v.length >= 3) {
+      const counts = (["left", "right", "short", "long"] as const).map((d) => [d, v.filter((x) => x === d).length] as const).sort((a, b) => b[1] - a[1]);
+      const [dir, k] = counts[0]!;
+      if (k / v.length >= 0.6) {
+        const ph = PHRASES[settings.lang];
+        send({ type: "tee_insight", text: ph.tee(v.length, k, ph.dir[dir]), facts: [v.length, k] });
+      }
+    }
+    void r;
+  }, [data.visits, settings.lang, send]);
+
+  const startRound = useCallback(async (o: StartOptions) => {
+    const players: Player[] = [{ id: "p1", name: settings.identity.useAlias && settings.identity.alias ? settings.identity.alias : "You", me: true }, ...o.others.filter(Boolean).slice(0, 3).map((name, i) => ({ id: `p${i + 2}`, name, me: false }))];
+    const r: Round = { id: randomUUID(), courseId: course.pack.id, tee: o.tee, holes: o.holes, start: o.start, format: o.format, handicapRound: o.handicapRound, startedAt: ports.clock.now(), teeTime: o.teeTime, players, current: o.start, ended: false };
+    setEvents([]);
+    outbox.transcript = [];
+    await saveRound(r);
+    if (settings.alerts.wildlife) send({ type: "pace", text: PHRASES[settings.lang].wildlife, facts: [] });
+    arrive(r.current, r);
+  }, [settings, course, ports, send, arrive]);
+
+  const goHole = useCallback((n: number) => {
+    if (!round) return;
+    const r = { ...round, current: n };
+    void saveRound(r);
+    arrive(n, r);
+  }, [round, arrive]);
+
+  // NHR: every score is one stored event before the screen changes (survives a kill)
+  const score = useCallback(async (playerId: string, hole: number, strokes: number | null, extra: { putts?: number | null; penalties?: number | null; pickup?: boolean; source?: StoredEvent["source"] } = {}) => {
+    if (!round) return;
+    const e = scoreEvent({ round, playerId, hole, strokes, source: extra.source ?? "tap", putts: extra.putts ?? null, penalties: extra.penalties ?? null, pickup: extra.pickup }, cards.get(cellKey(playerId, hole)), randomUUID(), ports.clock.now());
+    await ports.store.append(e);
+    setEvents((x) => [...x, e]);
+    ports.haptic.tick();
+    const tee = data.shots.find((s) => s.ts >= round.startedAt && s.tee && s.hole === hole);
+    if (playerId === "p1" && strokes != null && tee && !cards.get(cellKey(playerId, hole))) {
+      const par = course.cards.find((c) => c.hole === hole)?.par ?? 4;
+      await saveData({ ...data, arms: { ...data.arms, [String(hole)]: recordTee(data.arms[String(hole)] ?? {}, tee.club, strokes, par) } });
+    }
+  }, [round, cards, ports, data, course, saveData]);
+
+  const resolve = useCallback(async (playerId: string, hole: number, keepId: string) => {
+    if (!round) return;
+    const cell = cards.get(cellKey(playerId, hole));
+    if (!cell) return;
+    const e = resolveEvent(round, cell, keepId, randomUUID(), ports.clock.now());
+    await ports.store.append(e);
+    setEvents((x) => [...x, e]);
+  }, [round, cards, ports]);
+
+  const endRound = useCallback(async () => {
+    if (!round) return;
+    const mine = playOrder(round.holes, round.start).map((n) => cards.get(cellKey("p1", n))?.strokes).filter((x): x is number => x != null);
+    const next = { ...data, rounds: mine.length === round.holes ? [...data.rounds, { ts: ports.clock.now(), gross: mine.reduce((a, b) => a + b, 0), holes: round.holes }].slice(-20) : data.rounds };
+    await saveData(next);
+    await saveRound({ ...round, ended: true });
+  }, [round, cards, data, ports, saveData]);
+
+  const logShot = useCallback(async (s: Shot, teeMiss?: Visit) => {
+    const visits = { ...data.visits };
+    const hole = s.hole;
+    if (teeMiss && hole) visits[String(hole)] = [...(visits[String(hole)] ?? []), teeMiss].slice(-12);
+    await saveData({ ...data, shots: [...data.shots, s].slice(-2000), visits });
+  }, [data, saveData]);
+
+  const forgetHole = useCallback(async (hole: number) => {
+    const visits = { ...data.visits };
+    delete visits[String(hole)];
+    const arms = { ...data.arms };
+    delete arms[String(hole)];
+    await saveData({ ...data, visits, arms });
+  }, [data, saveData]);
+
+  const logPractice = useCallback(async (drill: string, hits: number) => {
+    await saveData({ ...data, practice: [{ ts: ports.clock.now(), drill, hits }, ...data.practice].slice(0, 200) });
+  }, [data, ports, saveData]);
+
+  const answerRecall = useCallback(async (id: string, choice: number) => {
+    const c = data.recall.find((x) => x.id === id);
+    if (!c) return false;
+    const next = review(c, choice, ports.clock.now());
+    await saveData({ ...data, recall: data.recall.map((x) => (x.id === id ? next : x)) });
+    return choice === c.answer;
+  }, [data, ports, saveData]);
+
+  // NHR: seed the first recall cards once, from the golfer's own setup
+  useEffect(() => {
+    if (!ready || data.recall.length) return;
+    const now = ports.clock.now() - 86400000;
+    void saveData({ ...data, recall: [newCard("storm", "Thunder follows a flash within 30 seconds. What do you do?", ["Finish the hole", "Stop and go to the clubhouse", "Shelter under a tree"], 1, now), newCard("nr", "A hole you did not finish is recorded as:", ["Zero", "Not recorded", "Par"], 1, now)] });
+  }, [ready]);
+
+  const setQuiet = useCallback((q: boolean) => {
+    if (q) quietReq.current++;
+    setQuietState(q);
+    outbox.say("caddy", q ? PHRASES[settings.lang].quiet : PHRASES[settings.lang].resume, "scoring");
+    if (!q) outbox.held = [];
+    bump();
+  }, [settings.lang]);
+
+  const exportAll = useCallback(async () => {
+    const allEvents = round ? await ports.store.events(round.id) : [];
+    await ports.share.json("mycaddy-export.json", { version: 1, exportedAt: new Date(ports.clock.now()).toISOString(), settings: { ...settings, identity: { ...settings.identity } }, round, events: allEvents, clubStats: Object.fromEntries(models.map((m) => [m.club, { mean: Math.round(m.mean), sd: Math.round(m.sd), count: m.count }])), data });
+  }, [round, ports, settings, models, data]);
+
+  const wipe = useCallback(async () => {
+    await ports.store.wipe();
+    setSettings(readSettings({}));
+    setRound(null);
+    setEvents([]);
+    setData(EMPTY);
+    outbox.transcript = [];
+    outbox.log = [];
+    bump();
+  }, [ports]);
+
+  const api: Api = {
+    ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk }, fixes, pin, alert, toast,
+    setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, wipe, shareText: (t: string) => ports.share.text(t),
+  };
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+}

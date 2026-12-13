@@ -1,4 +1,5 @@
-// NHR: GPS analysis on synthetic readings with a known error
+// NHR - Nahid Hasan Rayan
+// gps.test.ts: GPS analysis on synthetic readings with a known error
 import { describe, it, expect } from "vitest";
 import { analyse, analyseLine, parseCsv, parseLineCsv, cdfSvg, report, type Reading } from "./gps";
 import { rng } from "../fuzz/mockModel";

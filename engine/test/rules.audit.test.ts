@@ -1,4 +1,5 @@
-// NHR: policy audit over every type, mode, flag and ask
+// NHR - Nahid Hasan Rayan
+// rules.audit.test.ts: policy audit over every type, mode, flag and ask
 import { describe, it, expect } from "vitest";
 import { MESSAGE_TYPES, MODES, isAllowed, ALWAYS_ON, type Ask } from "../src/rules";
 
@@ -7,7 +8,7 @@ const flagSet = [{ distanceAllowed: true }, { distanceAllowed: false }];
 
 describe("policy audit", () => {
   it("@C6 competition never leaks advice, insight or debrief", () => {
-    const blocked = ["club_advice", "hazard_warning", "tee_insight", "twin_insight", "debrief"] as const;
+    const blocked = ["club_advice", "hazard_warning", "tee_insight", "twin_insight", "debrief", "strategy", "layup"] as const;
     let leaks = 0;
     for (const t of blocked)
       for (const f of flagSet)

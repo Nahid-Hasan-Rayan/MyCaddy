@@ -1,22 +1,29 @@
-// NHR: hazard risk maths (R3) and shot-line geometry
+// NHR - Nahid Hasan Rayan
+// hazards.ts: hazard risk maths (R3) and shot-line geometry
 export interface LatLng {
   lat: number;
   lng: number;
 }
+// NHR: hazard type type
 export type HazardType = "water" | "bunker" | "ob";
+// NHR: source type
 export type Source = "surveyed" | "community" | "virtual" | "missing";
+// NHR: hazard type
 export interface Hazard {
   id: string;
   type: HazardType;
   polygon: LatLng[];
 }
+// NHR: club spread type
 export interface ClubSpread {
   mean: number;
   sd: number;
   across?: number;
 }
+// NHR: band type
 export type Band = "low" | "tight" | "high";
 
+// NHR: geometry error
 export const GEOMETRY_ERROR: Record<Source, number> = {
   surveyed: 3,
   community: 8,
@@ -26,8 +33,10 @@ export const GEOMETRY_ERROR: Record<Source, number> = {
 
 const EARTH_R = 6371000;
 
+// NHR: radius68 to sigma
 export const RADIUS68_TO_SIGMA = 1 / Math.sqrt(-2 * Math.log(1 - 0.68));
 
+// NHR: gps sigma from radius68
 export function gpsSigmaFromRadius68(radius: number): number {
   return radius * RADIUS68_TO_SIGMA;
 }
@@ -51,22 +60,27 @@ function erfc(x: number): number {
   return x >= 0 ? r : 2 - r;
 }
 
+// NHR: phi
 export function phi(x: number): number {
   return 0.5 * erfc(-x / Math.SQRT2);
 }
 
+// NHR: sigma
 export function sigma(sd: number, gpsAccuracy: number, geometryError: number): number {
   return Math.sqrt(sd * sd + gpsAccuracy * gpsAccuracy + geometryError * geometryError);
 }
 
+// NHR: p short
 export function pShort(d: number, mu: number, s: number): number {
   return phi((d - mu) / s);
 }
 
+// NHR: p hazard
 export function pHazard(near: number, far: number, mu: number, s: number): number {
   return phi((far - mu) / s) - phi((near - mu) / s);
 }
 
+// NHR: band
 export function band(p: number): Band {
   if (p < 0.1) return "low";
   if (p <= 0.3) return "tight";
@@ -78,6 +92,7 @@ interface XY {
   y: number;
 }
 
+// NHR: to meters
 export function toMeters(origin: LatLng, p: LatLng): XY {
   const k = Math.PI / 180;
   const x = (p.lng - origin.lng) * k * EARTH_R * Math.cos(origin.lat * k);
@@ -85,6 +100,7 @@ export function toMeters(origin: LatLng, p: LatLng): XY {
   return { x, y };
 }
 
+// NHR: haversine
 export function haversine(a: LatLng, b: LatLng): number {
   const k = Math.PI / 180;
   const dLat = (b.lat - a.lat) * k;
@@ -105,6 +121,7 @@ function inside(pt: XY, poly: XY[]): boolean {
   return c;
 }
 
+// NHR: ray hits
 export function rayHits(player: LatLng, aim: LatLng, polygon: LatLng[]): { near: number; far: number } | null {
   if (polygon.length < 3) return null;
   const a = toMeters(player, aim);
@@ -128,16 +145,19 @@ export function rayHits(player: LatLng, aim: LatLng, polygon: LatLng[]): { near:
   return { near: within ? 0 : Math.min(...ts), far: Math.max(...ts) };
 }
 
+// NHR: from meters
 export function fromMeters(origin: LatLng, east: number, north: number): LatLng {
   const k = Math.PI / 180;
   return { lat: origin.lat + north / EARTH_R / k, lng: origin.lng + east / (EARTH_R * Math.cos(origin.lat * k)) / k };
 }
 
+// NHR: frame type
 export interface Frame {
   u: number;
   v: number;
 }
 
+// NHR: to frame
 export function toFrame(player: LatLng, aim: LatLng, polygon: LatLng[]): Frame[] {
   const a = toMeters(player, aim);
   const len = Math.hypot(a.x, a.y) || 1;
@@ -149,6 +169,7 @@ export function toFrame(player: LatLng, aim: LatLng, polygon: LatLng[]): Frame[]
   });
 }
 
+// NHR: p hazard2 d
 export function pHazard2D(poly: Frame[], mean: number, sdAlong: number, sdAcross: number): number {
   if (poly.length < 3) return 0;
   const lo = (f: (q: Frame) => number) => Math.min(...poly.map(f));
@@ -170,6 +191,7 @@ export function pHazard2D(poly: Frame[], mean: number, sdAlong: number, sdAcross
   return Math.min(1, total);
 }
 
+// NHR: assess input type
 export interface AssessInput {
   player: LatLng;
   aim: LatLng;
@@ -179,6 +201,7 @@ export interface AssessInput {
   hazards: Hazard[];
 }
 
+// NHR: hazard result type
 export interface HazardResult {
   hazard: Hazard;
   near: number;
@@ -189,6 +212,7 @@ export interface HazardResult {
   pShortOfNear: number;
 }
 
+// NHR: assess hazards
 export function assessHazards(input: AssessInput): HazardResult[] {
   if (input.source === "missing") return [];
   const g = GEOMETRY_ERROR[input.source];

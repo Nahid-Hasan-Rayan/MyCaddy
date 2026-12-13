@@ -1,4 +1,5 @@
-// NHR: resolve score events into final scores, same result for any arrival order
+// NHR - Nahid Hasan Rayan
+// scoring.ts: resolve score events into final scores, same result for any arrival order
 export interface ScoreEv {
   id: string;
   playerId: string;
@@ -10,6 +11,7 @@ export interface ScoreEv {
   resolves?: string[];
 }
 
+// NHR: resolved type
 export interface Resolved {
   playerId: string;
   hole: number;
@@ -22,6 +24,7 @@ const key = (e: ScoreEv) => `${e.playerId}:${e.hole}`;
 const order = (a: ScoreEv, b: ScoreEv) => a.ts - b.ts || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const same = (a: ScoreEv, b: ScoreEv) => JSON.stringify(a) <= JSON.stringify(b);
 
+// NHR: merge events
 export function mergeEvents(...sets: ScoreEv[][]): ScoreEv[] {
   const byId = new Map<string, ScoreEv>();
   for (const e of sets.flat()) {
@@ -59,24 +62,28 @@ function grouped(events: ScoreEv[]): Map<string, Group> {
   return out;
 }
 
+// NHR: resolve scores
 export function resolveScores(events: ScoreEv[]): Map<string, Resolved> {
   const out = new Map<string, Resolved>();
   for (const [k, g] of grouped(events)) out.set(k, { playerId: g.pick.playerId, hole: g.pick.hole, strokes: g.pick.strokes, eventId: g.pick.id, history: g.list.map((e) => e.id) });
   return out;
 }
 
+// NHR: conflict type
 export interface Conflict {
   playerId: string;
   hole: number;
   heads: ScoreEv[];
 }
 
+// NHR: conflicts
 export function conflicts(events: ScoreEv[]): Conflict[] {
   const out: Conflict[] = [];
   for (const g of grouped(events).values()) if (g.heads.length > 1) out.push({ playerId: g.pick.playerId, hole: g.pick.hole, heads: g.heads });
   return out;
 }
 
+// NHR: totals
 export function totals(resolved: Map<string, Resolved>): Map<string, number> {
   const t = new Map<string, number>();
   for (const r of resolved.values()) t.set(r.playerId, (t.get(r.playerId) ?? 0) + r.strokes);

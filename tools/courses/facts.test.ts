@@ -1,4 +1,5 @@
-// NHR: course facts files stay valid and match the club page totals
+// NHR - Nahid Hasan Rayan
+// facts.test.ts: course facts files stay valid and match the club page totals
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";

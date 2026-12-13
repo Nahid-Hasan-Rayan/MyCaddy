@@ -1,14 +1,19 @@
-// NHR: player twin: club shrinkage, hole miss tendency, drift flag (R4)
+// NHR - Nahid Hasan Rayan
+// twin.ts: player twin: club shrinkage, hole miss tendency, drift flag (R4)
 export type Quality = "starter" | "learning" | "reliable";
+// NHR: miss type
 export type Miss = "left" | "right" | "short" | "long";
+// NHR: visit type
 export type Visit = Miss | "ok";
 
+// NHR: prior type
 export interface Prior {
   mean: number;
   sd: number;
   strength: number;
 }
 
+// NHR: club twin type
 export interface ClubTwin {
   mean: number;
   sd: number;
@@ -16,19 +21,27 @@ export interface ClubTwin {
   quality: Quality;
 }
 
+// NHR: learning at
 export const LEARNING_AT = 5;
+// NHR: reliable at
 export const RELIABLE_AT = 15;
+// NHR: min visits
 export const MIN_VISITS = 3;
+// NHR: majority
 export const MAJORITY = 0.6;
+// NHR: recent
 export const RECENT = 5;
+// NHR: drift sd
 export const DRIFT_SD = 1;
 
+// NHR: quality
 export function quality(n: number): Quality {
   if (n >= RELIABLE_AT) return "reliable";
   if (n >= LEARNING_AT) return "learning";
   return "starter";
 }
 
+// NHR: twin club
 export function twinClub(shots: number[], prior: Prior): ClubTwin {
   const n = shots.length;
   if (n === 0) return { mean: prior.mean, sd: prior.sd, count: 0, quality: quality(0) };
@@ -40,6 +53,7 @@ export function twinClub(shots: number[], prior: Prior): ClubTwin {
   return { mean, sd: Math.sqrt(variance), count: n, quality: quality(n) };
 }
 
+// NHR: miss tendency
 export function missTendency(visits: Visit[]): Miss | null {
   if (visits.length < MIN_VISITS) return null;
   const counts: Record<Miss, number> = { left: 0, right: 0, short: 0, long: 0 };
@@ -50,6 +64,7 @@ export function missTendency(visits: Visit[]): Miss | null {
   return best;
 }
 
+// NHR: drift
 export function drift(shots: number[]): { flag: boolean; delta: number } {
   if (shots.length < RECENT + 3) return { flag: false, delta: 0 };
   const earlier = shots.slice(0, -RECENT);

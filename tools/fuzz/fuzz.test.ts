@@ -1,4 +1,5 @@
-// NHR: number guard fuzz, 500 mock model outputs
+// NHR - Nahid Hasan Rayan
+// fuzz.test.ts: number guard fuzz, 500 mock model outputs
 import { describe, it, expect } from "vitest";
 import { guard } from "../../engine/src/guard";
 import { mockModel } from "./mockModel";

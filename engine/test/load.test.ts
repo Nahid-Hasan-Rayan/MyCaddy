@@ -1,4 +1,5 @@
-// NHR: load score, talk level and speech guard
+// NHR - Nahid Hasan Rayan
+// load.test.ts: load score, talk level and speech guard
 import { describe, it, expect } from "vitest";
 import { loadScore, talkLevel, canSpeak } from "../src/load";
 

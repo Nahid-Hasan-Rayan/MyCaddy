@@ -1,7 +1,9 @@
-// NHR: hazard hand-calculation cases against the engine, printed as a table
+// NHR - Nahid Hasan Rayan
+// hazard-cases.ts: hazard hand-calculation cases against the engine, printed as a table
 import { fileURLToPath } from "node:url";
 import { pHazard, pHazard2D, pShort, sigma, toFrame, fromMeters, type LatLng } from "../../engine/src/hazards";
 
+// NHR: case type
 export interface Case {
   name: string;
   expected: number;
@@ -12,6 +14,7 @@ export interface Case {
 const o: LatLng = { lat: 1.56, lng: 103.64 };
 const box = (e0: number, e1: number, n0: number, n1: number) => toFrame(o, fromMeters(o, 0, 200), [fromMeters(o, e0, n0), fromMeters(o, e1, n0), fromMeters(o, e1, n1), fromMeters(o, e0, n1)]);
 
+// NHR: cases
 export const cases: Case[] = [
   { name: "Short of 145 m (mean 150, sd 8, gps 4, geometry 3)", expected: 0.2980563, how: "Phi((145-150)/9.434) with Python math.erf", engine: () => pShort(145, 150, sigma(8, 4, 3)) },
   { name: "Land between 140 and 160 m, same club", expected: 0.7108544, how: "Phi(1.060)-Phi(-1.060) with Python math.erf", engine: () => pHazard(140, 160, 150, sigma(8, 4, 3)) },
@@ -20,6 +23,7 @@ export const cases: Case[] = [
   { name: "Wide hazard 140 to 160 m equals the depth-only value", expected: 0.7108544, how: "same as case 2 once the hazard is wider than 8 sigma", engine: () => pHazard2D(box(-100, 100, 140, 160), 150, sigma(8, 4, 3), sigma(8, 4, 3)) },
 ];
 
+// NHR: run
 export function run(tol = 1e-3) {
   return cases.map((c) => {
     const got = c.engine();

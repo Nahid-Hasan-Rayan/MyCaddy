@@ -1,7 +1,9 @@
-// NHR: how hazard risk moves with the club spread prior and the GPS accuracy reading
+// NHR - Nahid Hasan Rayan
+// sensitivity.ts: how hazard risk moves with the club spread prior and the GPS accuracy reading
 import { fileURLToPath } from "node:url";
 import { band, gpsSigmaFromRadius68, pHazard, sigma } from "../../engine/src/hazards";
 
+// NHR: row type
 export interface Row {
   sd: number;
   gps: string;
@@ -9,6 +11,7 @@ export interface Row {
   band: string;
 }
 
+// NHR: table
 export function table(mean: number, near: number, far: number, radius: number, geometry: number): Row[] {
   const rows: Row[] = [];
   for (const sd of [8, 12, 25]) {

@@ -1,0 +1,9 @@
+// NHR - Nahid Hasan Rayan
+// compose.ts: the only place adapters are chosen and wired
+import type { Ports } from "./ports";
+import { clock, gps, haptic, share, speaker, SqliteStore } from "./adapters/real";
+
+// NHR: compose ports
+export function composePorts(): Ports {
+  return { clock, gps, store: new SqliteStore(), speaker, haptic, share };
+}

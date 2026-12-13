@@ -1,0 +1,147 @@
+// NHR - Nahid Hasan Rayan
+// real.ts: phone adapters; the only files that touch native modules
+import * as SQLite from "expo-sqlite";
+import * as SecureStore from "expo-secure-store";
+import * as Location from "expo-location";
+import * as Speech from "expo-speech";
+import * as Haptics from "expo-haptics";
+import * as Sharing from "expo-sharing";
+import { getRandomBytes } from "expo-crypto";
+import { File, Paths } from "expo-file-system";
+import { Share as RNShare } from "react-native";
+import type { Clock, Fix, Gps, Haptic, Share, Speaker, Store, StoredEvent } from "../ports";
+
+// NHR: clock
+export const clock: Clock = { now: () => Date.now() };
+
+const KEY_NAME = "mycaddy-db-key";
+const DB_NAME = "mycaddy.db";
+const SCHEMA = 1;
+
+// NHR: database key lives in the keystore; created once, never leaves the phone
+async function dbKey(): Promise<string> {
+  const have = await SecureStore.getItemAsync(KEY_NAME);
+  if (have) return have;
+  const hex = Array.from(getRandomBytes(32), (b) => b.toString(16).padStart(2, "0")).join("");
+  await SecureStore.setItemAsync(KEY_NAME, hex, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  return hex;
+}
+
+type Row = { id: string; round_id: string; player_id: string; hole: number; strokes: number | null; ts: number; kind: StoredEvent["kind"]; supersedes: string | null; resolves: string | null; putts: number | null; penalties: number | null; source: StoredEvent["source"]; editor: string };
+
+// NHR: encrypted SQLite; the key is applied before any other statement
+export class SqliteStore implements Store {
+  private db: SQLite.SQLiteDatabase | null = null;
+
+  private get conn(): SQLite.SQLiteDatabase {
+    if (!this.db) throw new Error("store not open");
+    return this.db;
+  }
+
+  async open(): Promise<void> {
+    if (this.db) return;
+    const db = await SQLite.openDatabaseAsync(DB_NAME);
+    await db.execAsync(`PRAGMA key = "x'${await dbKey()}'";`);
+    await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+    const v = (await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version"))?.user_version ?? 0;
+    if (v < 1) {
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        await tx.execAsync(`
+          CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, round_id TEXT NOT NULL, player_id TEXT NOT NULL, hole INTEGER NOT NULL,
+            strokes INTEGER, ts INTEGER NOT NULL, kind TEXT NOT NULL, supersedes TEXT, resolves TEXT, putts INTEGER, penalties INTEGER,
+            source TEXT NOT NULL, editor TEXT NOT NULL);
+          CREATE INDEX IF NOT EXISTS events_round ON events(round_id);
+          CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+          PRAGMA user_version = ${SCHEMA};`);
+      });
+    }
+    this.db = db;
+  }
+
+  // NHR: one insert is one transaction; INSERT OR IGNORE makes a replayed event harmless
+  async append(e: StoredEvent): Promise<void> {
+    await this.conn.runAsync(
+      "INSERT OR IGNORE INTO events (id, round_id, player_id, hole, strokes, ts, kind, supersedes, resolves, putts, penalties, source, editor) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      [e.id, e.roundId, e.playerId, e.hole, e.strokes, e.ts, e.kind, e.supersedes ?? null, e.resolves ? JSON.stringify(e.resolves) : null, e.putts ?? null, e.penalties ?? null, e.source, e.editor]
+    );
+  }
+
+  async events(roundId: string): Promise<StoredEvent[]> {
+    const rows = await this.conn.getAllAsync<Row>("SELECT * FROM events WHERE round_id = ? ORDER BY ts, id", [roundId]);
+    return rows.map((r) => ({
+      id: r.id, roundId: r.round_id, playerId: r.player_id, hole: r.hole, strokes: r.strokes, ts: r.ts, kind: r.kind,
+      ...(r.supersedes ? { supersedes: r.supersedes } : {}), ...(r.resolves ? { resolves: JSON.parse(r.resolves) as string[] } : {}),
+      putts: r.putts, penalties: r.penalties, source: r.source, editor: r.editor,
+    }));
+  }
+
+  async get<T>(key: string): Promise<T | null> {
+    const row = await this.conn.getFirstAsync<{ value: string }>("SELECT value FROM kv WHERE key = ?", [key]);
+    if (!row) return null;
+    try {
+      return JSON.parse(row.value) as T;
+    } catch {
+      return null;
+    }
+  }
+
+  async set<T>(key: string, value: T): Promise<void> {
+    await this.conn.runAsync("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [key, JSON.stringify(value)]);
+  }
+
+  // NHR: delete everything, including the key, so old data cannot be opened again
+  async wipe(): Promise<void> {
+    if (this.db) await this.db.closeAsync();
+    this.db = null;
+    await SQLite.deleteDatabaseAsync(DB_NAME);
+    await SecureStore.deleteItemAsync(KEY_NAME);
+    await this.open();
+  }
+}
+
+// NHR: foreground GPS only, one fix a second; nothing is stored
+export const gps: Gps = {
+  async permission() {
+    const r = await Location.requestForegroundPermissionsAsync();
+    return r.granted;
+  },
+  watch(onFix: (f: Fix) => void) {
+    let sub: Location.LocationSubscription | null = null;
+    let stopped = false;
+    Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (p) => {
+      onFix({ lat: p.coords.latitude, lng: p.coords.longitude, radius68: p.coords.accuracy ?? 30, ts: p.timestamp });
+    }).then((s) => (stopped ? s.remove() : (sub = s)));
+    return () => {
+      stopped = true;
+      sub?.remove();
+    };
+  },
+};
+
+// NHR: speaker
+export const speaker: Speaker = {
+  say(text, lang) {
+    Speech.stop();
+    Speech.speak(text, { language: lang === "ms" ? "ms-MY" : "en-GB", rate: 1 });
+  },
+  stop() {
+    Speech.stop();
+  },
+};
+
+// NHR: haptic
+export const haptic: Haptic = { tick: () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light) };
+
+// NHR: share
+export const share: Share = {
+  async text(message) {
+    await RNShare.share({ message });
+  },
+  async json(name, value) {
+    const f = new File(Paths.cache, name);
+    if (f.exists) f.delete();
+    f.create();
+    f.write(JSON.stringify(value, null, 2));
+    await Sharing.shareAsync(f.uri, { mimeType: "application/json", dialogTitle: "Export MyCaddy data" });
+  },
+};

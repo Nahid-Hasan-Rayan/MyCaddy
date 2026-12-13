@@ -1,7 +1,9 @@
-// NHR: black-box abuse probe for any relay that speaks the v1 contract
+// NHR - Nahid Hasan Rayan
+// probe.ts: black-box abuse probe for any relay that speaks the v1 contract
 import WebSocket from "ws";
 import { fileURLToPath } from "node:url";
 
+// NHR: check type
 export interface Check {
   name: string;
   ok: boolean;
@@ -48,6 +50,7 @@ async function health(url: string): Promise<{ oversize: number } | null> {
 
 const errors = (s: Session) => s.msgs.filter((m) => m.t === "error").map((m) => m.code);
 
+// NHR: probe
 export async function probe(url: string, headersOk: Record<string, string> = {}): Promise<Check[]> {
   const out: Check[] = [];
   const add = (name: string, ok: boolean, detail = "") => out.push({ name, ok, detail });

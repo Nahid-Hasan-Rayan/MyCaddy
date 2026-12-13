@@ -1,10 +1,12 @@
-// NHR: http and websocket wrapper around the relay
+// NHR - Nahid Hasan Rayan
+// server.ts: http and websocket wrapper around the relay
 import { createServer, type IncomingMessage } from "node:http";
 import { randomBytes } from "node:crypto";
 import { WebSocketServer, type WebSocket } from "ws";
 import { parseClient } from "../../../contracts/src";
 import { Relay } from "./relay";
 
+// NHR: start options type
 export interface StartOptions {
   port?: number;
   secret: string;
@@ -18,14 +20,19 @@ export interface StartOptions {
 
 const BURST = 30;
 const REFILL = 2;
+// NHR: max message
 export const MAX_MESSAGE = 64 * 1024;
 
-function addressOf(req: IncomingMessage): string {
+// NHR: client address for rate limits; only the entry added by our own proxy is trusted,
+// because anything to its left was written by the client and can be spoofed
+export function addressOf(req: Pick<IncomingMessage, "headers" | "socket">, trustedHops = 1): string {
   const fwd = req.headers["x-forwarded-for"];
-  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
-  return first || req.socket.remoteAddress || "unknown";
+  const list = (Array.isArray(fwd) ? fwd.join(",") : fwd ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const pick = trustedHops > 0 && list.length >= trustedHops ? list[list.length - trustedHops] : undefined;
+  return pick || req.socket.remoteAddress || "unknown";
 }
 
+// NHR: start relay
 export async function startRelay(opt: StartOptions) {
   const started = Date.now();
   const server = { originDenied: 0, limitRefused: 0, floods: 0, bindTimeouts: 0, oversize: 0 };

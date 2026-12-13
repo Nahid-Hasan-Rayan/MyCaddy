@@ -1,4 +1,5 @@
-// NHR: runs the four-phone simulation from the command line
+// NHR - Nahid Hasan Rayan
+// run.ts: runs the four-phone simulation from the command line
 import { fourPhones } from "./fourPhones";
 
 fourPhones().then(

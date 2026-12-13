@@ -1,4 +1,5 @@
-// NHR: the abuse probe passes on this relay and catches a weak one
+// NHR - Nahid Hasan Rayan
+// probe.test.ts: the abuse probe passes on this relay and catches a weak one
 import { describe, it, expect } from "vitest";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";

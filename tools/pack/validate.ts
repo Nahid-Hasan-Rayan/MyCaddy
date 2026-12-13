@@ -1,13 +1,16 @@
-// NHR: pack validator, checks schema, geometry and signature
+// NHR - Nahid Hasan Rayan
+// validate.ts: pack validator, checks schema, geometry and signature
 import { CoursePack } from "../../contracts/src";
 import { toMeters, type LatLng } from "../../engine/src/hazards";
 import { verifyPack } from "./sign";
 
+// NHR: validation type
 export interface Validation {
   ok: boolean;
   errors: string[];
   warnings: string[];
 }
+// NHR: validate options type
 export interface ValidateOptions {
   publicKey?: string;
   requireSignature?: boolean;
@@ -39,6 +42,7 @@ function selfIntersects(poly: LatLng[]): boolean {
   return false;
 }
 
+// NHR: validate pack
 export function validatePack(raw: unknown, opt: ValidateOptions = {}): Validation {
   const errors: string[] = [];
   const warnings: string[] = [];

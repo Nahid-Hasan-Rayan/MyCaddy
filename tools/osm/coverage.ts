@@ -1,19 +1,24 @@
-// NHR: coverage report for an Overpass GeoJSON export of golf features
+// NHR - Nahid Hasan Rayan
+// coverage.ts: coverage report for an Overpass GeoJSON export of golf features
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { toMeters, type LatLng } from "../../engine/src/hazards";
 
 type Pos = number[];
+// NHR: feat type
 export interface Feat {
   id?: string | number;
   properties?: Record<string, unknown> | null;
   geometry?: { type: string; coordinates: any } | null;
 }
+// NHR: kind type
 export type Kind = "green" | "tee" | "hole" | "fairway" | "bunker" | "water" | "pond";
 const KINDS: Kind[] = ["green", "tee", "hole", "fairway", "bunker", "water", "pond"];
 
+// NHR: str
 export const str = (v: unknown) => (typeof v === "string" ? v : "");
 
+// NHR: kind of
 export function kindOf(p: Record<string, unknown>): Kind | null {
   const g = str(p["golf"]);
   if (g === "green") return "green";
@@ -26,6 +31,7 @@ export function kindOf(p: Record<string, unknown>): Kind | null {
   return null;
 }
 
+// NHR: points
 export function points(f: Feat): Pos[] {
   const g = f.geometry;
   if (!g) return [];
@@ -36,11 +42,13 @@ export function points(f: Feat): Pos[] {
   return [];
 }
 
+// NHR: centroid
 export function centroid(pts: Pos[]): Pos {
   const n = pts.length || 1;
   return [pts.reduce((a, p) => a + p[0]!, 0) / n, pts.reduce((a, p) => a + p[1]!, 0) / n];
 }
 
+// NHR: in ring
 export function inRing(pt: Pos, ring: Pos[]): boolean {
   let c = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -51,6 +59,7 @@ export function inRing(pt: Pos, ring: Pos[]): boolean {
   return c;
 }
 
+// NHR: ring area
 export function ringArea(ring: Pos[]): number {
   let s = 0;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) s += ring[j]![0]! * ring[i]![1]! - ring[i]![0]! * ring[j]![1]!;
@@ -67,6 +76,7 @@ function segDist(a: { x: number; y: number }, b: { x: number; y: number }): numb
   return Math.hypot(a.x + t * dx, a.y + t * dy);
 }
 
+// NHR: dist to line
 export function distToLine(pt: Pos, line: Pos[]): number {
   const m = line.map((q) => toMeters(ll(pt), ll(q)));
   if (m.length === 1) return Math.hypot(m[0]!.x, m[0]!.y);
@@ -75,11 +85,13 @@ export function distToLine(pt: Pos, line: Pos[]): number {
   return best;
 }
 
+// NHR: dist to point
 export const distToPoint = (pt: Pos, q: Pos) => {
   const m = toMeters(ll(pt), ll(q));
   return Math.hypot(m.x, m.y);
 };
 
+// NHR: hole row type
 export interface HoleRow {
   hole: string;
   green: number;
@@ -88,12 +100,14 @@ export interface HoleRow {
   bunkers: number;
   water: number;
 }
+// NHR: course report type
 export interface CourseReport {
   name: string;
   counts: Record<Kind, number>;
   holes: HoleRow[];
   notes: string[];
 }
+// NHR: report type
 export interface Report {
   courses: CourseReport[];
   unassigned: Record<Kind, number>;
@@ -101,9 +115,12 @@ export interface Report {
 
 const zero = (): Record<Kind, number> => ({ green: 0, tee: 0, hole: 0, fairway: 0, bunker: 0, water: 0, pond: 0 });
 
+// NHR: near line
 export const NEAR_LINE = 60;
+// NHR: near end
 export const NEAR_END = 50;
 
+// NHR: report
 export function report(features: Feat[]): Report {
   const courses = features
     .filter((f) => str(f.properties?.["leisure"]) === "golf_course" && (f.geometry?.type === "Polygon" || f.geometry?.type === "MultiPolygon"))
@@ -182,6 +199,7 @@ export function report(features: Feat[]): Report {
   return { courses: out, unassigned };
 }
 
+// NHR: format text
 export function formatText(r: Report): string {
   const lines: string[] = [];
   for (const c of r.courses) {
