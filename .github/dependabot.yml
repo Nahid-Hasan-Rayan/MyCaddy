@@ -1,4 +1,5 @@
-# NHR: monthly updates, no major versions without a decision
+# NHR - Nahid Hasan Rayan
+# dependabot.yml: monthly updates, no major versions without a decision
 version: 2
 updates:
   - package-ecosystem: npm

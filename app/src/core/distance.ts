@@ -1,0 +1,108 @@
+// NHR - Nahid Hasan Rayan
+// distance.ts: GPS fixes in, honest distances and hazard risk out
+import { assessHazards, averagedGpsSigma, centroidOf, effectiveFixes, errorBudget, fromMeters, greenDistances, haversine, isPoorFix, rayHits, type HazardResult, type LatLng } from "../engine";
+import type { Fix } from "../ports";
+import type { PackHole } from "./course";
+
+// NHR: moving more than this resets the averaging window
+export const STILL_M = 4;
+// NHR: window
+export const WINDOW = 60;
+
+// NHR: keeps fixes taken while the golfer stands still and averages them
+export class FixWindow {
+  private fixes: Fix[] = [];
+  push(f: Fix): void {
+    const last = this.fixes[this.fixes.length - 1];
+    if (last && haversine(last, f) > STILL_M + Math.max(last.radius68, f.radius68)) this.fixes = [];
+    this.fixes.push(f);
+    if (this.fixes.length > WINDOW) this.fixes.shift();
+  }
+  reset(): void {
+    this.fixes = [];
+  }
+  get count(): number {
+    return this.fixes.length;
+  }
+  // NHR: accuracy-weighted mean position and the median radius
+  position(): { at: LatLng; radius68: number; intervalS: number } | null {
+    const n = this.fixes.length;
+    if (!n) return null;
+    let w = 0;
+    let lat = 0;
+    let lng = 0;
+    for (const f of this.fixes) {
+      const k = 1 / Math.max(1, f.radius68) ** 2;
+      w += k;
+      lat += f.lat * k;
+      lng += f.lng * k;
+    }
+    const radii = this.fixes.map((f) => f.radius68).sort((a, b) => a - b);
+    const span = n > 1 ? (this.fixes[n - 1]!.ts - this.fixes[0]!.ts) / 1000 / (n - 1) : 1;
+    return { at: { lat: lat / w, lng: lng / w }, radius68: radii[Math.floor(n / 2)]!, intervalS: span };
+  }
+}
+
+// NHR: pin spot type
+export type PinSpot = "front" | "middle" | "back" | { lat: number; lng: number };
+
+// NHR: reading type
+export interface Reading {
+  front: number;
+  middle: number;
+  back: number;
+  pin: number;
+  giveOrTake: number;
+  gps: number;
+  map: number;
+  pinErr: number;
+  effective: number;
+  fixes: number;
+  poor: boolean;
+  hazards: HazardResult[];
+  at: LatLng;
+}
+
+// NHR: club shape type
+export interface ClubShape {
+  mean: number;
+  sd: number;
+  across: number;
+}
+
+// NHR: the full reading for one hole; null when the hole has no map (never guess)
+export function readHole(hole: PackHole, win: FixWindow, pin: PinSpot, club: ClubShape | null): Reading | null {
+  const p = win.position();
+  if (!p || hole.source === "missing" || hole.green.length < 3) return null;
+  const d = greenDistances(p.at, hole.green);
+  if (!d) return null;
+  const marked = typeof pin === "object";
+  let pinD = d.middle;
+  if (marked) pinD = haversine(p.at, pin);
+  else if (pin !== "middle") pinD = d.front + (d.back - d.front) * (pin === "front" ? 0.25 : 0.75);
+  const b = errorBudget({ radius68: p.radius68, fixes: win.count, intervalS: p.intervalS, source: hole.source, pinMarked: marked })!;
+  const centre = centroidOf(hole.green);
+  const hazards = club ? assessHazards({ player: p.at, aim: centre, club, gpsAccuracy: averagedGpsSigma(p.radius68, win.count, p.intervalS), source: hole.source, hazards: hole.hazards }) : [];
+  return { front: d.front, middle: d.middle, back: d.back, pin: pinD, giveOrTake: b.total, gps: b.gps, map: b.map, pinErr: b.pin, effective: effectiveFixes(win.count, p.intervalS), fixes: win.count, poor: isPoorFix(p.radius68), hazards, at: p.at };
+}
+
+// NHR: tap-to-measure: distance to a point and from it on to the pin
+export function viaPoint(from: LatLng, point: LatLng, pin: LatLng): { toPoint: number; onward: number } {
+  return { toPoint: haversine(from, point), onward: haversine(point, pin) };
+}
+
+// NHR: the pin position used for the onward leg when the golfer has not marked one
+export function pinPoint(hole: PackHole, from: LatLng, pin: PinSpot): LatLng {
+  if (typeof pin === "object") return pin;
+  const c = centroidOf(hole.green);
+  if (pin === "middle") return c;
+  const hit = rayHits(from, c, hole.green);
+  const mid = haversine(from, c);
+  if (!hit || mid < 1) return c;
+  const dist = hit.near + (hit.far - hit.near) * (pin === "front" ? 0.25 : 0.75);
+  const k = dist / mid;
+  const o = from;
+  const east = (c.lng - o.lng) * 111320 * Math.cos((o.lat * Math.PI) / 180);
+  const north = (c.lat - o.lat) * 110574;
+  return fromMeters(o, east * k, north * k);
+}

@@ -1,0 +1,31 @@
+// NHR - Nahid Hasan Rayan
+// compose.web.ts: browser preview wiring; simulated GPS, memory store, browser speech
+import type { Ports, Speaker } from "./ports";
+import { MemoryStore, WalkGps } from "./adapters/fake";
+
+const webSpeaker: Speaker = {
+  say(text, lang) {
+    try {
+      const s = (globalThis as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
+      if (!s) return;
+      s.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang === "ms" ? "ms-MY" : "en-GB";
+      s.speak(u);
+    } catch {}
+  },
+  stop() {},
+};
+
+// NHR: compose ports
+export function composePorts(): Ports {
+  return {
+    simulated: true,
+    clock: { now: () => Date.now() },
+    gps: new WalkGps(),
+    store: new MemoryStore(),
+    speaker: webSpeaker,
+    haptic: { tick() {} },
+    share: { async text(m) { try { await navigator.clipboard.writeText(m); } catch {} }, async json() {} },
+  };
+}

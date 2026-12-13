@@ -1,0 +1,53 @@
+// NHR - Nahid Hasan Rayan
+// settings.ts: the golfer's settings, validated on every load so a bad record never crashes the app
+import { z } from "zod";
+
+// NHR: clubs
+export const CLUBS = ["Driver", "3-wood", "Hybrid", "5-iron", "6-iron", "7-iron", "8-iron", "9-iron", "PW", "SW"] as const;
+// NHR: club type
+export type Club = (typeof CLUBS)[number];
+// NHR: default stated
+export const DEFAULT_STATED: Record<Club, number> = { Driver: 205, "3-wood": 185, Hybrid: 170, "5-iron": 158, "6-iron": 148, "7-iron": 138, "8-iron": 128, "9-iron": 117, PW: 104, SW: 82 };
+
+// NHR: themes
+export const THEMES = ["fairway", "clubhouse", "monsoon", "bungaraya", "contrast"] as const;
+// NHR: theme name type
+export type ThemeName = (typeof THEMES)[number];
+
+// NHR: one schema; defaults fill anything missing from an older record
+export const Settings = z.object({
+  onboarded: z.boolean().default(false),
+  caddyName: z.string().min(1).max(20).default("Bayu"),
+  lang: z.enum(["en", "ms"]).default("en"),
+  caddieLang: z.enum(["en", "ms"]).default("ms"),
+  talk: z.enum(["auto", "full", "brief", "silent"]).default("auto"),
+  speak: z.boolean().default(true),
+  mode: z.enum(["play", "learn", "relax", "practice", "competition"]).default("play"),
+  pace: z.enum(["relaxed", "standard", "brisk"]).default("standard"),
+  alerts: z.object({ pace: z.boolean().default(true), insights: z.boolean().default(true), wildlife: z.boolean().default(true) }).default({}),
+  units: z.enum(["m", "yd"]).default("m"),
+  tee: z.string().min(1).max(16).default("white"),
+  handicapIndex: z.number().min(-10).max(54).default(18),
+  theme: z.enum(THEMES).default("fairway"),
+  textScale: z.number().min(1).max(1.4).default(1),
+  saver: z.boolean().default(false),
+  routine: z.boolean().default(true),
+  demoGps: z.boolean().default(false),
+  distanceAllowed: z.boolean().default(true),
+  stated: z.record(z.string(), z.number().min(30).max(350)).default(DEFAULT_STATED),
+  consent: z.object({ core: z.boolean().default(false), lobby: z.boolean().default(false), at: z.number().nullable().default(null) }).default({}),
+  identity: z.object({ real: z.string().max(24).default(""), alias: z.string().max(24).default(""), useAlias: z.boolean().default(true), team: z.string().max(30).default("") }).default({}),
+});
+// NHR: settings type
+export type Settings = z.infer<typeof Settings>;
+
+// NHR: parse whatever is stored; anything invalid falls back to defaults instead of crashing
+export function readSettings(raw: unknown): Settings {
+  const r = Settings.safeParse(raw ?? {});
+  return r.success ? r.data : Settings.parse({});
+}
+
+// NHR: metres or yards for display only; everything is stored in metres
+export function show(m: number, units: Settings["units"]): number {
+  return Math.round(units === "yd" ? m * 1.0936 : m);
+}
