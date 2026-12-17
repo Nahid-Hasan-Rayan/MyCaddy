@@ -95,7 +95,7 @@ function oversized(v: unknown, depth = 0): boolean {
   return Object.values(v).some((x) => oversized(x, depth + 1));
 }
 
-function parseWith<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, raw: unknown): Parsed<T> {
+function parseWith<T>(schema: z.ZodType<T, unknown>, raw: unknown): Parsed<T> {
   let value: unknown = raw;
   if (typeof raw === "string") {
     try {
