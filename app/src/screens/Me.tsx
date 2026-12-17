@@ -6,6 +6,7 @@ import { useApp } from "../state";
 import { Button, Card, H2, H3, Row, Screen, Seg, Sheet, Small, T, Toggle, useLook } from "../ui/kit";
 import { THEMES } from "../core/settings";
 import { PALETTES, THEME_LABEL } from "../ui/theme";
+import appJson from "../../app.json";
 
 // NHR: me screen
 export function Me() {
@@ -19,8 +20,8 @@ export function Me() {
       <H2>Me</H2>
       <H3>How others see you</H3>
       <Small>Real name or alias, your choice. MyCaddy never asks for proof of identity.</Small>
-      <TextInput accessibilityLabel="Real name" placeholder="Real name" value={s.identity.real} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, real: t } })} style={[input, { marginTop: 6 }]} />
-      <TextInput accessibilityLabel="Alias" placeholder="Alias" value={s.identity.alias} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, alias: t } })} style={[input, { marginTop: 6 }]} />
+      <TextInput accessibilityLabel="Real name" placeholder="Real name" placeholderTextColor={p.muted} value={s.identity.real} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, real: t } })} style={[input, { marginTop: 6 }]} />
+      <TextInput accessibilityLabel="Alias" placeholder="Alias" placeholderTextColor={p.muted} value={s.identity.alias} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, alias: t } })} style={[input, { marginTop: 6 }]} />
       <Seg label="Shown name" options={[["alias", "Show alias"], ["real", "Show real name"]]} value={s.identity.useAlias ? "alias" : "real"} onChange={(v) => void app.update({ identity: { ...s.identity, useAlias: v === "alias" } })} />
       <H3>Theme</H3>
       <Row style={{ flexWrap: "wrap" }}>
@@ -64,6 +65,7 @@ export function Me() {
       <Button kind="alt" title="Export my data" onPress={() => void app.exportAll()} />
       <Button kind="danger" title="Delete everything" onPress={() => setDel(true)} />
       <Small>Course map © OpenStreetMap contributors (ODbL). Ditches traced by BSCT from imagery. Not certified for competition use.</Small>
+      <Small>{`MyCaddy version ${appJson.expo.version}`}</Small>
       <Sheet open={del} onClose={() => setDel(false)}>
         <H2>Delete everything?</H2>
         <T>Scores, shots, your twin, practice, recall cards and settings are removed, along with the encryption key. This cannot be undone.</T>

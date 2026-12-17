@@ -34,9 +34,10 @@ function Twin() {
   const est = estimateScore(app.course.cards, ph, app.data.rounds.filter((r) => r.holes === 18).map((r) => r.gross));
   const W = 320;
   const H = 200;
-  const k = 1.1;
-  const X = (side: number) => W / 2 + side * k * 2;
-  const Y = (len: number) => 30 + (m.mean + 40 - len) * k;
+  const reach = Math.max(2 * m.sd, 2 * m.across, ...shots.slice(-40).map((s) => Math.max(Math.abs(s.length - m.mean), Math.abs(s.side - m.bias))));
+  const k = (H / 2 - 12) / Math.max(1, reach);
+  const X = (side: number) => W / 2 + (side - m.bias) * k;
+  const Y = (len: number) => H / 2 + (m.mean - len) * k;
   return (
     <View>
       <Card tone="hero">
@@ -48,9 +49,9 @@ function Twin() {
       <Seg label="Club" options={app.models.map((x) => [x.club, x.club] as [string, string])} value={m.club} onChange={setClub} />
       <Card>
         <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
-          <Line x1={W / 2} y1={8} x2={W / 2} y2={H - 8} stroke={p.line} />
-          <Ellipse cx={X(m.bias)} cy={Y(m.mean)} rx={m.across * k * 4} ry={m.sd * k * 2} fill={p.accent} fillOpacity={0.08} stroke={p.accent} strokeDasharray="4 3" />
-          <Ellipse cx={X(m.bias)} cy={Y(m.mean)} rx={m.across * k * 2} ry={m.sd * k} fill={p.accent} fillOpacity={0.16} stroke={p.accent} />
+          <Line x1={X(0)} y1={8} x2={X(0)} y2={H - 8} stroke={p.line} />
+          <Ellipse cx={X(m.bias)} cy={Y(m.mean)} rx={m.across * k * 2} ry={m.sd * k * 2} fill={p.accent} fillOpacity={0.08} stroke={p.accent} strokeDasharray="4 3" />
+          <Ellipse cx={X(m.bias)} cy={Y(m.mean)} rx={m.across * k} ry={m.sd * k} fill={p.accent} fillOpacity={0.16} stroke={p.accent} />
           {shots.slice(-40).map((s, i) => <Circle key={i} cx={X(s.side)} cy={Y(s.length)} r={4} fill={p.ink} opacity={0.55} />)}
           <Circle cx={X(m.bias)} cy={Y(m.mean)} r={5} fill={p.accent} />
         </Svg>

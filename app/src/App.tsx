@@ -2,7 +2,7 @@
 // App.tsx: root view, header with the safety shield, bottom tabs, alerts and toasts
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import Svg, { Path } from "react-native-svg";
 import { AppProvider, useApp } from "./state";
@@ -50,13 +50,14 @@ function Shell() {
   const { p } = useLook();
   const [tab, setTab] = useState<Tab>("play");
   const [safety, setSafety] = useState(false);
+  const { bottom } = useSafeAreaInsets();
   if (!app.ready) return <View style={[styles.fill, { backgroundColor: p.bg, alignItems: "center", justifyContent: "center" }]}><ActivityIndicator color={p.accent} /></View>;
   const competition = app.round?.handicapRound || app.settings.mode === "competition";
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: p.bg }]} edges={["top", "left", "right"]}>
       <StatusBar style={p.dark ? "light" : "dark"} />
       {!app.settings.onboarded ? (
-        <Onboarding />
+        <SafeAreaView edges={["bottom"]} style={styles.fill}><Onboarding /></SafeAreaView>
       ) : (
         <>
           <View style={styles.header}>
@@ -99,7 +100,7 @@ function Shell() {
           </View>
         </View>
       </Modal>
-      {app.toast ? <View pointerEvents="none" style={styles.toast}><Text style={{ color: "#fff", fontWeight: "600" }}>{app.toast}</Text></View> : null}
+      {app.toast ? <View pointerEvents="none" style={[styles.toast, { bottom: 160 + bottom }]}><Text style={{ color: "#fff", fontWeight: "600" }}>{app.toast}</Text></View> : null}
     </SafeAreaView>
   );
 }
@@ -115,5 +116,5 @@ const styles = StyleSheet.create({
   pill: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 2 },
   center: { flex: 1, backgroundColor: "rgba(5,8,6,0.55)", justifyContent: "center", padding: 18 },
   alert: { borderRadius: 22, padding: 20, borderTopWidth: 8 },
-  toast: { position: "absolute", left: 16, right: 16, bottom: 90, backgroundColor: "#111611", borderRadius: 14, padding: 12 },
+  toast: { position: "absolute", left: 16, right: 16, backgroundColor: "#111611", borderRadius: 14, padding: 12 },
 });

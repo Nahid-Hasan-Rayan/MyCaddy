@@ -49,6 +49,13 @@ export function teeStrategy(arms: HoleArms | undefined, mode: Mode, allowed: boo
   return adviseTee(arms, mode, allowed, seeded(hole * 1000 + day));
 }
 
+// NHR: says honestly whether the caddie card shows logged shots or the golfer's estimates
+export function cardNote(models: ClubModel[], lang: Lang): string {
+  const logged = models.filter((m) => m.count > 0).length;
+  const b = PHRASES[lang];
+  return logged === 0 ? b.cardStated : logged < models.length ? b.cardMixed : b.cardLogged;
+}
+
 // NHR: phrase
 export function phrase(lang: Lang) {
   return PHRASES[lang];

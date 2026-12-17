@@ -6,10 +6,10 @@ import { loadCourse, playingHandicap, playOrder } from "../src/core/course";
 import { readSettings, show } from "../src/core/settings";
 import { scorecard, scoreEvent, resolveEvent, cellKey, type Round } from "../src/core/round";
 import { Outbox, type Context } from "../src/core/outbox";
-import { FixWindow, readHole, pinPoint, viaPoint } from "../src/core/distance";
+import { FixWindow, isOffHole, MAX_SHOT_M, OFF_HOLE_M, readHole, pinPoint, shotProblem, viaPoint } from "../src/core/distance";
 import { parseScore } from "../src/core/voice";
 import { clubModel, pickClub } from "../src/core/twin";
-import { clubAdvice, distancesMessage, layupMessage, teeStrategy } from "../src/core/caddy";
+import { cardNote, clubAdvice, distancesMessage, layupMessage, teeStrategy } from "../src/core/caddy";
 import { fromMeters, haversine, centroidOf } from "../src/engine";
 import type { StoredEvent } from "../src/ports";
 
@@ -142,6 +142,42 @@ describe("distances on the real course", () => {
     feed(w, tee, 3);
     expect(readHole({ ...h, source: "missing" }, w, "middle", null)).toBeNull();
     expect(readHole(h, new FixWindow(), "middle", null)).toBeNull();
+  });
+});
+
+describe("off the hole", () => {
+  const h = course.pack.holes[0]!;
+  const c = centroidOf(h.green);
+  const at = (m: number) => {
+    const w = new FixWindow();
+    for (let i = 0; i < 10; i++) w.push({ ...fromMeters(c, 0, m), radius68: 25, ts: i * 1000 });
+    return w;
+  };
+  it("@M05 10 km from the hole gives no reading, so no distance or club advice", () => {
+    expect(isOffHole(h, at(10474))).toBe(true);
+    expect(readHole(h, at(10474), "middle", null)).toBeNull();
+    expect(readHole(h, at(OFF_HOLE_M + 20), "middle", null)).toBeNull();
+  });
+  it("@M05 every tee is on its own hole, and no GPS is not the same as off the hole", () => {
+    expect(readHole(h, at(OFF_HOLE_M - 20), "middle", null)).not.toBeNull();
+    expect(isOffHole(h, new FixWindow())).toBe(false);
+    for (const x of course.pack.holes) expect(haversine(x.tee ?? x.line![0]!, centroidOf(x.green))).toBeLessThan(OFF_HOLE_M);
+  });
+  it("@M08 an impossible shot length is refused", () => {
+    expect(shotProblem(5)).toBe("short");
+    expect(shotProblem(10)).toBeNull();
+    expect(shotProblem(205)).toBeNull();
+    expect(shotProblem(MAX_SHOT_M)).toBeNull();
+    expect(shotProblem(5000)).toBe("long");
+    expect(shotProblem(NaN)).toBe("long");
+  });
+  it("@M08 the caddie card never calls an estimate a logged shot", () => {
+    const none = [clubModel("Driver", 205, []), clubModel("PW", 104, [])];
+    const some = [clubModel("Driver", 205, [{ club: "Driver", length: 210, side: 0, ts: 1 }]), none[1]!];
+    expect(cardNote(none, "en")).toContain("No shots logged");
+    expect(cardNote(some, "en")).toContain("*");
+    expect(cardNote([some[0]!], "en")).toContain("from logged shots");
+    expect(cardNote(none, "ms")).toContain("Belum ada");
   });
 });
 

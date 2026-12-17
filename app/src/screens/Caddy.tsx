@@ -4,7 +4,10 @@ import React, { useState } from "react";
 import { TextInput, View } from "react-native";
 import { useApp } from "../state";
 import { Button, Card, H2, Row, Screen, Sheet, Small, T, useLook } from "../ui/kit";
+import { cardNote } from "../core/caddy";
 import { show } from "../core/settings";
+
+const LABEL: Record<string, string> = { club_advice: "club", layup: "lay up", distance: "distance", pace: "reminder", routine: "routine", tee_insight: "insight", safety_alert: "safety", scoring: "note", request: "you" };
 
 // NHR: caddy screen
 export function Caddy() {
@@ -32,7 +35,7 @@ export function Caddy() {
       {lines.map((l, i) => (
         <View key={i} style={{ alignSelf: l.who === "me" ? "flex-end" : "flex-start", maxWidth: "88%", marginVertical: 4, padding: 12, borderRadius: 16, backgroundColor: l.who === "me" ? p.ink : l.who === "system" ? p.surface2 : p.surface, borderWidth: l.who === "me" ? 0 : 1, borderColor: p.line }}>
           <T color={l.who === "me" ? p.bg : undefined}>{l.text}</T>
-          <Small>{`${new Date(l.ts).toTimeString().slice(0, 5)} · ${l.type}`}</Small>
+          <Small>{`${new Date(l.ts).toTimeString().slice(0, 5)} · ${LABEL[l.type] ?? l.type.replace(/_/g, " ")}`}</Small>
         </View>
       ))}
       {app.outbox.held.length ? <Small>{`${app.outbox.held.length} message(s) held while quiet.`}</Small> : null}
@@ -42,7 +45,7 @@ export function Caddy() {
         <Button kind="alt" title="Card for my caddie" onPress={() => setCard(true)} />
       </Row>
       <Row style={{ marginTop: 8 }}>
-        <TextInput accessibilityLabel="Type to the caddy" placeholder="quiet, resume, why" value={text} onChangeText={setText} onSubmitEditing={command} style={{ flex: 1, fontSize: 17, color: p.ink, borderWidth: 1, borderColor: p.line, borderRadius: 12, padding: 12, minHeight: 48 }} />
+        <TextInput accessibilityLabel="Type to the caddy" placeholder="quiet, resume, why" placeholderTextColor={p.muted} value={text} onChangeText={setText} onSubmitEditing={command} style={{ flex: 1, fontSize: 17, color: p.ink, borderWidth: 1, borderColor: p.line, borderRadius: 12, padding: 12, minHeight: 48 }} />
         <Button title="Send" onPress={command} />
       </Row>
       <Sheet open={why} onClose={() => setWhy(false)}>
@@ -52,10 +55,10 @@ export function Caddy() {
       </Sheet>
       <Sheet open={card} onClose={() => setCard(false)}>
         <H2>{ms ? "Kad untuk kedi" : "Card for my caddie"}</H2>
-        <Small>{ms ? "Jarak sebenar pemain, dari pukulan yang direkod." : "This golfer's real distances, from logged shots."}</Small>
+        <Small>{cardNote(app.models, ms ? "ms" : "en")}</Small>
         {app.models.map((m) => (
           <Row key={m.club} style={{ justifyContent: "space-between", minHeight: 44 }}>
-            <T size={20} weight="800">{m.club}</T>
+            <T size={20} weight="800">{m.count ? m.club : `${m.club} *`}</T>
             <T size={22} weight="800">{`${show(m.mean, app.settings.units)} ${app.settings.units}`}</T>
           </Row>
         ))}
