@@ -7,7 +7,7 @@ import { useApp } from "../state";
 import { Badge, Button, Card, H1, H2, H3, Row, Screen, Seg, Sheet, Small, T, Toggle, useLook } from "../ui/kit";
 import { playOrder, playingHandicap, holeLength } from "../core/course";
 import { cellKey } from "../core/round";
-import { readHole, pinPoint, viaPoint } from "../core/distance";
+import { isOffHole, readHole, pinPoint, shotProblem, viaPoint } from "../core/distance";
 import { clubAdvice, distancesMessage, layupMessage, teeStrategy } from "../core/caddy";
 import { parseScore } from "../core/voice";
 import { PHRASES } from "../core/phrases";
@@ -68,7 +68,7 @@ function Start({ onStarted, lastEnded, onDebrief }: { onStarted: () => void; las
       <H3>Format</H3>
       <Seg label="Format" options={[["stroke", "Stroke"], ["stableford", "Stableford"], ["match", "Match"]]} value={format} onChange={setFormat} />
       <H3>Playing partners (optional)</H3>
-      <TextInput accessibilityLabel="Playing partners, separated by commas" placeholder="Ahmad, Mei Ling" value={others} onChangeText={setOthers} style={{ fontSize: 17, borderWidth: 1, borderColor: "#8884", borderRadius: 12, padding: 12, minHeight: 48 }} />
+      <TextInput accessibilityLabel="Playing partners, separated by commas" placeholder="Ahmad, Mei Ling" placeholderTextColor={p.muted} value={others} onChangeText={setOthers} style={{ fontSize: 17, color: p.ink, borderWidth: 1, borderColor: p.line, borderRadius: 12, padding: 12, minHeight: 48 }} />
       <H3>Mode</H3>
       <Seg label="Mode" options={[["learn", "Learn"], ["relax", "Relax"], ["play", "Play"], ["practice", "Practice"], ["competition", "Competition"]]} value={s.mode} onChange={(v) => void app.update({ mode: v })} />
       <Toggle label="This round counts for my handicap" hint="Plays under the Rules: no advice, distances only" value={hcpRound} onChange={setHcpRound} />
@@ -96,6 +96,8 @@ function Hole() {
     return app.models.find((m) => m.club === name) ?? null;
   }, [club, app.models, app.version, hole]);
   const rd = readHole(hole, app.fixes, app.pin, model ? { mean: model.mean, sd: model.sd, across: model.across } : null);
+  const away = isOffHole(hole, app.fixes);
+  const noFix = away ? PHRASES[s.lang].offHole : "Waiting for GPS";
   const ctx = app.outCtx();
   const banned = (ctx.handicapRound || ctx.mode === "competition") && !ctx.distanceAllowed;
   const riskOk = !(ctx.handicapRound || ctx.mode === "competition");
@@ -114,7 +116,7 @@ function Hole() {
     }
   };
   const ask = () => {
-    if (!rd || !model) return app.flash(rd ? "Pick a club" : "Waiting for GPS");
+    if (!rd || !model) return app.flash(rd ? "Pick a club" : noFix);
     const m = clubAdvice(rd, app.models, s, model.club);
     if (m) {
       const res = app.send(m);
@@ -126,13 +128,13 @@ function Hole() {
     <Screen footer={
       shot ? (
         <>
-          <Button flex={2} title="My ball is here" onPress={() => { if (!rd) return; const d = haversine(shot.from, rd.at); if (d < 10) return app.flash("Walk to your ball first"); setMiss({ club: shot.club, d, tee: shot.tee }); setShot(null); }} />
+          <Button flex={2} title="My ball is here" onPress={() => { if (!rd) return app.flash(noFix); const d = haversine(shot.from, rd.at); const bad = shotProblem(d); if (bad) return app.flash(bad === "short" ? "Walk to your ball first" : "Too far for one shot, so it was not saved"); setMiss({ club: shot.club, d, tee: shot.tee }); setShot(null); }} />
           <Button flex={1} kind="alt" title="Cancel" onPress={() => setShot(null)} />
         </>
       ) : (
         <>
           <Button flex={2} title="What club?" onPress={ask} disabled={banned} />
-          <Button flex={1} kind="alt" title="+ Shot" label="Log a shot from here" onPress={() => rd && model ? setShot({ club: model.club, from: rd.at, tee: haversine(rd.at, hole.tee ?? rd.at) < 30 }) : app.flash("Waiting for GPS")} />
+          <Button flex={1} kind="alt" title="+ Shot" label="Log a shot from here" onPress={() => rd && model ? setShot({ club: model.club, from: rd.at, tee: haversine(rd.at, hole.tee ?? rd.at) < 30 }) : app.flash(noFix)} />
         </>
       )
     }>
@@ -156,9 +158,11 @@ function Hole() {
               </View>
             ))}
           </Row>
-          <Small center>{`± ${show(rd.giveOrTake, u)} ${u} · ${rd.poor ? "weak GPS" : "GPS ok"} · ${rd.effective.toFixed(1)} independent readings · map community`}</Small>
+          <Small center>{`± ${show(rd.giveOrTake, u)} ${u} · ${rd.poor ? "weak GPS" : "GPS ok"} · community map`}</Small>
           {rd.poor ? <Card tone="warn"><T>{PHRASES[s.lang].poorGps}</T></Card> : null}
         </View>
+      ) : away ? (
+        <Card tone="warn"><T weight="800">Not at this hole</T><Small>{PHRASES[s.lang].offHole}</Small></Card>
       ) : (
         <Card><T weight="800">Finding you</T><Small>{app.demo.on ? "Demo walk starting." : "Waiting for a GPS fix. Distances appear when it arrives; nothing is guessed."}</Small></Card>
       )}
@@ -190,14 +194,14 @@ function Hole() {
             </Row>
           ))}
           {rd.hazards.length === 0 ? <Small>Nothing in range.</Small> : null}
-          {riskOk && model ? <Small>The oval is where your {model.club} usually finishes, from your own shots.</Small> : null}
+          {riskOk && model ? <Small>{model.count ? `The oval is where your ${model.club} usually finishes, from ${model.count} logged shots and your estimate.` : `The oval is an estimate from the ${model.club} distance you gave. Log shots to make it yours.`}</Small> : null}
           <Row style={{ marginTop: 8 }}>
             <Button flex={1} kind="alt" title="Distances" onPress={() => { app.send(distancesMessage(rd, s)); }} />
             <Button flex={1} kind="alt" title="Lay up?" disabled={!riskOk} onPress={() => { const m = layupMessage(rd, app.models, s); if (m) app.send(m); else app.flash("You can reach: no lay-up needed"); }} />
           </Row>
         </>
       ) : null}
-      {(hole.checks ?? []).length ? <Card tone="warn"><T weight="800">Course data check</T>{hole.checks!.map((c, i) => <Small key={i}>{c}</Small>)}</Card> : null}
+      {(hole.checks ?? []).length ? <Card><T weight="800">Map not fully confirmed</T><Small>Some details on this hole still need checking on the course. Trust what you see first.</Small></Card> : null}
       <Sheet open={!!miss} onClose={() => setMiss(null)}>
         <H2>Where did it finish?</H2>
         <Small>{miss ? `${miss.club}, ${show(miss.d, u)} ${u}.` : ""}</Small>
@@ -246,7 +250,7 @@ function Scorecard({ onEnd }: { onEnd: () => void }) {
         </Card>
       ) : null}
       <Row style={{ borderBottomWidth: 1, borderColor: p.line, paddingVertical: 4 }}>
-        <Small>{"Hole  Par SI"}</Small>
+        <View style={{ width: 34 }}><Small>Hole</Small></View><View style={{ width: 28 }}><Small>Par</Small></View><View style={{ width: 28 }}><Small>SI</Small></View>
         {r.players.map((pl) => <View key={pl.id} style={{ flex: 1, alignItems: "center" }}><Small>{pl.name}</Small></View>)}
       </Row>
       {order.map((n) => {
@@ -254,12 +258,12 @@ function Scorecard({ onEnd }: { onEnd: () => void }) {
         return (
           <Row key={n} style={{ minHeight: 50, borderBottomWidth: 1, borderColor: p.line, backgroundColor: n === r.current ? p.surface2 : undefined }}>
             <T weight="800" style={{ width: 34 }}>{n}</T>
-            <Small>{`${c.par}  ${c.strokeIndex}`}</Small>
+            <View style={{ width: 28 }}><Small>{String(c.par)}</Small></View><View style={{ width: 28 }}><Small>{String(c.strokeIndex)}</Small></View>
             {r.players.map((pl) => {
               const x = app.cards.get(cellKey(pl.id, n));
               return (
                 <View key={pl.id} style={{ flex: 1, alignItems: "center" }}>
-                  <Button kind="ghost" label={`${pl.name} hole ${n}`} title={x?.conflict ? "!" : x == null ? "·" : x.strokes == null ? "NR" : String(x.strokes)} onPress={() => setCell({ pid: pl.id, hole: n, v: x?.strokes ?? null, putts: x?.putts ?? null })} />
+                  <Button kind="ghost" label={`${pl.name} hole ${n}`} title={x?.conflict ? "!" : x == null ? "+" : x.strokes == null ? "NR" : String(x.strokes)} onPress={() => setCell({ pid: pl.id, hole: n, v: x?.strokes ?? null, putts: x?.putts ?? null })} />
                   {x?.strokes != null ? <View style={{ height: 3, width: 18, borderRadius: 2, backgroundColor: mark(x.strokes, c.par), marginTop: -6 }} /> : null}
                 </View>
               );
@@ -270,7 +274,7 @@ function Scorecard({ onEnd }: { onEnd: () => void }) {
       {sum.holes ? <Card><T weight="800">{r.format === "stableford" ? `${sum.points} points` : `${sum.gross} gross, ${sum.toPar > 0 ? "+" : ""}${sum.toPar || "level"} to par`}</T><Small>{`Net ${sum.net} · adjusted gross ${sum.adjustedGross} · ${sum.holes} holes. Not an official handicap.`}</Small></Card> : null}
       <H3>Say or type a score</H3>
       <Row>
-        <TextInput accessibilityLabel="Score phrase" placeholder="Ahmad lima" value={said} onChangeText={setSaid} style={{ flex: 1, fontSize: 17, borderWidth: 1, borderColor: p.line, color: p.ink, borderRadius: 12, padding: 12, minHeight: 48 }} />
+        <TextInput accessibilityLabel="Score phrase" placeholder="Ahmad lima" placeholderTextColor={p.muted} value={said} onChangeText={setSaid} style={{ flex: 1, fontSize: 17, borderWidth: 1, borderColor: p.line, color: p.ink, borderRadius: 12, padding: 12, minHeight: 48 }} />
         <Button title="Check" onPress={() => {
           const res = parseScore(said, r.players);
           if (!res.ok) return app.flash(res.reason === "no_number" ? "No score heard" : res.reason === "no_player" ? "No player by that name" : res.reason === "ambiguous" ? "More than one player matches" : "Score out of range");

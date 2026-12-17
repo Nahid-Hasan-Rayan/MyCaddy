@@ -23,6 +23,10 @@ type Bank = {
   routine: string;
   wildlife: string;
   poorGps: string;
+  offHole: string;
+  cardLogged: string;
+  cardMixed: string;
+  cardStated: string;
 };
 
 // NHR: phrases
@@ -48,6 +52,10 @@ export const PHRASES: Record<Lang, Bank> = {
     routine: "Pick a small target. One rehearsal. Breathe out. Commit.",
     wildlife: "Before we go: bags zipped and food away. Macaques take both.",
     poorGps: "GPS is weak here, so I have widened the give or take.",
+    offHole: "You are not at this hole, so distances and advice are off. You can still score.",
+    cardLogged: "This golfer's distances, from logged shots.",
+    cardMixed: "From logged shots. Clubs marked * are the golfer's own estimate.",
+    cardStated: "The golfer's own estimates. No shots logged yet.",
   },
   ms: {
     advice: (c, d, g, u) => `${c}. ${d} ${u} ke bendera, lebih kurang ${g}.`,
@@ -70,5 +78,9 @@ export const PHRASES: Record<Lang, Bank> = {
     routine: "Pilih sasaran kecil. Satu latihan hayun. Hembus nafas. Yakin.",
     wildlife: "Sebelum mula: zip beg dan simpan makanan. Kera suka ambil.",
     poorGps: "GPS lemah di sini, jadi julat jarak saya luaskan.",
+    offHole: "Anda tidak berada di lubang ini, jadi jarak dan nasihat dimatikan. Skor masih boleh direkod.",
+    cardLogged: "Jarak pemain ini, dari pukulan yang direkod.",
+    cardMixed: "Dari pukulan yang direkod. Kayu bertanda * ialah anggaran pemain sendiri.",
+    cardStated: "Anggaran pemain sendiri. Belum ada pukulan direkod.",
   },
 };

@@ -9,6 +9,19 @@ export const STILL_M = 4;
 // NHR: window
 export const WINDOW = 60;
 
+// NHR: farther than this from the green means the golfer is not playing this hole (proposal)
+export const OFF_HOLE_M = 1000;
+// NHR: shortest and longest walk accepted as one logged shot (proposals)
+export const MIN_SHOT_M = 10;
+// NHR: longest logged shot
+export const MAX_SHOT_M = 400;
+
+// NHR: why a measured shot cannot be saved, or null when it can
+export function shotProblem(d: number): "short" | "long" | null {
+  if (!Number.isFinite(d) || d > MAX_SHOT_M) return "long";
+  return d < MIN_SHOT_M ? "short" : null;
+}
+
 // NHR: keeps fixes taken while the golfer stands still and averages them
 export class FixWindow {
   private fixes: Fix[] = [];
@@ -70,10 +83,16 @@ export interface ClubShape {
   across: number;
 }
 
-// NHR: the full reading for one hole; null when the hole has no map (never guess)
+// NHR: true when a position is known and it is too far away to be on this hole
+export function isOffHole(hole: PackHole, win: FixWindow): boolean {
+  const p = win.position();
+  return !!p && hole.green.length >= 3 && haversine(p.at, centroidOf(hole.green)) > OFF_HOLE_M;
+}
+
+// NHR: the full reading for one hole; null with no map or when off the hole (never guess)
 export function readHole(hole: PackHole, win: FixWindow, pin: PinSpot, club: ClubShape | null): Reading | null {
   const p = win.position();
-  if (!p || hole.source === "missing" || hole.green.length < 3) return null;
+  if (!p || hole.source === "missing" || hole.green.length < 3 || isOffHole(hole, win)) return null;
   const d = greenDistances(p.at, hole.green);
   if (!d) return null;
   const marked = typeof pin === "object";

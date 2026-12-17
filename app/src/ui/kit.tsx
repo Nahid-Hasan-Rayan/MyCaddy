@@ -2,6 +2,7 @@
 // kit.tsx: the shared building blocks; 48 dp touch targets, scaled text, theme colours
 import React, { createContext, useContext, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PALETTES, radius, space, TOUCH, type, type Palette } from "./theme";
 import type { ThemeName } from "../core/settings";
 
@@ -120,10 +121,11 @@ export const Row = ({ children, gap = space.sm, style }: { children: ReactNode; 
 // NHR: sheet component
 export function Sheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
   const { p } = useLook();
+  const { bottom } = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
-      <View style={[styles.sheet, { backgroundColor: p.surface }]}>
+      <View style={[styles.sheet, { backgroundColor: p.surface, paddingBottom: space.lg + bottom }]}>
         <View style={[styles.grab, { backgroundColor: p.line }]} />
         <ScrollView keyboardShouldPersistTaps="handled">{children}</ScrollView>
       </View>
