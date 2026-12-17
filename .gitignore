@@ -8,3 +8,6 @@ keys/
 *.pem
 
 coverage/
+
+apk/
+fail.log
