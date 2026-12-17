@@ -24,7 +24,7 @@ export const Settings = z.object({
   speak: z.boolean().default(true),
   mode: z.enum(["play", "learn", "relax", "practice", "competition"]).default("play"),
   pace: z.enum(["relaxed", "standard", "brisk"]).default("standard"),
-  alerts: z.object({ pace: z.boolean().default(true), insights: z.boolean().default(true), wildlife: z.boolean().default(true) }).default({}),
+  alerts: z.object({ pace: z.boolean().default(true), insights: z.boolean().default(true), wildlife: z.boolean().default(true) }).prefault({}),
   units: z.enum(["m", "yd"]).default("m"),
   tee: z.string().min(1).max(16).default("white"),
   handicapIndex: z.number().min(-10).max(54).default(18),
@@ -35,8 +35,8 @@ export const Settings = z.object({
   demoGps: z.boolean().default(false),
   distanceAllowed: z.boolean().default(true),
   stated: z.record(z.string(), z.number().min(30).max(350)).default(DEFAULT_STATED),
-  consent: z.object({ core: z.boolean().default(false), lobby: z.boolean().default(false), at: z.number().nullable().default(null) }).default({}),
-  identity: z.object({ real: z.string().max(24).default(""), alias: z.string().max(24).default(""), useAlias: z.boolean().default(true), team: z.string().max(30).default("") }).default({}),
+  consent: z.object({ core: z.boolean().default(false), lobby: z.boolean().default(false), at: z.number().nullable().default(null) }).prefault({}),
+  identity: z.object({ real: z.string().max(24).default(""), alias: z.string().max(24).default(""), useAlias: z.boolean().default(true), team: z.string().max(30).default("") }).prefault({}),
 });
 // NHR: settings type
 export type Settings = z.infer<typeof Settings>;
