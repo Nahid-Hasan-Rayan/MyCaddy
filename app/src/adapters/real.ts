@@ -17,6 +17,9 @@ export const clock: Clock = { now: () => Date.now() };
 const KEY_NAME = "mycaddy-db-key";
 const DB_NAME = "mycaddy.db";
 const SCHEMA = 1;
+// NHR: files and keystore entries that delete-all must also remove
+const EXPORTS = ["mycaddy-export.json"];
+const KEYSTORE_EXTRA = ["mycaddy-lobby-token", "mycaddy-device-id"];
 
 // NHR: database key lives in the keystore; created once, never leaves the phone
 async function dbKey(): Promise<string> {
@@ -95,6 +98,12 @@ export class SqliteStore implements Store {
     this.db = null;
     await SQLite.deleteDatabaseAsync(DB_NAME);
     await SecureStore.deleteItemAsync(KEY_NAME);
+    // NHR: an earlier export is plain text in the cache; delete it too, along with lobby secrets
+    for (const name of EXPORTS) {
+      const f = new File(Paths.cache, name);
+      if (f.exists) f.delete();
+    }
+    for (const k of KEYSTORE_EXTRA) await SecureStore.deleteItemAsync(k);
     await this.open();
   }
 }
