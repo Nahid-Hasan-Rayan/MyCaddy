@@ -117,6 +117,14 @@ describe("server limits", () => {
       ws.once("error", bad);
     });
 
+  it("@R1 the phone app's origin, the relay's own address, is allowed", async () => {
+    const s = await startRelay({ secret: "s", publicUrl: "https://relay.example" });
+    const good = await open(s.url, { Origin: "https://relay.example" });
+    good.close();
+    await expect(open(s.url, { Origin: "https://evil.example" })).rejects.toThrow("403");
+    await s.close();
+  });
+
   it("@R1 a browser origin is refused unless it is on the list", async () => {
     const s = await startRelay({ secret: "s", allowedOrigins: ["https://ok.example"] });
     await expect(open(s.url, { Origin: "https://evil.example" })).rejects.toThrow("403");
