@@ -1,5 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // ports.ts: small interfaces between the app and the phone; real and fake adapters both implement them
+import type { Recognizer } from "./core/listen";
 
 // NHR: time source, so tests and the demo can control the clock
 export interface Clock {
@@ -77,5 +78,6 @@ export interface Ports {
   haptic: Haptic;
   share: Share;
   steps?: Steps;
+  recognizer?: Recognizer;
   simulated?: boolean;
 }

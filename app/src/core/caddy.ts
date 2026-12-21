@@ -60,3 +60,20 @@ export function cardNote(models: ClubModel[], lang: Lang): string {
 export function phrase(lang: Lang) {
   return PHRASES[lang];
 }
+
+// NHR: raw distances to the nearest hazards; no risk or advice, so it is the same message in Competition
+export function hazardsMessage(reading: Reading, s: Settings): Message | null {
+  const near = reading.hazards.slice(0, 3);
+  if (!near.length) return null;
+  const u = s.units;
+  const ms = s.lang === "ms";
+  const facts: number[] = [];
+  const parts = near.map((h) => {
+    const a = show(h.near, u);
+    const b = show(h.far, u);
+    facts.push(a, b);
+    const name = h.hazard.type === "water" ? (ms ? "Air" : "Water") : ms ? "Pasir" : "Bunker";
+    return ms ? `${name}: ${a} untuk sampai, ${b} untuk melepasi` : `${name}: ${a} to reach, ${b} to carry`;
+  });
+  return { type: "distance", text: `${parts.join(". ")}.`, facts, asked: true };
+}

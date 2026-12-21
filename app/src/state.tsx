@@ -13,6 +13,7 @@ import { PHRASES } from "./core/phrases";
 import type { Fix, Ports, StoredEvent } from "./ports";
 import { WalkGps } from "./adapters/fake";
 import { FieldGps } from "./adapters/fieldGps";
+import type { Recognizer } from "./core/listen";
 
 const PACK = require("../../packs/bukit-jalil.json") as unknown;
 
@@ -61,6 +62,7 @@ interface Api {
   version: number;
   quiet: boolean;
   demo: { on: boolean; gps: WalkGps; field: FieldGps; source: Settings["walk"] };
+  mic: Recognizer | null;
   fixes: FixWindow;
   pin: PinSpot;
   alert: Alert | null;
@@ -342,7 +344,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [ports]);
 
   const api: Api = {
-    ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, fixes, pin, alert, toast,
+    ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
     dismiss: () => setAlert(null), flash, outCtx, exportAll, wipe, shareText: (t: string) => ports.share.text(t),
   };
