@@ -2,19 +2,39 @@
 // Onboarding.tsx: welcome, consent, caddy setup and the golfer's clubs, timed against 3 minutes
 import React, { useRef, useState } from "react";
 import { TextInput, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
 import { useApp } from "../state";
-import { Button, Card, H1, H3, Row, Screen, Seg, Small, T, Toggle, useLook } from "../ui/kit";
-import { CLUBS, THEMES, show } from "../core/settings";
-import { PALETTES, THEME_LABEL } from "../ui/theme";
+import { Button, Group, H1, H3, IconButton, Item, Num, Row, Screen, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
+import { ThemePicker } from "../ui/ThemePicker";
+import { Icon, Mark, type IconName } from "../ui/icons";
+import { CLUBS, show } from "../core/settings";
 import { PHRASES } from "../core/phrases";
+import { CourseMap } from "./CourseMap";
 
 type Step = "welcome" | "consent" | "setup" | "bag";
+const STEPS: Step[] = ["consent", "setup", "bag"];
+
+// NHR: shows how far through setup the golfer is
+function Progress({ step, onBack }: { step: Step; onBack: () => void }) {
+  const { p } = useLook();
+  const i = STEPS.indexOf(step);
+  return (
+    <Row style={{ marginLeft: -12, marginBottom: 12 }}>
+      <IconButton name="back" label="Back" onPress={onBack} />
+      <View accessible accessibilityLabel={`Step ${i + 1} of 3`} style={{ flex: 1, flexDirection: "row", gap: 6 }}>{STEPS.map((x, k) => <View key={x} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: k <= i ? p.accent : p.line }} />)}</View>
+    </Row>
+  );
+}
+
+function Promise_({ icon, title, text }: { icon: IconName; title: string; text: string }) {
+  const { p } = useLook();
+  return <Row gap={16} style={{ alignItems: "flex-start", marginTop: 22 }}><View style={{ paddingTop: 2 }}><Icon name={icon} size={26} color={p.accent} /></View><View style={{ flex: 1 }}><T weight="700">{title}</T><T muted>{text}</T></View></Row>;
+}
 
 // NHR: onboarding screen
 export function Onboarding() {
   const app = useApp();
   const { p } = useLook();
+  const field = useField();
   const s = app.settings;
   const [step, setStep] = useState<Step>("welcome");
   const started = useRef(Date.now());
@@ -22,73 +42,61 @@ export function Onboarding() {
 
   if (step === "welcome")
     return (
-      <Screen footer={<Button title="Get started" onPress={() => setStep("consent")} flex={1} />}>
-        <Svg width={84} height={84} viewBox="0 0 120 120" style={{ marginTop: 24 }}>
-          <Circle cx={60} cy={60} r={56} fill={p.accent} />
-          <Path d="M50 92V28l30 12-30 12" stroke={p.onAccent} strokeWidth={6} fill="none" strokeLinejoin="round" />
-          <Circle cx={50} cy={94} r={5} fill="#d23b2f" />
-        </Svg>
-        <T size={34} weight="800" style={{ marginTop: 16, letterSpacing: -0.6 }}>Your caddy.{"\n"}Your game.{"\n"}Your phone.</T>
-        <T style={{ marginTop: 12 }}>A caddy that talks you round, learns how you really play, and never breaks the Rules.</T>
-        <Card><T weight="800">Made for Malaysian golf</T><Small>Lightning and heat safety first. Bahasa Melayu for you and your caddie. Works with no signal.</Small></Card>
-        <Small>No account. Nothing leaves your phone.</Small>
+      <Screen bleed={<CourseMap pack={app.course.pack} height={270} />} footer={<Button title="Set up my caddy" onPress={() => setStep("consent")} flex={1} />}>
+        <Row gap={12} style={{ marginTop: 8 }}><Mark size={44} ink={p.accent} flag={p.pin} /><T size={24} weight="800" style={{ letterSpacing: -0.4 }}>MyCaddy</T></Row>
+        <T size={38} weight="800" tight style={{ marginTop: 18, letterSpacing: -1.1 }}>Know your distance, give or take.</T>
+        <T muted style={{ marginTop: 12 }}>A caddy that shows how sure it is, learns how far you really hit, and keeps to the Rules.</T>
+        <T muted style={{ marginTop: 12 }}>Works with no signal and no account.</T>
       </Screen>
     );
 
   if (step === "consent")
     return (
       <Screen footer={<Button title="Continue" disabled={!core} onPress={() => setStep("setup")} flex={1} />}>
-        <H1>What stays on your phone</H1>
-        <Card><T weight="800">Stored here, encrypted</T><Small>Scores, shots, your twin, practice and settings. Export or delete any time.</Small></Card>
-        <Card><T weight="800">Location</T><Small>Measures distances on the phone while a round is open. Never stored, never sent.</Small></Card>
-        <Card><T weight="800">Voice</T><Small>The caddy speaks through the phone. MyCaddy does not record audio.</Small></Card>
-        <Toggle label="Keep my golf data on this phone" value={core} onChange={setCore} />
+        <Progress step={step} onBack={() => setStep("welcome")} />
+        <H1>Your golf stays on your phone</H1>
+        <Promise_ icon="shield" title="Stored here, encrypted" text="Scores, shots, practice and settings. Export or delete them any time." />
+        <Promise_ icon="play" title="Location measures distance" text="Only while a round is open. Never stored, never sent." />
+        <Promise_ icon="sound" title="The caddy talks, it never records" text="MyCaddy does not use the microphone." />
+        <View style={{ backgroundColor: p.surface, borderRadius: 14, paddingHorizontal: 14, marginTop: 28 }}><Toggle last label="Keep my golf data on this phone" hint="Needed to save your scores" value={core} onChange={setCore} /></View>
       </Screen>
     );
 
   if (step === "setup")
     return (
-      <Screen footer={<Button title="Next: your clubs" onPress={() => setStep("bag")} flex={1} />}>
-        <H1>Make your caddy yours</H1>
-        <Small>Caddy name</Small>
-        <TextInput accessibilityLabel="Caddy name" value={s.caddyName} maxLength={20} onChangeText={(t) => void app.update({ caddyName: t || "Bayu" })} style={{ fontSize: 17, color: p.ink, borderWidth: 1, borderColor: p.line, borderRadius: 12, padding: 12, backgroundColor: p.surface, minHeight: 48 }} />
+      <Screen footer={<Button title="Next, my clubs" onPress={() => setStep("bag")} flex={1} />}>
+        <Progress step={step} onBack={() => setStep("consent")} />
+        <H1>Make the caddy yours</H1>
         <H3>Look</H3>
-        <Row style={{ flexWrap: "wrap" }}>
-          {THEMES.map((t) => (
-            <Card key={t} onPress={() => void app.update({ theme: t })} tone={s.theme === t ? "selected" : undefined} style={{ width: 96, padding: 8, alignItems: "center" }}>
-              <View style={{ width: 60, height: 32, borderRadius: 8, flexDirection: "row", overflow: "hidden", borderWidth: 1, borderColor: p.line }}>
-                <View style={{ flex: 1, backgroundColor: PALETTES[t].bg }} /><View style={{ flex: 1, backgroundColor: PALETTES[t].accent }} />
-              </View>
-              <Small center>{THEME_LABEL[t]}</Small>
-            </Card>
-          ))}
-        </Row>
-        <H3>Your language</H3>
-        <Seg label="Language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} />
-        <H3>How much it talks</H3>
-        <Seg label="Talk level" options={[["auto", "Automatic"], ["full", "Full"], ["brief", "Brief"], ["silent", "Only when asked"]]} value={s.talk} onChange={(v) => void app.update({ talk: v })} />
-        <H3>Units</H3>
-        <Seg label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} />
-        <Button kind="alt" title={`Hear ${s.caddyName}`} onPress={() => app.send({ type: "routine", text: PHRASES[s.lang].routine, facts: [], asked: true })} />
+        <ThemePicker />
+        <Group title="Caddy">
+          <Item label="Name"><TextInput accessibilityLabel="Caddy name" value={s.caddyName} maxLength={20} onChangeText={(t) => void app.update({ caddyName: t || "Bayu" })} style={field.style} /></Item>
+          <Item label="Speaks"><Track label="Language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
+          <Item last label="Measures in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
+        </Group>
+        <Button style={{ marginTop: 16 }} icon="sound" kind="alt" title={`Hear ${s.caddyName}`} onPress={() => app.send({ type: "routine", text: PHRASES[s.lang].routine, facts: [], asked: true })} />
       </Screen>
     );
 
   const secs = Math.round((Date.now() - started.current) / 1000);
   return (
-    <Screen footer={<Button title={`Start using ${s.caddyName}`} flex={1} onPress={() => void app.update({ onboarded: true, consent: { core: true, lobby: false, at: Date.now() } }).then(() => app.flash(`Setup done in ${secs} s.`))} />}>
+    <Screen footer={<Button title={`Start with ${s.caddyName}`} flex={1} onPress={() => void app.update({ onboarded: true, consent: { core: true, lobby: false, at: Date.now() } }).then(() => app.flash(`Ready. Setup took ${secs} seconds.`))} />}>
+      <Progress step={step} onBack={() => setStep("setup")} />
       <H1>How far do you hit?</H1>
-      <Small>Your best guess is the starting point. The caddy then learns your real numbers from the shots you log.</Small>
-      {CLUBS.map((c) => (
-        <Row key={c} style={{ justifyContent: "space-between", minHeight: 52 }}>
-          <T>{c}</T>
-          <Row>
-            <Button kind="alt" title="−" label={`${c} shorter`} onPress={() => void app.update({ stated: { ...s.stated, [c]: Math.max(30, (s.stated[c] ?? 100) - 5) } })} />
-            <T weight="800" style={{ minWidth: 70, textAlign: "center" }}>{show(s.stated[c] ?? 0, s.units)} {s.units}</T>
-            <Button kind="alt" title="+" label={`${c} longer`} onPress={() => void app.update({ stated: { ...s.stated, [c]: Math.min(350, (s.stated[c] ?? 100) + 5) } })} />
+      <T muted>A rough guess is fine. Your real distances take over as you log shots.</T>
+      <View style={{ marginTop: 14, backgroundColor: p.surface, borderRadius: 14, paddingHorizontal: 14 }}>
+        {CLUBS.map((c, i) => (
+          <Row key={c} style={{ justifyContent: "space-between", minHeight: 64, borderTopWidth: i ? 1 : 0, borderTopColor: p.bg }}>
+            <T weight="600">{c}</T>
+            <Row>
+              <IconButton tone="filled" name="minus" label={`${c} shorter`} onPress={() => void app.update({ stated: { ...s.stated, [c]: Math.max(30, (s.stated[c] ?? 100) - 5) } })} />
+              <Num size={28} style={{ minWidth: 58, textAlign: "center" }}>{show(s.stated[c] ?? 0, s.units)}</Num>
+              <IconButton tone="filled" name="plus" label={`${c} longer`} onPress={() => void app.update({ stated: { ...s.stated, [c]: Math.min(350, (s.stated[c] ?? 100) + 5) } })} />
+            </Row>
           </Row>
-        </Row>
-      ))}
-      <Small>Setup time so far: {secs} s. Target under 3 minutes.</Small>
+        ))}
+      </View>
+      <Small style={{ marginTop: 10 }}>{`In ${s.units === "m" ? "metres" : "yards"}`}</Small>
     </Screen>
   );
 }

@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { randomUUID } from "expo-crypto";
 import { loadScore, recordTee, talkLevel, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
 import { loadCourse, playOrder, type Course } from "./core/course";
-import { readSettings, type Settings } from "./core/settings";
+import { readSettings, shownName, type Settings } from "./core/settings";
 import { scorecard, scoreEvent, resolveEvent, cellKey, type Cell, type Round, type Player, type Format } from "./core/round";
 import { Outbox, type Context as OutCtx, type Message } from "./core/outbox";
 import { FixWindow, type PinSpot } from "./core/distance";
@@ -223,7 +223,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [data.visits, settings.lang, send]);
 
   const startRound = useCallback(async (o: StartOptions) => {
-    const players: Player[] = [{ id: "p1", name: settings.identity.useAlias && settings.identity.alias ? settings.identity.alias : "You", me: true }, ...o.others.filter(Boolean).slice(0, 3).map((name, i) => ({ id: `p${i + 2}`, name, me: false }))];
+    const players: Player[] = [{ id: "p1", name: shownName(settings), me: true }, ...o.others.filter(Boolean).slice(0, 3).map((name, i) => ({ id: `p${i + 2}`, name, me: false }))];
     const r: Round = { id: randomUUID(), courseId: course.pack.id, tee: o.tee, holes: o.holes, start: o.start, format: o.format, handicapRound: o.handicapRound, startedAt: ports.clock.now(), teeTime: o.teeTime, players, current: o.start, ended: false };
     setEvents([]);
     outbox.transcript = [];

@@ -58,6 +58,14 @@ export function scorecard(events: StoredEvent[]): Map<string, Cell> {
   return out;
 }
 
+// NHR: the golf name for a score, used on the score buttons
+export function scoreName(strokes: number, par: number): string {
+  if (strokes === 1) return "Ace";
+  const d = strokes - par;
+  const names: Record<string, string> = { "-3": "Albatross", "-2": "Eagle", "-1": "Birdie", "0": "Par", "1": "Bogey", "2": "Double", "3": "Triple" };
+  return names[String(d)] ?? `${d > 0 ? "+" : ""}${d}`;
+}
+
 // NHR: cell key
 export const cellKey = (playerId: string, hole: number) => `${playerId}:${hole}`;
 

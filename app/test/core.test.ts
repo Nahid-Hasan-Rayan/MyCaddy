@@ -3,14 +3,15 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { loadCourse, playingHandicap, playOrder } from "../src/core/course";
-import { readSettings, show } from "../src/core/settings";
-import { scorecard, scoreEvent, resolveEvent, cellKey, type Round } from "../src/core/round";
+import { readSettings, show, shownName } from "../src/core/settings";
+import { scorecard, scoreEvent, resolveEvent, scoreName, cellKey, type Round } from "../src/core/round";
 import { Outbox, type Context } from "../src/core/outbox";
-import { FixWindow, isOffHole, MAX_SHOT_M, OFF_HOLE_M, readHole, pinPoint, shotProblem, viaPoint } from "../src/core/distance";
+import { adviceExpired, FixWindow, isOffHole, MAX_SHOT_M, OFF_HOLE_M, readHole, pinPoint, shotProblem, viaPoint } from "../src/core/distance";
 import { parseScore } from "../src/core/voice";
 import { clubModel, pickClub } from "../src/core/twin";
 import { cardNote, clubAdvice, distancesMessage, layupMessage, teeStrategy } from "../src/core/caddy";
 import { fromMeters, haversine, centroidOf } from "../src/engine";
+import { PALETTES } from "../src/ui/palettes";
 import type { StoredEvent } from "../src/ports";
 
 const pack = JSON.parse(readFileSync("packs/bukit-jalil.json", "utf8"));
@@ -178,6 +179,37 @@ describe("off the hole", () => {
     expect(cardNote(some, "en")).toContain("*");
     expect(cardNote([some[0]!], "en")).toContain("from logged shots");
     expect(cardNote(none, "ms")).toContain("Belum ada");
+  });
+});
+
+describe("screens", () => {
+  it("@M06 advice disappears once the golfer has walked on", () => {
+    const a = course.pack.holes[0]!.tee!;
+    expect(adviceExpired(a, fromMeters(a, 0, 6), 8)).toBe(false);
+    expect(adviceExpired(a, fromMeters(a, 0, 11), 8)).toBe(true);
+    expect(adviceExpired(a, fromMeters(a, 0, 12), 14)).toBe(false);
+  });
+  it("@M03 score buttons use the golf name for the hole's par", () => {
+    expect([2, 3, 4, 5, 6].map((x) => scoreName(x, 4))).toEqual(["Eagle", "Birdie", "Par", "Bogey", "Double"]);
+    expect(scoreName(1, 3)).toBe("Ace");
+    expect(scoreName(9, 4)).toBe("+5");
+  });
+  it("@M02 the chosen name is the one shown, and a missing one is never swapped for the other", () => {
+    const as = (useAlias: boolean, real: string, alias: string) => shownName(readSettings({ identity: { useAlias, real, alias, team: "" } }));
+    expect(as(false, "Nahid", "Ace")).toBe("Nahid");
+    expect(as(true, "Nahid", "Ace")).toBe("Ace");
+    expect(as(true, "Nahid", "")).toBe("You");
+  });
+  it("text contrast is 4.5:1 or better in all five looks", () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    for (const [name, p] of Object.entries(PALETTES)) {
+      const pairs: [string, string, string, number][] = [["ink on page", p.ink, p.bg, 4.5], ["ink on map", p.ink, p.rough, 4.5], ["ink on button", p.ink, p.surface2, 4.5], ["muted on page", p.muted, p.bg, 4.5], ["muted on card", p.muted, p.surface, 4.5], ["muted on switch", p.muted, p.surface2, 4.5], ["main button", p.onAccent, p.accent, 4.5], ["danger on card", p.danger, p.surface, 4.5], ["gold badge", p.gold, p.surface2, 4.5], ["large give or take on map", p.pin, p.rough, 3]];
+      for (const [what, a, b, min] of pairs) expect(ratio(a, b), `${name}: ${what}`).toBeGreaterThanOrEqual(min);
+    }
   });
 });
 

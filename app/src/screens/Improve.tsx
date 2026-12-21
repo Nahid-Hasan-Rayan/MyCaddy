@@ -1,13 +1,14 @@
 // NHR - Nahid Hasan Rayan
-// Improve.tsx: the golfer's twin, practice plan, tee strategy and recall cards
+// Improve.tsx: the golfer's bag as distances, the practice plan, tee strategy and recall cards
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Circle, Ellipse, Line } from "react-native-svg";
 import { useApp } from "../state";
-import { Badge, Button, Card, H2, H3, Row, Screen, Seg, Sheet, Small, T, useLook } from "../ui/kit";
-import { DRILLS, armSummary, drillMet, dueCards, estimateScore, practicePlan, MIN_PLAYS } from "../engine";
-import { playingHandicap } from "../core/course";
+import { Badge, Button, Card, H1, H2, H3, Num, Row, Screen, Sheet, Small, T, Track, useLook } from "../ui/kit";
+import { radius } from "../ui/theme";
+import { DRILLS, armSummary, drillMet, dueCards, practicePlan, MIN_PLAYS } from "../engine";
 import { show } from "../core/settings";
+import type { ClubModel } from "../core/twin";
 
 type Sub = "twin" | "practice" | "strategy" | "recall";
 
@@ -16,57 +17,85 @@ export function Improve() {
   const [sub, setSub] = useState<Sub>("twin");
   return (
     <Screen>
-      <H2>Improve</H2>
-      <Seg label="Improve section" options={[["twin", "Twin"], ["practice", "Practice"], ["strategy", "Strategy"], ["recall", "Recall"]]} value={sub} onChange={setSub} />
-      {sub === "twin" ? <Twin /> : sub === "practice" ? <Practice /> : sub === "strategy" ? <Strategy /> : <Recall />}
+      <Track label="Improve section" options={[["twin", "Bag"], ["practice", "Practice"], ["strategy", "Tees"], ["recall", "Recall"]]} value={sub} onChange={setSub} />
+      <View style={{ height: 20 }} />
+      {sub === "twin" ? <Bag /> : sub === "practice" ? <Practice /> : sub === "strategy" ? <Strategy /> : <Recall />}
     </Screen>
   );
 }
 
-function Twin() {
+// NHR: every club on one distance scale, so gaps and overlaps in the bag are visible
+function Bag() {
+  const app = useApp();
+  const { p, scale } = useLook();
+  const u = app.settings.units;
+  const [open, setOpen] = useState<string | null>(null);
+  const [w, setW] = useState(200);
+  const lo = Math.min(...app.models.map((m) => m.mean - m.sd)) - 5;
+  const hi = Math.max(...app.models.map((m) => m.mean + m.sd)) + 5;
+  const X = (d: number) => ((d - lo) / (hi - lo)) * w;
+  const shots = app.data.shots.length;
+  const m = app.models.find((x) => x.club === open);
+  return (
+    <View>
+      <H1>Your bag</H1>
+      <T muted>{shots ? `${shots} shots logged. Bars show where two in three shots finish.` : "No shots logged yet, so these are your own estimates. Bars show where two in three shots would finish."}</T>
+      <View style={{ marginTop: 18, backgroundColor: p.surface, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 6 }}>
+        {app.models.map((x, i) => (
+          <Pressable key={x.club} accessibilityRole="button" accessibilityLabel={`${x.club}, ${show(x.mean, u)} ${u}, give or take ${show(x.sd, u)}, ${x.count} shots`} onPress={() => setOpen(x.club)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 52, opacity: pressed ? 0.7 : 1, borderTopWidth: i ? 1 : 0, borderTopColor: p.bg })}>
+            <T weight="600" style={{ width: 74 * scale }} numberOfLines={1}>{x.club}</T>
+            <View style={{ flex: 1, height: 20 }} onLayout={i === 0 ? (e) => setW(e.nativeEvent.layout.width) : undefined}>
+              <View style={{ position: "absolute", left: X(x.mean - x.sd), width: X(x.mean + x.sd) - X(x.mean - x.sd), top: 5, height: 10, borderRadius: 5, backgroundColor: x.count ? p.green : p.line }} />
+              <View style={{ position: "absolute", left: X(x.mean) - 2, width: 4, top: 1, height: 18, borderRadius: 2, backgroundColor: p.ink }} />
+            </View>
+            <Num size={24} style={{ width: 54, textAlign: "right" }}>{show(x.mean, u)}</Num>
+          </Pressable>
+        ))}
+      </View>
+      <Small style={{ marginTop: 8 }}>{`Distances in ${u === "m" ? "metres" : "yards"}. Grey bars are estimates. Tap a club to see its pattern.`}</Small>
+      <H3>How you miss</H3>
+      {Object.entries(app.data.visits).length === 0 ? <T muted>Log tee shots and say where they finished. Your pattern on each hole shows here.</T> : null}
+      {Object.entries(app.data.visits).map(([h, v]) => (
+        <Row key={h} style={{ justifyContent: "space-between", minHeight: 56 }}>
+          <View style={{ flex: 1 }}><T weight="600">{`Hole ${h}`}</T><Small>{v.map((x) => (x === "ok" ? "on target" : x)).join(", ")}</Small></View>
+          <Button kind="ghost" title="Forget" label={`Forget hole ${h}`} onPress={() => void app.forgetHole(Number(h))} />
+        </Row>
+      ))}
+      <Sheet open={!!m} onClose={() => setOpen(null)}>{m ? <Pattern m={m} /> : null}</Sheet>
+    </View>
+  );
+}
+
+// NHR: one club's shot pattern, drawn to the same scale in both directions
+function Pattern({ m }: { m: ClubModel }) {
   const app = useApp();
   const { p } = useLook();
   const u = app.settings.units;
-  const [club, setClub] = useState("7-iron");
-  const m = app.models.find((x) => x.club === club) ?? app.models[0]!;
-  const shots = app.data.shots.filter((s) => s.club === m.club);
-  const ph = playingHandicap(app.course, app.settings.tee, app.settings.handicapIndex);
-  const est = estimateScore(app.course.cards, ph, app.data.rounds.filter((r) => r.holes === 18).map((r) => r.gross));
+  const shots = app.data.shots.filter((s) => s.club === m.club).slice(-40);
   const W = 320;
-  const H = 200;
-  const reach = Math.max(2 * m.sd, 2 * m.across, ...shots.slice(-40).map((s) => Math.max(Math.abs(s.length - m.mean), Math.abs(s.side - m.bias))));
+  const H = 230;
+  const reach = Math.max(2 * m.sd, 2 * m.across, ...shots.map((s) => Math.max(Math.abs(s.length - m.mean), Math.abs(s.side - m.bias))));
   const k = (H / 2 - 12) / Math.max(1, reach);
   const X = (side: number) => W / 2 + (side - m.bias) * k;
   const Y = (len: number) => H / 2 + (m.mean - len) * k;
   return (
     <View>
-      <Card tone="hero">
-        <T color={p.onAccent} style={{ opacity: 0.85 }} size={14}>Your digital twin</T>
-        <T color={p.onAccent} size={40} weight="800">{est.expected}</T>
-        <T color={p.onAccent} style={{ opacity: 0.85 }} size={14}>{`Expected at Bukit Jalil, range ${est.low} to ${est.high}. ${est.basis === "handicap" ? "Handicap only until 3 full rounds." : `From ${est.rounds} rounds.`} ${app.data.shots.length} shots logged.`}</T>
-      </Card>
-      <H3>Shot pattern</H3>
-      <Seg label="Club" options={app.models.map((x) => [x.club, x.club] as [string, string])} value={m.club} onChange={setClub} />
-      <Card>
+      <Row style={{ justifyContent: "space-between" }}><H2>{m.club}</H2><Badge text={m.quality === "starter" ? "Estimate" : m.quality === "learning" ? "Learning" : "Reliable"} tone={m.quality === "reliable" ? "normal" : "gold"} /></Row>
+      <View style={{ backgroundColor: p.rough, borderRadius: radius.md, marginTop: 12 }}>
         <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
-          <Line x1={X(0)} y1={8} x2={X(0)} y2={H - 8} stroke={p.line} />
-          <Ellipse cx={X(m.bias)} cy={Y(m.mean)} rx={m.across * k * 2} ry={m.sd * k * 2} fill={p.accent} fillOpacity={0.08} stroke={p.accent} strokeDasharray="4 3" />
-          <Ellipse cx={X(m.bias)} cy={Y(m.mean)} rx={m.across * k} ry={m.sd * k} fill={p.accent} fillOpacity={0.16} stroke={p.accent} />
-          {shots.slice(-40).map((s, i) => <Circle key={i} cx={X(s.side)} cy={Y(s.length)} r={4} fill={p.ink} opacity={0.55} />)}
-          <Circle cx={X(m.bias)} cy={Y(m.mean)} r={5} fill={p.accent} />
+          <Line x1={X(0)} y1={8} x2={X(0)} y2={H - 8} stroke={p.ink} strokeOpacity={0.35} strokeDasharray="3 5" />
+          <Ellipse cx={X(m.bias)} cy={Y(m.mean)} rx={m.across * k * 2} ry={m.sd * k * 2} fill={p.green} fillOpacity={0.3} />
+          <Ellipse cx={X(m.bias)} cy={Y(m.mean)} rx={m.across * k} ry={m.sd * k} fill={p.green} fillOpacity={0.8} />
+          {shots.map((s, i) => <Circle key={i} cx={X(s.side)} cy={Y(s.length)} r={4} fill={p.ink} opacity={0.7} />)}
+          <Circle cx={X(m.bias)} cy={Y(m.mean)} r={5} fill={p.pin} />
         </Svg>
-        <Small>{`${m.club}: ${show(m.mean, u)} ${u} ± ${show(m.sd, u)} long, ± ${show(m.across, u)} side · ${m.count} shots · `}</Small>
-        <Badge text={m.quality} tone={m.quality === "reliable" ? "normal" : "gold"} />
-        <Small>{`You said ${show(m.stated, u)} ${u}. Practice shots count half.`}</Small>
-      </Card>
-      <H3>Hole tendencies</H3>
-      {Object.entries(app.data.visits).length === 0 ? <Small>Log tee shots and say where they finished to build these.</Small> : null}
-      {Object.entries(app.data.visits).map(([h, v]) => (
-        <Row key={h} style={{ justifyContent: "space-between", minHeight: 48 }}>
-          <View><T>{`Hole ${h}: ${v.length} visits`}</T><Small>{v.join(", ")}</Small></View>
-          <Button kind="ghost" title="Forget" onPress={() => void app.forgetHole(Number(h))} />
-        </Row>
-      ))}
+      </View>
+      <Row gap={28} style={{ marginTop: 16, alignItems: "flex-end" }}>
+        <View><Num size={48}>{show(m.mean, u)}</Num><Small>{`${u} average`}</Small></View>
+        <View><Num size={30}>{`±${show(m.sd, u)}`}</Num><Small>long or short</Small></View>
+        <View><Num size={30}>{`±${show(m.across, u)}`}</Num><Small>left or right</Small></View>
+      </Row>
+      <T muted style={{ marginTop: 14 }}>{m.count ? `From ${m.count} shots and your estimate of ${show(m.stated, u)} ${u}.` : `Your estimate. Log 5 shots and your real distance counts for half.`}</T>
     </View>
   );
 }
@@ -74,40 +103,41 @@ function Twin() {
 function Practice() {
   const app = useApp();
   const { p } = useLook();
-  const recent = app.data.rounds.length;
   const stats = { fairways: [6, 14] as [number, number], greens: [4, 18] as [number, number], upDowns: [3, 12] as [number, number], putts: 34 };
   const plan = practicePlan(stats);
   const [drill, setDrill] = useState<string | null>(null);
-  const [hits, setHits] = useState(0);
+  const [hits, setHits] = useState<number | null>(null);
   const d = DRILLS.find((x) => x.id === drill);
+  const focus = plan.focus.map((f) => f.replace("_", " ")).join(" and ");
   return (
     <View>
-      <Card tone="hero">
-        <T color={p.onAccent} style={{ opacity: 0.85 }} size={14}>This week's focus</T>
-        <T color={p.onAccent} size={24} weight="800">{plan.focus.map((f) => f.replace("_", " ")).join(" and ")}</T>
-        <T color={p.onAccent} style={{ opacity: 0.85 }} size={14}>{recent ? `From your last ${recent} rounds.` : "From typical numbers at your handicap until you log rounds with putts and greens."}</T>
-      </Card>
-      <H3>Today, interleaved</H3>
-      <Small>Switch drill after every ball. It feels harder, and golf studies found it is remembered better than hitting one drill in a block.</Small>
-      {plan.drills.map((id) => {
-        const x = DRILLS.find((q) => q.id === id)!;
-        const last = app.data.practice.find((l) => l.drill === id);
-        return (
-          <Card key={id}>
-            <Row style={{ justifyContent: "space-between" }}><T weight="800">{x.name}</T><Badge text={x.area.replace("_", " ")} /></Row>
-            <Small>{`Target: ${x.need} of ${x.balls}${last ? ` · last time ${last.hits} of ${x.balls}` : ""}`}</Small>
-            <Button kind="alt" title="Log a result" onPress={() => { setDrill(id); setHits(0); }} />
-          </Card>
-        );
-      })}
-      <Small>{`Next sessions: in ${plan.sessionsInDays.join(", ")} days. Three short sessions beat one long one.`}</Small>
+      <H1>{focus[0]!.toUpperCase() + focus.slice(1)}</H1>
+      <T muted>Chosen from typical numbers, not from your own rounds yet.</T>
+      <T style={{ marginTop: 16 }}>Change drill after every ball. It feels harder, because you choose the shot fresh each time.</T>
+      <View style={{ marginTop: 14, backgroundColor: p.surface, borderRadius: radius.md, paddingHorizontal: 14 }}>
+        {plan.drills.map((id, i) => {
+          const x = DRILLS.find((q) => q.id === id)!;
+          const last = app.data.practice.find((l) => l.drill === id);
+          return (
+            <Row key={id} style={{ minHeight: 84, borderTopWidth: i ? 1 : 0, borderTopColor: p.bg }}>
+              <View style={{ flex: 1 }}><T weight="700">{x.name}</T><Small>{`${x.need} of ${x.balls} on target${last ? `. Last time ${last.hits}` : ""}`}</Small></View>
+              <Button kind="alt" title="Log" label={`Log ${x.name}`} onPress={() => { setDrill(id); setHits(null); }} />
+            </Row>
+          );
+        })}
+      </View>
+      <Small style={{ marginTop: 10 }}>{`Repeat in ${plan.sessionsInDays.slice(0, -1).join(", ")} and ${plan.sessionsInDays[plan.sessionsInDays.length - 1]} days.`}</Small>
       <Sheet open={!!d} onClose={() => setDrill(null)}>
         {d ? (
           <>
             <H2>{d.name}</H2>
-            <Small>{`How many of ${d.balls} met the target?`}</Small>
-            <Row style={{ flexWrap: "wrap" }}>{Array.from({ length: d.balls + 1 }, (_, i) => <View key={i} style={{ width: "18%" }}><Button kind={hits === i ? "primary" : "alt"} title={String(i)} onPress={() => setHits(i)} /></View>)}</Row>
-            <Button title="Save session" onPress={async () => { await app.logPractice(d.id, hits); app.flash(drillMet(d.id, hits) ? "Target met." : "Logged. Same target next time."); setDrill(null); }} />
+            <T muted>{`How many of ${d.balls} were on target?`}</T>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
+              {Array.from({ length: d.balls + 1 }, (_, i) => (
+                <Pressable key={i} accessibilityRole="radio" accessibilityState={{ selected: hits === i }} accessibilityLabel={String(i)} onPress={() => setHits(i)} style={{ width: 58, height: 58, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: hits === i ? p.accent : p.surface }}><Num size={26} color={hits === i ? p.onAccent : p.ink}>{i}</Num></Pressable>
+              ))}
+            </View>
+            <Button style={{ marginTop: 18 }} title={hits === null ? "Choose a number" : "Save session"} disabled={hits === null} onPress={async () => { if (hits === null) return; await app.logPractice(d.id, hits); app.flash(drillMet(d.id, hits) ? "Saved. Target met." : "Saved. Same target next time."); setDrill(null); }} />
           </>
         ) : null}
       </Sheet>
@@ -117,19 +147,33 @@ function Practice() {
 
 function Strategy() {
   const app = useApp();
+  const { p } = useLook();
   const holes = Object.keys(app.data.arms);
   return (
     <View>
-      <Small>{`The caddy learns which tee club works for you on each hole. It suggests experiments only in Learn, Relax or Practice rounds, and gives no advice until a club has ${MIN_PLAYS} plays.`}</Small>
-      {holes.length === 0 ? <Card><T weight="800">Nothing learned yet</T><Small>Log your tee shot with "+ Shot" and score the hole: each one teaches the caddy.</Small></Card> : null}
+      <H1>Best club off each tee</H1>
+      <T muted>{`The caddy compares how you score with each tee club. It stays silent until a club has ${MIN_PLAYS} plays on that hole.`}</T>
+      {holes.length === 0 ? <Card style={{ marginTop: 18 }}><T weight="700">Nothing to compare yet</T><T muted>On the tee, tap "Log shot". Then score the hole. Each pair counts as one play.</T></Card> : null}
       {holes.map((h) => (
-        <Card key={h}>
-          <T weight="800">{`Hole ${h}`}</T>
-          {Object.entries(app.data.arms[h]!).map(([c, a]) => {
-            const o = armSummary(c, a);
-            return <Small key={c}>{`${c}: par or better ${Math.round(o.mean * 100)}% (likely ${Math.round(o.low * 100)} to ${Math.round(o.high * 100)}%), ${o.plays} plays`}</Small>;
-          })}
-        </Card>
+        <View key={h}>
+          <H3>{`Hole ${h}`}</H3>
+          <View style={{ backgroundColor: p.surface, borderRadius: radius.md, padding: 14, gap: 14 }}>
+            {Object.entries(app.data.arms[h]!).map(([c, a]) => {
+              const o = armSummary(c, a);
+              const pc = (x: number) => `${Math.round(x * 100)}%` as const;
+              return (
+                <View key={c}>
+                  <Row style={{ justifyContent: "space-between" }}><T weight="600">{c}</T><Small>{`${o.plays} ${o.plays === 1 ? "play" : "plays"}`}</Small></Row>
+                  <View style={{ height: 14, borderRadius: 7, backgroundColor: p.surface2, marginVertical: 6 }}>
+                    <View style={{ position: "absolute", left: pc(o.low), width: pc(o.high - o.low), height: 14, borderRadius: 7, backgroundColor: p.green }} />
+                    <View style={{ position: "absolute", left: pc(o.mean), width: 4, height: 14, marginLeft: -2, backgroundColor: p.ink }} />
+                  </View>
+                  <Small>{`Par or better ${pc(o.mean)}, likely between ${pc(o.low)} and ${pc(o.high)}`}</Small>
+                </View>
+              );
+            })}
+          </View>
+        </View>
       ))}
     </View>
   );
@@ -139,20 +183,20 @@ function Recall() {
   const app = useApp();
   const due = dueCards(app.data.recall, Date.now(), 3);
   const [ans, setAns] = useState<{ id: string; right: boolean } | null>(null);
-  if (!due.length) return <Card><T weight="800">All caught up</T><Small>The next question comes back in a few days. Spacing is what makes it stick.</Small></Card>;
-  const c = due[0]!;
+  const c = ans ? app.data.recall.find((x) => x.id === ans.id) : due[0];
+  if (!c) return <View><H1>All caught up</H1><T muted>The next question comes back in a few days, just as you start to forget it.</T></View>;
   return (
-    <Card>
-      <Small>From memory</Small>
-      <T size={19} weight="700">{c.question}</T>
-      {ans && ans.id === c.id ? (
+    <View>
+      <T muted>Answer from memory</T>
+      <H2 style={{ marginTop: 4, marginBottom: 18 }}>{c.question}</H2>
+      {ans ? (
         <>
-          <T weight="800">{ans.right ? "Right." : `Not quite: ${c.options[c.answer]}.`}</T>
-          <Button title="Next" onPress={() => setAns(null)} />
+          <T size={20} weight="700">{ans.right ? "Right." : `Not quite. ${c.options[c.answer]}.`}</T>
+          <Button style={{ marginTop: 18 }} title="Continue" onPress={() => setAns(null)} />
         </>
       ) : (
-        c.options.map((o, i) => <Button key={o} kind="alt" title={o} onPress={async () => setAns({ id: c.id, right: await app.answerRecall(c.id, i) })} />)
+        <View style={{ gap: 10 }}>{c.options.map((o, i) => <Button key={o} kind="alt" title={o} onPress={async () => setAns({ id: c.id, right: await app.answerRecall(c.id, i) })} />)}</View>
       )}
-    </Card>
+    </View>
   );
 }
