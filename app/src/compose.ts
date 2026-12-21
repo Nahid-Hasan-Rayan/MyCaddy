@@ -4,8 +4,9 @@ import type { Ports } from "./ports";
 import { clock, gps, haptic, share, speaker, SqliteStore } from "./adapters/real";
 import { steps } from "./adapters/steps";
 import { recognizer } from "./adapters/recognizer";
+import { net } from "./adapters/net";
 
 // NHR: compose ports
 export function composePorts(): Ports {
-  return { clock, gps, store: new SqliteStore(), speaker, haptic, share, steps, recognizer };
+  return { clock, gps, store: new SqliteStore(), speaker, haptic, share, steps, recognizer, net };
 }

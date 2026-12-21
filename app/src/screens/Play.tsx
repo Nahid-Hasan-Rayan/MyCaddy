@@ -21,6 +21,7 @@ import { CourseMap } from "./CourseMap";
 import { Scorecard, ScoreSheet } from "./Scorecard";
 import { DemoWalk } from "./DemoWalk";
 import { Listen } from "./Listen";
+import { Group } from "./Group";
 
 type View_ = "hole" | "card" | "debrief";
 
@@ -38,18 +39,23 @@ const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 export function Play() {
   const app = useApp();
   const [view, setView] = useState<View_>("hole");
-  if (!app.round || app.round.ended) return app.round?.ended && view === "debrief" ? <Debrief onNew={() => setView("hole")} /> : <Start onStarted={() => setView("hole")} lastEnded={!!app.round?.ended} onDebrief={() => setView("debrief")} />;
+  const [group, setGroup] = useState(false);
+  const groupSheet = <Group open={group} onClose={() => setGroup(false)} />;
+  const groupLabel = app.lobby.state.phase === "in" ? `Group, ${app.lobby.state.members.length}` : "Group";
+  if (!app.round || app.round.ended) return app.round?.ended && view === "debrief" ? <Debrief onNew={() => setView("hole")} /> : <><Start onStarted={() => setView("hole")} lastEnded={!!app.round?.ended} onDebrief={() => setView("debrief")} onGroup={() => setGroup(true)} groupLabel={groupLabel} />{groupSheet}</>;
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ paddingHorizontal: 18, paddingBottom: 10 }}>
-        <Track label="Round view" options={[["hole", "Hole"], ["card", "Scorecard"]]} value={view === "debrief" ? "card" : view} onChange={setView} />
-      </View>
+      <Row style={{ paddingHorizontal: 18, paddingBottom: 10 }}>
+        <View style={{ flex: 1 }}><Track label="Round view" options={[["hole", "Hole"], ["card", "Scorecard"]]} value={view === "debrief" ? "card" : view} onChange={setView} /></View>
+        <Button kind="alt" title={groupLabel} label="Group round" onPress={() => setGroup(true)} />
+      </Row>
+      {groupSheet}
       {view === "hole" ? <Hole /> : <Scorecard onEnd={() => setView("debrief")} />}
     </View>
   );
 }
 
-function Start({ onStarted, lastEnded, onDebrief }: { onStarted: () => void; lastEnded: boolean; onDebrief: () => void }) {
+function Start({ onStarted, lastEnded, onDebrief, onGroup, groupLabel }: { onStarted: () => void; lastEnded: boolean; onDebrief: () => void; onGroup: () => void; groupLabel: string }) {
   const app = useApp();
   const { p } = useLook();
   const field = useField();
@@ -92,7 +98,8 @@ function Start({ onStarted, lastEnded, onDebrief }: { onStarted: () => void; las
         <Item label="Tee time" hint={teeTime >= "12:00" ? "Afternoon rounds often meet thunderstorms. The Safety button is always at the top." : undefined}><Track label="Tee time" options={[["07:30", "Morning"], ["13:40", "Afternoon"]]} value={teeTime} onChange={setTeeTime} /></Item>
         <Toggle last label="Counts for my handicap" hint="Plays under the Rules: distances only" value={hcpRound} onChange={setHcpRound} />
       </Fold>
-      {lastEnded ? <Button style={{ marginTop: 14 }} kind="alt" title="Last round's debrief" onPress={onDebrief} /> : null}
+      <Button style={{ marginTop: 14 }} kind="alt" title={groupLabel === "Group" ? "Play with a group" : groupLabel} label="Group round" onPress={onGroup} />
+      {lastEnded ? <Button style={{ marginTop: 10 }} kind="alt" title="Last round's debrief" onPress={onDebrief} /> : null}
       {due ? <Small style={{ marginTop: 14 }}>{`${due} recall ${due > 1 ? "questions are" : "question is"} ready in Improve.`}</Small> : null}
     </Screen>
   );
@@ -178,9 +185,10 @@ function Hole() {
     setSaid({ club: res === "sent" && m.type === "club_advice" ? m.names?.[0] ?? null : null, text: res === "guarded" ? "I could not check every number in that, so I will not say it." : app.outbox.transcript[app.outbox.transcript.length - 1]?.text ?? "", why: res === "guarded" ? [] : [...app.outbox.lastWhy], at: rd?.at ?? null, within: rd?.giveOrTake ?? 0, shownAt: Date.now() });
     return res;
   };
-  const ask = () => {
+  const ask = async () => {
     if (!rd || !model) return app.flash(rd ? "Pick a club" : noFix);
-    const m = clubAdvice(rd, app.models, s, model.club);
+    const m0 = clubAdvice(rd, app.models, s, model.club);
+    const m = m0 ? await app.wordOnline(m0, rd.poor) : null;
     if (m && tell(m) === "sent" && s.routine) app.send({ type: "routine", text: PHRASES[s.lang].routine, facts: [] });
   };
   const ball = () => {
@@ -196,7 +204,7 @@ function Hole() {
     app.outbox.say("me", text, "request");
     const it = understand(text, r.players);
     switch (it.kind) {
-      case "club": return banned ? tell({ type: "club_advice", text: "", facts: [], asked: true }) : ask();
+      case "club": return banned ? tell({ type: "club_advice", text: "", facts: [], asked: true }) : void ask();
       case "distance": return rd ? tell(distancesMessage(rd, s)) : app.flash(noFix);
       case "hazards": {
         if (!rd) return app.flash(noFix);
@@ -278,7 +286,7 @@ function Hole() {
       ) : (
         <>
           <IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => setListening(true)} />
-          <Button flex={1.5} title="What club?" onPress={ask} />
+          <Button flex={1.5} title="What club?" onPress={() => void ask()} />
           <Button flex={1} kind="alt" title="Log shot" label="Log a shot from here" onPress={() => rd && model ? setShot({ club: model.club, from: rd.at, tee: haversine(rd.at, hole.tee ?? rd.at) < 30 }) : app.flash(noFix)} />
         </>
       )

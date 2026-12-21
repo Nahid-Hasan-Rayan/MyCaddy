@@ -37,6 +37,8 @@ export const Settings = z.object({
   walk: z.enum(["steps", "gps", "slider"]).default("steps"),
   walkSpace: z.number().min(0).max(500).default(12),
   distanceAllowed: z.boolean().default(true),
+  // NHR: optional online wording, off by default; never used in Competition
+  onlineWording: z.boolean().default(false),
   stated: z.record(z.string(), z.number().min(30).max(350)).default(DEFAULT_STATED),
   consent: z.object({ core: z.boolean().default(false), lobby: z.boolean().default(false), at: z.number().nullable().default(null) }).prefault({}),
   identity: z.object({ real: z.string().max(24).default(""), alias: z.string().max(24).default(""), useAlias: z.boolean().default(true), team: z.string().max(30).default("") }).prefault({}),
