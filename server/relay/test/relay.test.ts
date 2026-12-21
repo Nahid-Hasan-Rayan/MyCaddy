@@ -34,6 +34,26 @@ function lobby(relay: Relay, extra = 0) {
   return { org, created, phones };
 }
 
+describe("relay score ownership", () => {
+  it("@R1 a player cannot send another player's score", () => {
+    const { relay } = setup();
+    const { org, phones } = lobby(relay, 2);
+    const [a, b] = phones as [C, C];
+    relay.handle(a, { t: "events", batch: [ev("forged", "p3", 1), ev("own", "p2", 1)] });
+    expect(a.last("error").code).toBe("BAD");
+    expect(relay.eventCount(org.last("created").code)).toBe(1);
+    expect(b.last("events").batch.map((e: { id: string }) => e.id)).toEqual(["own"]);
+  });
+
+  it("@R1 the organiser may keep the card for everyone", () => {
+    const { relay } = setup();
+    const { org, phones } = lobby(relay, 1);
+    relay.handle(org, { t: "events", batch: [ev("o1", "p1"), ev("o2", "p2")] });
+    expect(org.last("error")).toBeUndefined();
+    expect(phones[0]!.last("events").batch).toHaveLength(2);
+  });
+});
+
 describe("relay lobby", () => {
   it("@R1 create returns a code, invite link and organiser token", () => {
     const { relay } = setup();
