@@ -309,7 +309,9 @@ export class Relay {
     if (!b.player.approved) return this.fail(conn, "DENIED");
     if (this.expired(b.lobby)) return this.fail(conn, "EXPIRED");
     b.player.lastSeen = this.now();
-    const known = msg.batch.filter((e) => b.lobby.players.get(e.playerId)?.approved);
+    // NHR: a player may only send their own scores; the organiser keeps the group card and may send anyone's
+    const mayWrite = (id: string) => b.player.id === RULES.organiserId || id === b.player.id;
+    const known = msg.batch.filter((e) => b.lobby.players.get(e.playerId)?.approved && mayWrite(e.playerId));
     if (known.length < msg.batch.length) this.fail(conn, "BAD");
     const fresh = this.addEvents(b.lobby, known);
     if (fresh === "CAP") return this.fail(conn, "CAP");

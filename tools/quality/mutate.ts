@@ -23,7 +23,7 @@ export const mutants: Mutant[] = [
   { file: "engine/src/hazards.ts", from: "sd * sd + gpsAccuracy * gpsAccuracy + geometryError * geometryError", to: "sd * sd + gpsAccuracy * gpsAccuracy - geometryError * geometryError", tests: ["engine/test/hazards"], why: "geometry error subtracted" },
   { file: "engine/src/hazards.ts", from: "return radius * RADIUS68_TO_SIGMA;", to: "return radius;", tests: ["engine/test/hazards"], why: "GPS radius not converted" },
   { file: "engine/src/twin.ts", from: "export const MAJORITY = 0.6;", to: "export const MAJORITY = 0.5;", tests: ["engine/test/twin"], why: "miss majority threshold" },
-  { file: "engine/src/twin.ts", from: "export const MIN_VISITS = 3;", to: "export const MIN_VISITS = 2;", tests: ["engine/test/twin"], why: "visits needed for a tendency" },
+  { file: "engine/src/twin.ts", from: "export const MIN_VISITS = 8;", to: "export const MIN_VISITS = 7;", tests: ["engine/test/twin"], why: "visits needed for a tendency" },
   { file: "engine/src/load.ts", from: "export const WEIGHTS = { ignored: 35,", to: "export const WEIGHTS = { ignored: 30,", tests: ["engine/test/load"], why: "load weight changed" },
   { file: "engine/src/load.ts", from: 'if (score <= 60) return "brief";', to: 'if (score < 60) return "brief";', tests: ["engine/test/load"], why: "talk level edge at 60" },
   { file: "engine/src/guard.ts", from: "Math.abs(a - n) <= tolerance", to: "Math.abs(a - n) < tolerance", tests: ["engine/test/guard", "tools/fuzz"], why: "guard rejects exact matches" },

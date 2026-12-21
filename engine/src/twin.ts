@@ -25,14 +25,16 @@ export interface ClubTwin {
 export const LEARNING_AT = 5;
 // NHR: reliable at
 export const RELIABLE_AT = 15;
-// NHR: min visits
-export const MIN_VISITS = 3;
+// NHR: min visits; at 3 the simulation gave false tendencies to about 24% of golfers, at 8 about 1%
+export const MIN_VISITS = 8;
 // NHR: majority
 export const MAJORITY = 0.6;
 // NHR: recent
 export const RECENT = 5;
 // NHR: drift sd
 export const DRIFT_SD = 1;
+// NHR: earlier shots needed before drift is judged; 10 gave about 10% false alarms in simulation
+export const MIN_EARLIER = 20;
 
 // NHR: quality
 export function quality(n: number): Quality {
@@ -66,7 +68,7 @@ export function missTendency(visits: Visit[]): Miss | null {
 
 // NHR: drift
 export function drift(shots: number[]): { flag: boolean; delta: number } {
-  if (shots.length < RECENT + 3) return { flag: false, delta: 0 };
+  if (shots.length < RECENT + MIN_EARLIER) return { flag: false, delta: 0 };
   const earlier = shots.slice(0, -RECENT);
   const recent = shots.slice(-RECENT);
   const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;

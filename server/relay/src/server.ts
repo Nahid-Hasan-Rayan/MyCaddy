@@ -37,7 +37,9 @@ export async function startRelay(opt: StartOptions) {
   const started = Date.now();
   const server = { originDenied: 0, limitRefused: 0, floods: 0, bindTimeouts: 0, oversize: 0 };
   const perAddress = new Map<string, number>();
-  const allowed = opt.allowedOrigins ?? [];
+  // NHR: React Native on Android sends the relay's own https address as Origin, so that one is always allowed
+  const own = opt.publicUrl ? new URL(opt.publicUrl).origin : null;
+  const allowed = [...(opt.allowedOrigins ?? []), ...(own ? [own] : [])];
   const maxPer = opt.maxPerAddress ?? 20;
   const maxAll = opt.maxConnections ?? 2000;
   let open = 0;

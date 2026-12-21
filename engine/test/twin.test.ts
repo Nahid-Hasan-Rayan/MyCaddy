@@ -59,31 +59,36 @@ describe("club twin", () => {
 });
 
 describe("hole miss tendency", () => {
-  it("@R4 stays quiet under three visits", () => {
-    expect(missTendency(["left", "left"])).toBeNull();
+  const L = (n: number) => Array<"left">(n).fill("left");
+  const OK = (n: number) => Array<"ok">(n).fill("ok");
+
+  it("@R4 stays quiet under eight visits, even when every one missed the same way", () => {
+    expect(missTendency(L(2))).toBeNull();
+    expect(missTendency(L(7))).toBeNull();
   });
 
-  it("@R4 speaks after three visits with a clear majority", () => {
-    expect(missTendency(["left", "left", "left"])).toBe("left");
-    expect(missTendency(["right", "right", "ok", "right", "ok"])).toBe("right");
+  it("@R4 speaks from eight visits with a clear majority", () => {
+    expect(missTendency(L(8))).toBe("left");
+    expect(missTendency(["right", "right", "ok", "right", "ok", "right", "right", "ok"])).toBe("right");
   });
 
   it("@R4 half of the visits is not a clear majority", () => {
-    expect(missTendency(["left", "left", "ok", "ok"])).toBeNull();
-    expect(missTendency(["left", "left", "left", "ok", "ok"])).toBe("left");
+    expect(missTendency([...L(4), ...OK(4)])).toBeNull();
+    expect(missTendency([...L(5), ...OK(3)])).toBe("left");
   });
 
   it("@R4 no clear majority means no tendency", () => {
-    expect(missTendency(["left", "right", "ok", "ok"])).toBeNull();
-    expect(missTendency(["left", "left", "ok", "ok", "ok"])).toBeNull();
+    expect(missTendency(["left", "right", "left", "right", "ok", "ok", "ok", "ok"])).toBeNull();
+    expect(missTendency([...L(4), ...OK(6)])).toBeNull();
   });
 });
 
 describe("drift", () => {
-  const steady = [150, 152, 148, 151, 149, 150];
+  const steady = Array.from({ length: 20 }, (_, i) => [150, 152, 148, 151, 149][i % 5]!);
 
-  it("@R4 needs enough shots", () => {
+  it("@R4 needs twenty earlier shots before judging", () => {
     expect(drift([150, 151, 149, 150]).flag).toBe(false);
+    expect(drift([...steady.slice(1), 138, 139, 137, 140, 138]).flag).toBe(false);
   });
 
   it("@R4 flags a clear shift in the last five shots", () => {
