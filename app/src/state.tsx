@@ -15,6 +15,13 @@ import { WalkGps } from "./adapters/fake";
 import { FieldGps } from "./adapters/fieldGps";
 import type { Recognizer } from "./core/listen";
 import { attention, type Attention } from "./core/attention";
+import { useLobby } from "./lobby";
+import { word } from "./core/wording";
+
+const ENDPOINTS = require("../../contracts/endpoints.json") as { proxy: string };
+// NHR: the proxy counts as set up only once a real https address replaces the placeholder
+const PROXY_READY = ENDPOINTS.proxy.startsWith("https://") && !ENDPOINTS.proxy.includes("REPLACE-ME");
+import { lockedMode } from "./core/lobby";
 
 const PACK = require("../../packs/bukit-jalil.json") as unknown;
 
@@ -64,6 +71,9 @@ interface Api {
   quiet: boolean;
   demo: { on: boolean; gps: WalkGps; field: FieldGps; source: Settings["walk"] };
   mic: Recognizer | null;
+  lobby: ReturnType<typeof useLobby>;
+  wordOnline(m: Message, poorGps: boolean): Promise<Message>;
+  proxyReady: boolean;
   fixes: FixWindow;
   pin: PinSpot;
   alert: Alert | null;
@@ -184,6 +194,17 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     await ports.store.set("data", next);
   }, [ports]);
 
+  // NHR: group lobby; scores from other phones are stored like any other event, so the card stays one story
+  const receiveRelay = useCallback(async (batch: StoredEvent[]) => {
+    for (const e of batch) await ports.store.append(e);
+    setEvents((x) => {
+      const have = new Set(x.map((e) => e.id));
+      const fresh = batch.filter((e) => !have.has(e.id));
+      return fresh.length ? [...x, ...fresh] : x;
+    });
+  }, [ports]);
+  const lobby = useLobby({ store: ports.store, roundId: round && !round.ended ? round.id : null, meLocal: "p1", events, receive: receiveRelay });
+
   const cards = useMemo(() => scorecard(events), [events]);
   const models = useMemo(() => Object.entries(settings.stated).map(([c, d]) => clubModel(c, d, data.shots)), [settings.stated, data.shots]);
 
@@ -259,6 +280,23 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     if (settings.alerts.wildlife) send({ type: "pace", text: PHRASES[settings.lang].wildlife, facts: [] });
     arrive(r.current, r);
   }, [settings, course, ports, send, arrive]);
+
+  // NHR: lobby players join the round's card as they are let in
+  useEffect(() => {
+    const st = lobby.state;
+    if (!round || round.ended || st.phase !== "in" || !st.myId) return;
+    const want = st.members.filter((m) => m.id !== st.myId).map((m) => ({ id: `lobby-${m.id}`, name: m.name, me: false }));
+    const missing = want.filter((w) => !round.players.some((p) => p.id === w.id));
+    if (missing.length) void saveRound({ ...round, players: [...round.players, ...missing] });
+  }, [lobby.state.members, lobby.state.phase, round?.id]);
+
+  // NHR: the organiser's competition lock switches this phone to Competition, as the Rules require
+  useEffect(() => {
+    if (lockedMode(lobby.state) === "competition" && settings.mode !== "competition") {
+      void update({ mode: "competition" });
+      flash("The organiser locked this round to Competition");
+    }
+  }, [lobby.state.lock, lobby.state.phase]);
 
   const goHole = useCallback((n: number) => {
     if (!round) return;
@@ -346,6 +384,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [round, ports, settings, models, data]);
 
   const wipe = useCallback(async () => {
+    await lobby.leave();
     await ports.store.wipe();
     setSettings(readSettings({}));
     setRound(null);
@@ -354,11 +393,21 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     outbox.transcript = [];
     outbox.log = [];
     bump();
-  }, [ports]);
+  }, [ports, lobby]);
+
+  // NHR: club advice reworded online only when switched on and allowed; the gate and number guard still run after
+  const wordOnline = useCallback(async (m: Message, poorGps: boolean): Promise<Message> => {
+    const mode = round?.handicapRound ? "competition" : settings.mode;
+    if (!settings.onlineWording || !PROXY_READY || !ports.net || m.type !== "club_advice" || !m.names?.[0]) return m;
+    const w = await word(ports.net, { enabled: true, url: ENDPOINTS.proxy, mode, lang: settings.lang, local: m.text, facts: { kind: "club_advice", club: m.names[0], distance: m.facts[0], plusMinus: m.facts[1], poorGps } });
+    if (w.source === "local") return m;
+    return { ...m, text: `${m.names[0]}. ${w.text}`, why: [...(m.why ?? []), "Worded online. Only the club and these numbers were sent, never your name, position or scores."] };
+  }, [settings, round, ports]);
 
   const api: Api = {
+    wordOnline, proxyReady: PROXY_READY,
     attention: attentionNow, noteIgnored,
-    ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, fixes, pin, alert, toast,
+    ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
     dismiss: () => setAlert(null), flash, outCtx, exportAll, wipe, shareText: (t: string) => ports.share.text(t),
   };

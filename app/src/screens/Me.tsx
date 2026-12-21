@@ -37,7 +37,8 @@ export function Me() {
         <Item label="Caddie card in" hint="For the person carrying your bag"><Track label="Caddie language" options={[["ms", "Bahasa Melayu"], ["en", "English"]]} value={s.caddieLang} onChange={(v) => void app.update({ caddieLang: v })} /></Item>
         <Item label="How much it talks" hint={s.talk === "auto" ? "Says less when you are busy" : undefined}><Seg label="Talk level" options={[["auto", "Automatic"], ["full", "Full"], ["brief", "Brief"], ["silent", "Only when asked"]]} value={s.talk} onChange={(v) => void app.update({ talk: v })} /></Item>
         <Toggle label="Speak out loud" value={s.speak} onChange={(v) => void app.update({ speak: v })} />
-        <Toggle last label="Pre-shot routine cue" hint="One short line after club advice" value={s.routine} onChange={(v) => void app.update({ routine: v })} />
+        <Toggle last={!app.proxyReady} label="Pre-shot routine cue" hint="One short line after club advice" value={s.routine} onChange={(v) => void app.update({ routine: v })} />
+        {app.proxyReady ? <Toggle last label="Varied wording online" hint="Off by default. Sends only the club and its numbers, never in Competition" value={s.onlineWording} onChange={(v) => void app.update({ onlineWording: v })} /> : null}
       </Group>
       <Group title="Play">
         <Item label="Mode"><Seg label="Mode" options={[["play", "Play"], ["learn", "Learn"], ["relax", "Relax"], ["practice", "Practice"], ["competition", "Competition"]]} value={s.mode} onChange={(v) => void app.update({ mode: v })} /></Item>

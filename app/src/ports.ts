@@ -1,6 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // ports.ts: small interfaces between the app and the phone; real and fake adapters both implement them
 import type { Recognizer } from "./core/listen";
+import type { Net } from "./core/wording";
 
 // NHR: time source, so tests and the demo can control the clock
 export interface Clock {
@@ -79,5 +80,6 @@ export interface Ports {
   share: Share;
   steps?: Steps;
   recognizer?: Recognizer;
+  net?: Net;
   simulated?: boolean;
 }
