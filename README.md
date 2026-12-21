@@ -1,15 +1,19 @@
-# MyCaddy Track B
+<p align="center"><img src="docs/brand/mycaddy-logo-light.svg" alt="MyCaddy" width="320"></p>
 
-Engine, contracts, servers and evidence tools for the MyCaddy prototype.
+# MyCaddy
+
+A personal golf caddy for Android, with its engine, contracts, servers and evidence tools.
 Author: Nahid Hasan Rayan.
 
 ## Layout
 
 | Folder | What it holds |
 |---|---|
+| `app/` | Expo SDK 57 Android app: screens, adapters, lobby and voice input. |
 | `engine/` | Pure TypeScript rules, hazard maths, twin and load logic. No react-native or expo imports. |
 | `contracts/` | zod schemas, fixtures and `VERSION` for the relay, proxy, course pack and export. |
-| `server/` | Relay (done, P2). Optional AI proxy later. |
+| `docs/brand/` | Logo, app icon sources and colours. |
+| `server/` | Lobby relay (`relay/`) and the optional wording proxy (`ai-proxy/`, off by default). |
 | `tools/` | Trace collector, course facts, OSM coverage, pack signer and builder, evidence scripts, fuzz, mutation test and relay probe. |
 | `docs/` | Hosting limits, branch rules, course focus, generated trace table. |
 
