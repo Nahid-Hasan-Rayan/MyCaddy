@@ -62,6 +62,12 @@ export interface Share {
   json(name: string, value: unknown): Promise<void>;
 }
 
+// NHR: phone step counter; total counts steps since watching started
+export interface Steps {
+  available(): Promise<boolean>;
+  watch(onTotal: (total: number) => void): () => void;
+}
+
 // NHR: ports type
 export interface Ports {
   clock: Clock;
@@ -70,5 +76,6 @@ export interface Ports {
   speaker: Speaker;
   haptic: Haptic;
   share: Share;
+  steps?: Steps;
   simulated?: boolean;
 }
