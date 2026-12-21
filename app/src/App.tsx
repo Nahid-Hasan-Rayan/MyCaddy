@@ -15,6 +15,7 @@ import { Improve } from "./screens/Improve";
 import { Caddy } from "./screens/Caddy";
 import { Me } from "./screens/Me";
 import { Safety } from "./screens/Safety";
+import { DemoGuide } from "./screens/DemoGuide";
 
 type Tab = "play" | "improve" | "caddy" | "me";
 const LABEL: Record<Tab, string> = { play: "Play", improve: "Improve", caddy: "Caddy", me: "Me" };
@@ -66,7 +67,7 @@ function Shell() {
               <Text maxFontSizeMultiplier={1.3} style={{ color: p.ink, fontWeight: "700", fontSize: 15 }}>Safety</Text>
             </Pressable>
           </View>
-          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.settings.caddyName} is quiet. Safety alerts still sound.</Text></View> : app.demo.on && app.round ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>Demo walk, position is simulated</Text></View> : null}
+          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.settings.caddyName} is quiet. Safety alerts still sound.</Text></View> : app.demo.on && app.round ? <Pressable accessibilityRole="button" accessibilityLabel="Demo walk, position is simulated. Open the classroom demo guide." onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>Demo walk, position is simulated. Guide</Text></Pressable> : null}
           <View style={styles.fill}>
             {tab === "play" && <Play />}
             {tab === "improve" && <Improve />}
@@ -88,6 +89,7 @@ function Shell() {
         </>
       )}
       <Safety open={safety} onClose={() => setSafety(false)} />
+      {app.settings.onboarded ? <DemoGuide open={app.guide} onClose={() => app.setGuide(false)} onGo={setTab} /> : null}
       <Modal visible={!!app.alert} transparent animationType="fade" onRequestClose={app.dismiss}>
         <View style={styles.center}>
           <View accessibilityRole="alert" style={[styles.alert, { backgroundColor: p.surface, borderTopColor: p.danger }]}>

@@ -54,6 +54,8 @@ export function Me() {
         <Toggle label="Insights from my history" value={s.alerts.insights} onChange={(v) => void app.update({ alerts: { ...s.alerts, insights: v } })} />
         <Toggle last label="First-tee reminder about monkeys" value={s.alerts.wildlife} onChange={(v) => void app.update({ alerts: { ...s.alerts, wildlife: v } })} />
       </Group>
+      <Button style={{ marginTop: 18 }} icon="walk" title="Classroom demo guide" label="Open the classroom demo guide" onPress={() => app.setGuide(true)} />
+      <Small style={{ marginTop: 6 }}>Shows the whole system step by step, indoors, without the course.</Small>
       <Group title="Display and battery">
         <Item label="Text size"><Track label="Text size" options={[[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]]} value={s.textScale} onChange={(v) => void app.update({ textScale: v })} /></Item>
         <Toggle label="Battery saver" hint="Draws a plain map" value={s.saver} onChange={(v) => void app.update({ saver: v })} />

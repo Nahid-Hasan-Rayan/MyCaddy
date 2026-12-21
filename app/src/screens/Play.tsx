@@ -182,7 +182,7 @@ function Hole() {
   // NHR: everything shown as advice has passed the outbox; a decline is shown the same way
   const tell = (m: Message) => {
     const res = app.send(m);
-    setSaid({ club: res === "sent" && m.type === "club_advice" ? m.names?.[0] ?? null : null, text: res === "guarded" ? "I could not check every number in that, so I will not say it." : app.outbox.transcript[app.outbox.transcript.length - 1]?.text ?? "", why: res === "guarded" ? [] : [...app.outbox.lastWhy], at: rd?.at ?? null, within: rd?.giveOrTake ?? 0, shownAt: Date.now() });
+    setSaid({ club: res === "sent" && m.type === "club_advice" ? m.names?.[0] ?? null : null, text: res === "guarded" ? "I could not check every number in that, so I will not say it." : app.outbox.transcript[app.outbox.transcript.length - 1]?.text ?? "", why: res === "guarded" ? [] : res === "blocked" ? [...app.outbox.lastWhy] : [...(m.why ?? [])], at: rd?.at ?? null, within: rd?.giveOrTake ?? 0, shownAt: Date.now() });
     return res;
   };
   const ask = async () => {
