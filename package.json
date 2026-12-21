@@ -16,7 +16,8 @@
     "pack": "tsx tools/pack/cli.ts",
     "quality:mutate": "tsx tools/quality/mutate.ts",
     "quality:probe": "tsx tools/quality/probe.ts",
-    "quality:oversize": "tsx tools/quality/oversize.ts"
+    "quality:oversize": "tsx tools/quality/oversize.ts",
+    "site:build": "node tools/site/build.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
