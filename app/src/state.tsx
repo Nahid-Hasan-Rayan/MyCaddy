@@ -2,7 +2,7 @@
 // state.tsx: app state and actions; screens call these and never touch ports directly
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { randomUUID } from "expo-crypto";
-import { loadScore, recordTee, talkLevel, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
+import { missTendency, recordTee, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
 import { loadCourse, playOrder, type Course } from "./core/course";
 import { readSettings, shownName, type Settings } from "./core/settings";
 import { scorecard, scoreEvent, resolveEvent, cellKey, type Cell, type Round, type Player, type Format } from "./core/round";
@@ -14,6 +14,7 @@ import type { Fix, Ports, StoredEvent } from "./ports";
 import { WalkGps } from "./adapters/fake";
 import { FieldGps } from "./adapters/fieldGps";
 import type { Recognizer } from "./core/listen";
+import { attention, type Attention } from "./core/attention";
 
 const PACK = require("../../packs/bukit-jalil.json") as unknown;
 
@@ -84,6 +85,8 @@ interface Api {
   dismiss(): void;
   flash(text: string): void;
   outCtx(): OutCtx;
+  attention(): Attention;
+  noteIgnored(): void;
   exportAll(): Promise<void>;
   shareText(text: string): Promise<void>;
   wipe(): Promise<void>;
@@ -115,6 +118,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const walk = useRef(new WalkGps()).current;
   const field = useRef(new FieldGps(ports.gps, ports.steps)).current;
   const quietReq = useRef(0);
+  const ignoredAt = useRef<number[]>([]);
   const bump = () => setVersion((v) => v + 1);
 
   // NHR: open the encrypted store and restore everything; a failed open is shown, never hidden
@@ -186,9 +190,20 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const outCtx = useCallback((): OutCtx => {
     const handicapRound = !!round?.handicapRound;
     const gateBlocks = handicapRound || settings.mode === "competition";
-    const auto = talkLevel(loadScore({ ignoredRecent: 0, quietRequests: quietReq.current, recentHoles: 0, secsSinceStroke: 120, gateBlocksMessages: gateBlocks }));
+    const auto = attention({ now: ports.clock.now(), ignoredAt: ignoredAt.current, quietRequests: quietReq.current, events, shotTimes: data.shots.map((x) => x.ts), gateBlocks }).level;
     return { mode: settings.mode, handicapRound, organiserLock: false, distanceAllowed: settings.distanceAllowed, quiet, talk: settings.talk === "auto" ? auto : settings.talk, insights: settings.alerts.insights, paceAlerts: settings.alerts.pace, speak: settings.speak, lang: settings.lang };
-  }, [round, settings, quiet]);
+  }, [round, settings, quiet, events, data.shots, ports]);
+
+  // NHR: live load from behaviour only: closed answers, quiet requests, pace and time since the last shot
+  const attentionNow = useCallback(() => {
+    const gateBlocks = !!round?.handicapRound || settings.mode === "competition";
+    return attention({ now: ports.clock.now(), ignoredAt: ignoredAt.current, quietRequests: quietReq.current, events, shotTimes: data.shots.map((x) => x.ts), gateBlocks });
+  }, [round, settings.mode, events, data.shots, ports]);
+
+  const noteIgnored = useCallback(() => {
+    ignoredAt.current = [...ignoredAt.current.filter((t) => ports.clock.now() - t < 3_600_000), ports.clock.now()];
+    bump();
+  }, [ports]);
 
   const send = useCallback((m: Message) => {
     const r = outbox.send(m, outCtx());
@@ -223,16 +238,14 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     await ports.store.set("round", r);
   };
 
-  // NHR: tee insight on arrival, only with three or more visits and a clear majority
+  // NHR: tee insight on arrival, only with 8 or more visits and a clear majority (the engine's rule)
   const arrive = useCallback((n: number, r: Round) => {
     const v = data.visits[String(n)] ?? [];
-    if (v.length >= 3) {
-      const counts = (["left", "right", "short", "long"] as const).map((d) => [d, v.filter((x) => x === d).length] as const).sort((a, b) => b[1] - a[1]);
-      const [dir, k] = counts[0]!;
-      if (k / v.length >= 0.6) {
-        const ph = PHRASES[settings.lang];
-        send({ type: "tee_insight", text: ph.tee(v.length, k, ph.dir[dir]), facts: [v.length, k] });
-      }
+    const dir = missTendency(v);
+    if (dir) {
+      const k = v.filter((x) => x === dir).length;
+      const ph = PHRASES[settings.lang];
+      send({ type: "tee_insight", text: ph.tee(v.length, k, ph.dir[dir]), facts: [v.length, k] });
     }
     void r;
   }, [data.visits, settings.lang, send]);
@@ -344,6 +357,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [ports]);
 
   const api: Api = {
+    attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
     dismiss: () => setAlert(null), flash, outCtx, exportAll, wipe, shareText: (t: string) => ports.share.text(t),

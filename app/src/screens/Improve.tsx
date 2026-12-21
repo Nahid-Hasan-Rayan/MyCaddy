@@ -8,18 +8,19 @@ import { Badge, Button, Card, H1, H2, H3, Num, Row, Screen, Sheet, Small, T, Tra
 import { radius } from "../ui/theme";
 import { DRILLS, armSummary, drillMet, dueCards, practicePlan, MIN_PLAYS } from "../engine";
 import { show } from "../core/settings";
-import type { ClubModel } from "../core/twin";
+import { driftNotes, type ClubModel } from "../core/twin";
+import { Plan } from "./Plan";
 
-type Sub = "twin" | "practice" | "strategy" | "recall";
+type Sub = "twin" | "plan" | "practice" | "strategy" | "recall";
 
 // NHR: improve screen
 export function Improve() {
   const [sub, setSub] = useState<Sub>("twin");
   return (
     <Screen>
-      <Track label="Improve section" options={[["twin", "Bag"], ["practice", "Practice"], ["strategy", "Tees"], ["recall", "Recall"]]} value={sub} onChange={setSub} />
+      <Track label="Improve section" options={[["twin", "Bag"], ["plan", "Plan"], ["practice", "Practice"], ["strategy", "Tees"], ["recall", "Recall"]]} value={sub} onChange={setSub} />
       <View style={{ height: 20 }} />
-      {sub === "twin" ? <Bag /> : sub === "practice" ? <Practice /> : sub === "strategy" ? <Strategy /> : <Recall />}
+      {sub === "twin" ? <Bag /> : sub === "plan" ? <Plan /> : sub === "practice" ? <Practice /> : sub === "strategy" ? <Strategy /> : <Recall />}
     </Screen>
   );
 }
@@ -53,6 +54,9 @@ function Bag() {
         ))}
       </View>
       <Small style={{ marginTop: 8 }}>{`Distances in ${u === "m" ? "metres" : "yards"}. Grey bars are estimates. Tap a club to see its pattern.`}</Small>
+      {driftNotes(app.data.shots).map((d) => (
+        <Card key={d.club} tone="warn"><T weight="700">{`Your ${d.club} has changed`}</T><Small>{`Your last 5 full shots average ${show(Math.abs(d.delta), u)} ${u} ${d.delta < 0 ? "shorter" : "longer"} than the 20 or more before them. Check your swing or the club before trusting the old number.`}</Small></Card>
+      ))}
       <H3>How you miss</H3>
       {Object.entries(app.data.visits).length === 0 ? <T muted>Log tee shots and say where they finished. Your pattern on each hole shows here.</T> : null}
       {Object.entries(app.data.visits).map(([h, v]) => (
