@@ -9,7 +9,7 @@ import { radius } from "../ui/theme";
 import { playOrder, playingHandicap, holeLength } from "../core/course";
 import { cellKey, scoreName } from "../core/round";
 import { adviceExpired, isOffHole, readHole, pinPoint, shotProblem, viaPoint, type Reading } from "../core/distance";
-import { clubAdvice, distancesMessage, hazardsMessage, layupMessage, teeStrategy } from "../core/caddy";
+import { clubAdvice, distancesMessage, hazardsMessage, layupMessage, teeStrategy, untestedTee } from "../core/caddy";
 import { helpText, readBack, understand } from "../core/assistant";
 import { tendency } from "../core/twin";
 import type { Message } from "../core/outbox";
@@ -138,7 +138,7 @@ function Hole() {
   const [tap, setTap] = useState<LatLng | null>(null);
   const [shot, setShot] = useState<{ club: string; from: LatLng; tee: boolean } | null>(null);
   const [miss, setMiss] = useState<{ club: string; d: number; tee: boolean } | null>(null);
-  const [said, setSaid] = useState<{ club: string | null; text: string; why: string[]; at: LatLng | null; within: number } | null>(null);
+  const [said, setSaid] = useState<{ club: string | null; text: string; why: string[]; at: LatLng | null; within: number; shownAt: number; opened?: boolean } | null>(null);
   const [why, setWhy] = useState(false);
   const [scoring, setScoring] = useState(false);
   const [listening, setListening] = useState(false);
@@ -157,6 +157,7 @@ function Hole() {
   const riskOk = !(ctx.handicapRound || ctx.mode === "competition");
   const pinAt = rd ? pinPoint(hole, rd.at, app.pin) : centroidOf(hole.green);
   const via = tap && rd ? viaPoint(rd.at, tap, pinAt) : null;
+  const untested = untestedTee(app.data.arms[String(hole.n)], app.models.map((m) => m.club));
   const strat = teeStrategy(app.data.arms[String(hole.n)], ctx.handicapRound ? "competition" : s.mode, riskOk, hole.n, Math.floor(Date.now() / 86400000));
   const u = s.units;
   const len = holeLength(hole, r.tee);
@@ -174,7 +175,7 @@ function Hole() {
   // NHR: everything shown as advice has passed the outbox; a decline is shown the same way
   const tell = (m: Message) => {
     const res = app.send(m);
-    setSaid({ club: res === "sent" && m.type === "club_advice" ? m.names?.[0] ?? null : null, text: res === "guarded" ? "I could not check every number in that, so I will not say it." : app.outbox.transcript[app.outbox.transcript.length - 1]?.text ?? "", why: res === "guarded" ? [] : [...app.outbox.lastWhy], at: rd?.at ?? null, within: rd?.giveOrTake ?? 0 });
+    setSaid({ club: res === "sent" && m.type === "club_advice" ? m.names?.[0] ?? null : null, text: res === "guarded" ? "I could not check every number in that, so I will not say it." : app.outbox.transcript[app.outbox.transcript.length - 1]?.text ?? "", why: res === "guarded" ? [] : [...app.outbox.lastWhy], at: rd?.at ?? null, within: rd?.giveOrTake ?? 0, shownAt: Date.now() });
     return res;
   };
   const ask = () => {
@@ -246,8 +247,8 @@ function Hole() {
         {fresh.club ? <T size={30} weight="800" tight color={onHero} style={{ letterSpacing: -0.6 }}>{fresh.club}</T> : null}
         <T size={fresh.club ? 15 : 17} weight={fresh.club ? "500" : "600"} color={onHero}>{fresh.club ? fresh.text.slice(fresh.club.length + 2) : fresh.text}</T>
       </View>
-      {fresh.why.length ? <Pressable accessibilityRole="button" accessibilityLabel="Why?" onPress={() => setWhy(true)} style={{ minHeight: 48, paddingHorizontal: 14, borderRadius: radius.sm + 2, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: onHero }}><T size={16} weight="700" color={onHero}>Why?</T></Pressable> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Close the answer" onPress={() => setSaid(null)} style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={20} color={onHero} width={2.4} /></Pressable>
+      {fresh.why.length ? <Pressable accessibilityRole="button" accessibilityLabel="Why?" onPress={() => { setWhy(true); setSaid((x) => (x ? { ...x, opened: true } : x)); }} style={{ minHeight: 48, paddingHorizontal: 14, borderRadius: radius.sm + 2, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: onHero }}><T size={16} weight="700" color={onHero}>Why?</T></Pressable> : null}
+      <Pressable accessibilityRole="button" accessibilityLabel="Close the answer" onPress={() => { if (said && !said.opened && Date.now() - said.shownAt < 4000) app.noteIgnored(); setSaid(null); }} style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={20} color={onHero} width={2.4} /></Pressable>
     </View>
   ) : null;
   return (
@@ -301,7 +302,7 @@ function Hole() {
       {riskOk && !away ? <><H3>Your club</H3><Seg scroll label="Club" options={app.models.map((m) => [m.club, m.club] as [string, string])} value={model?.club ?? ""} onChange={setClub} /></> : null}
       {riskOk && !away && model ? <Small style={{ marginTop: 8 }}>{model.count ? `The dashed oval is where your ${model.club} usually finishes, from ${model.count} logged ${model.count === 1 ? "shot" : "shots"} and your estimate.` : `The dashed oval is an estimate from the ${model.club} distance you gave. Log shots to make it yours.`}</Small> : null}
       {strat && riskOk && rd && haversine(rd.at, hole.tee ?? rd.at) < 40 ? (
-        <Card><T weight="700">From your tee shots here</T><Small>{strat.kind === "none" ? (strat.reason === "learning" ? "Still learning. Each club needs 8 plays on this hole." : "Not available in this round.") : strat.kind === "explore" ? `Relaxed round: try ${strat.club} to learn more. ${strat.best} leads so far.` : `${strat.club} gives you par or better most often.`}</Small></Card>
+        <Card><T weight="700">From your tee shots here</T><Small>{strat.kind === "none" ? (strat.reason === "learning" ? "Still learning. Each club needs 8 plays on this hole." : "Not available in this round.") : strat.kind === "explore" ? `Relaxed round: try ${strat.club} to learn more. ${strat.best} is your most proven club so far.` : `Your most proven club here: ${strat.club}. It has made par or better most often in your plays.`}{untested.length && s.mode !== "competition" ? ` Not tried here yet: ${untested.join(", ")}.` : ""}</Small></Card>
       ) : null}
       {rd && !banned ? (
         <>

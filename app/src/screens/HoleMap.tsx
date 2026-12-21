@@ -20,6 +20,7 @@ interface Props {
   band?: { distance: number; giveOrTake: number } | null;
   marks?: boolean;
   units?: "m" | "yd";
+  dots?: { at: LatLng; bad: boolean }[];
 }
 
 // NHR: local frame: origin at the first line point, rotated so the green is straight up
@@ -53,7 +54,7 @@ function crossing(line: { x: number; y: number }[], c: { x: number; y: number },
 }
 
 // NHR: hole map screen; inset keeps the left side clear for the distances
-export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, plain, inset = 0, band, marks, units = "m" }: Props) {
+export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, plain, inset = 0, band, marks, units = "m", dots }: Props) {
   const { p } = useLook();
   const [w, setW] = useState(340);
   const f = useMemo(() => frame(hole), [hole]);
@@ -61,6 +62,7 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
     const pts = (a: LatLng[]) => a.map(f.fwd);
     return { line: pts(hole.line ?? []), green: pts(hole.green), centre: f.fwd(centroidOf(hole.green)), hz: hole.hazards.map((h) => ({ t: h.type, pts: pts(h.polygon) })) };
   }, [hole, f]);
+  const dotXY = useMemo(() => (dots ?? []).map((d) => ({ ...f.fwd(d.at), bad: d.bad })), [dots, f]);
   const all = [...shapes.line, ...shapes.green, ...(player ? [f.fwd(player)] : [])];
   const pad = 22;
   const x0 = Math.min(...all.map((q) => q.x)) - pad;
@@ -120,6 +122,7 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
             ) : null;
           }) : null}
           {ell}
+          {dotXY.map((d, i) => <Circle key={`d${i}`} cx={X(d.x)} cy={Y(d.y)} r={2.6} fill={d.bad ? p.danger : p.ink} fillOpacity={d.bad ? 0.85 : 0.55} />)}
           {band && me && band.distance > 5 ? <Path d={arc(me, pn, band.distance, 26)} stroke={p.pin} strokeOpacity={0.32} strokeWidth={Math.max(4, 2 * band.giveOrTake * scale)} fill="none" /> : null}
           {me && tp ? (
             <G>

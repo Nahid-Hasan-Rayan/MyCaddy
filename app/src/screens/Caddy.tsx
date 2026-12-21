@@ -40,6 +40,21 @@ export function Caddy() {
     <Screen footer={<><TextInput accessibilityLabel="Type to the caddy" placeholder="quiet, resume, why or help" placeholderTextColor={field.placeholderTextColor} value={text} onChangeText={setText} onSubmitEditing={() => command()} style={[field.style, { flex: 1 }]} /><IconButton tone="filled" name="send" label="Send" onPress={() => command()} /></>}>
       <H1>{app.settings.caddyName}</H1>
       <T muted>{mode}</T>
+      {(() => {
+        const a = app.attention();
+        if (a.level === "inactive") return null;
+        const word = a.level === "full" ? "Full answers" : a.level === "brief" ? "Brief answers" : "Only when asked";
+        return (
+          <View style={{ marginTop: 14, padding: 14, borderRadius: radius.md, backgroundColor: p.surface }}>
+            <Row style={{ justifyContent: "space-between" }}>
+              <T weight="700">{app.settings.talk === "auto" ? `Automatic: ${word}` : `Set to ${app.settings.talk}`}</T>
+              <Num size={22}>{`${a.score ?? 0}/100`}</Num>
+            </Row>
+            {a.reasons.map((r, i) => <Small key={i} style={{ marginTop: 4 }}>{r}</Small>)}
+            <Small style={{ marginTop: 6 }}>Load comes from what you do in the app only, never from your body.</Small>
+          </View>
+        );
+      })()}
       <Row style={{ marginTop: 16, marginBottom: 8 }}>
         <Button flex={1} kind="alt" title="Why?" onPress={() => setWhy(true)} />
         <Button flex={1.2} kind="alt" title={app.quiet ? "Resume" : "Quiet"} onPress={() => app.setQuiet(!app.quiet)} />

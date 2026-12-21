@@ -1,6 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // twin.ts: the golfer's club twin from logged shots; practice shots count half
-import { missTendency, twinClub, type Quality, type Visit } from "../engine";
+import { drift, missTendency, twinClub, type Quality, type Visit } from "../engine";
 
 // NHR: shot type
 export interface Shot {
@@ -60,4 +60,16 @@ export function pickClub(models: ClubModel[], distance: number): ClubModel | nul
 // NHR: tendency
 export function tendency(visits: Visit[]) {
   return missTendency(visits);
+}
+
+// NHR: clubs whose last five full shots moved away from the earlier ones; needs 20 earlier shots first
+export function driftNotes(shots: Shot[]): { club: string; delta: number }[] {
+  const by = new Map<string, number[]>();
+  for (const s of [...shots].filter((x) => !x.practice).sort((a, b) => a.ts - b.ts)) by.set(s.club, [...(by.get(s.club) ?? []), s.length]);
+  const out: { club: string; delta: number }[] = [];
+  for (const [club, lengths] of by) {
+    const d = drift(lengths);
+    if (d.flag) out.push({ club, delta: d.delta });
+  }
+  return out;
 }

@@ -77,3 +77,10 @@ export function hazardsMessage(reading: Reading, s: Settings): Message | null {
   });
   return { type: "distance", text: `${parts.join(". ")}.`, facts, asked: true };
 }
+
+// NHR: tee clubs with no plays on this hole; Play mode never tests them, so the golfer is told
+export const TEE_CLUBS = ["Driver", "3-wood", "Hybrid", "5-iron"];
+// NHR: untested tee
+export function untestedTee(arms: Record<string, { wins: number; losses: number }> | undefined, bag: string[]): string[] {
+  return TEE_CLUBS.filter((c) => bag.includes(c) && !((arms?.[c]?.wins ?? 0) + (arms?.[c]?.losses ?? 0)));
+}
