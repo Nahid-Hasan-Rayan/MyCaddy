@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!-- NHR - Nahid Hasan Rayan -->
+<!-- index.html: interactive simulations of the MyCaddy engine -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyCaddy: how it works, live</title>
+<meta name="description" content="Interactive simulations of the MyCaddy golf caddy, running the same engine code as the Android app.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap row">
+    <img src="logo.svg" alt="MyCaddy" class="logo">
+    <nav>
+      <a href="#gate">Rules gate</a><a href="#margin">Give or take</a><a href="#risk">Hazard risk</a><a href="#twin">Club twin</a><a href="#bandit">Tee learner</a><a href="#load">Talk level</a><a href="#walk">Demo walk</a><a href="#lobby">Group relay</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Interactive explainer</p>
+    <h1>How MyCaddy works, live</h1>
+    <p class="lede">Every simulation on this page calls the same engine code that runs inside the Android app, bundled from <code>engine/src</code>. Move a slider and you are running the product's own maths.</p>
+    <p class="note">Simulated inputs, real logic. Nothing here is a measurement from a golf course.</p>
+  </section>
+
+  <section id="gate" class="sim">
+    <div class="head"><span class="num">1</span><div><h2>Legal by construction: the rules gate</h2><p>Every message passes one gate before the golfer sees or hears it. The table is the engine's <code>MATRIX</code>; a message type with no row does not compile.</p></div></div>
+    <div class="controls">
+      <label>Mode <select id="gate-mode"></select></label>
+      <label class="check"><input type="checkbox" id="gate-banned"> Committee bans distance devices</label>
+      <label class="check"><input type="checkbox" id="gate-asked" checked> Golfer asked</label>
+    </div>
+    <div id="gate-grid" class="grid"></div>
+    <p class="explain" id="gate-explain"></p>
+  </section>
+
+  <section id="margin" class="sim">
+    <div class="head"><span class="num">2</span><div><h2>Honest numbers: the give-or-take</h2><p>Phone GPS wanders, and its errors stay correlated for about 5 seconds, so 10 fixes taken 1 second apart are not 10 independent readings. The margin combines GPS, map and pin errors.</p></div></div>
+    <div class="controls">
+      <label>Phone accuracy (68%) <input type="range" id="m-r" min="3" max="25" value="6"><b id="m-r-v"></b></label>
+      <label>Fix interval <input type="range" id="m-i" min="1" max="5" value="1"><b id="m-i-v"></b></label>
+      <label>Map source <select id="m-src"><option value="surveyed">Surveyed</option><option value="community" selected>Community</option><option value="virtual">Virtual</option></select></label>
+      <button id="m-reset">Start again</button>
+    </div>
+    <div class="split">
+      <canvas id="m-canvas" width="520" height="360"></canvas>
+      <div class="readout">
+        <div class="big"><span id="m-total"></span><small>m give or take</small></div>
+        <table class="kv"><tr><td>Fixes in window</td><td id="m-fixes"></td></tr><tr><td>Independent readings</td><td id="m-eff"></td></tr><tr><td>GPS part</td><td id="m-gps"></td></tr><tr><td>Map part</td><td id="m-map"></td></tr><tr><td>Weak GPS warning</td><td id="m-poor"></td></tr></table>
+        <p class="small">Grey dots are raw fixes, the ring is the averaged position with its margin. The true spot is the cross.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="risk" class="sim">
+    <div class="head"><span class="num">3</span><div><h2>Hazard aware: risk from your own spread</h2><p>The chance of finishing in a hazard comes from a normal model of the shot, widened by GPS and map error. The dots are a live Monte Carlo check of the same formula.</p></div></div>
+    <div class="controls">
+      <label>Club average <input type="range" id="r-mu" min="90" max="240" value="150"><b id="r-mu-v"></b></label>
+      <label>Club spread <input type="range" id="r-sd" min="3" max="30" value="10"><b id="r-sd-v"></b></label>
+      <label>GPS error <input type="range" id="r-gps" min="2" max="15" value="4"><b id="r-gps-v"></b></label>
+      <label>Water from <input type="range" id="r-near" min="80" max="230" value="155"><b id="r-near-v"></b></label>
+      <label>Water to <input type="range" id="r-far" min="90" max="260" value="175"><b id="r-far-v"></b></label>
+    </div>
+    <div class="split">
+      <canvas id="r-canvas" width="520" height="300"></canvas>
+      <div class="readout">
+        <div class="big"><span id="r-p"></span><small>engine formula</small></div>
+        <div class="mid"><span id="r-mc"></span><small id="r-n">Monte Carlo</small></div>
+        <div class="band" id="r-band"></div>
+        <p class="small">sigma = sqrt(spread² + GPS² + map²). P = Φ((far − μ)/σ) − Φ((near − μ)/σ). Bands: low under 10%, tight 10 to 30%, high above 30% (proposals).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="twin" class="sim">
+    <div class="head"><span class="num">4</span><div><h2>Remembers me: the club twin</h2><p>Golfers usually overstate distance. The twin starts from what the golfer says and moves toward real shots, weighting the claim like 5 shots (Bayesian shrinkage).</p></div></div>
+    <div class="controls">
+      <label>Golfer says <input type="range" id="t-said" min="120" max="190" value="160"><b id="t-said-v"></b></label>
+      <label>Truly hits <input type="range" id="t-true" min="110" max="180" value="148"><b id="t-true-v"></b></label>
+      <button id="t-one">Hit 1 shot</button><button id="t-ten">Hit 10</button><button id="t-reset">Reset</button>
+    </div>
+    <div class="split">
+      <canvas id="t-canvas" width="520" height="300"></canvas>
+      <div class="readout">
+        <div class="big"><span id="t-mean"></span><small>m twin estimate</small></div>
+        <table class="kv"><tr><td>Shots logged</td><td id="t-n"></td></tr><tr><td>Error now</td><td id="t-err"></td></tr><tr><td>Spread</td><td id="t-sd"></td></tr><tr><td>Label</td><td id="t-q"></td></tr></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="bandit" class="sim">
+    <div class="head"><span class="num">5</span><div><h2>Learns tee clubs: Thompson sampling</h2><p>Each club on a hole keeps a Beta belief about how often it makes par or better. In Learn mode the caddy samples from the beliefs to try uncertain clubs. In Play mode it only names the most proven club, which can lock in a habit, exactly as the report's simulation found.</p></div></div>
+    <div class="controls">
+      <label>Mode <select id="b-mode"><option value="learn">Learn (explores)</option><option value="play">Play (most proven)</option></select></label>
+      <button id="b-run">Play 20 holes</button><button id="b-reset">Reset</button>
+    </div>
+    <div class="split">
+      <canvas id="b-canvas" width="520" height="300"></canvas>
+      <div class="readout">
+        <table class="kv" id="b-table"></table>
+        <p class="small" id="b-say"></p>
+        <p class="small">True par-or-better rates, hidden from the caddy: Driver 35%, 3-wood 45%, Hybrid 38%. The golfer starts with the Driver. No advice until a club has 8 plays.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="load" class="sim">
+    <div class="head"><span class="num">6</span><div><h2>Adapts to me: the talk level</h2><p>The caddy says less when the golfer is busy. Only behaviour counts: closed answers, quiet requests, pace and time since the last shot. Never heart rate or any body data, which Rule 4.3a forbids.</p></div></div>
+    <div class="controls">
+      <label>Answers closed quickly <input type="range" id="l-ign" min="0" max="4" value="0"><b id="l-ign-v"></b></label>
+      <label>Quiet requests <input type="range" id="l-q" min="0" max="3" value="0"><b id="l-q-v"></b></label>
+      <label>Holes in 15 minutes <input type="range" id="l-h" min="0" max="6" value="2"><b id="l-h-v"></b></label>
+      <label>Seconds since last shot <input type="range" id="l-s" min="0" max="300" value="150"><b id="l-s-v"></b></label>
+      <label class="check"><input type="checkbox" id="l-comp"> Competition</label>
+    </div>
+    <div class="meter"><div id="l-bar"></div><span class="t1">full</span><span class="t2">brief</span><span class="t3">only when asked</span></div>
+    <p class="explain" id="l-say"></p>
+  </section>
+
+  <section id="walk" class="sim">
+    <div class="head"><span class="num">7</span><div><h2>Demo walk: a classroom becomes hole 1</h2><p>Away from the course, each real step moves the golfer along the real hole, scaled to the room. The distances, margin and risk all come from the normal engine, so the demo shows the real system.</p></div></div>
+    <div class="controls">
+      <label>Room <select id="w-space"><option value="12" selected>Classroom, 12 m</option><option value="30">Hall, 30 m</option><option value="80">Field, 80 m</option><option value="0">Real size</option></select></label>
+      <button id="w-step">Step</button><button id="w-back">Back</button><button id="w-auto">Auto walk</button><button id="w-reset">Start here</button>
+    </div>
+    <div class="split">
+      <canvas id="w-canvas" width="520" height="420"></canvas>
+      <div class="readout">
+        <div class="big"><span id="w-pin"></span><small>m to the middle of the green</small></div>
+        <table class="kv"><tr><td>Real steps</td><td id="w-steps"></td></tr><tr><td>Walked on the hole</td><td id="w-on"></td></tr><tr><td>One step equals</td><td id="w-scale"></td></tr></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="lobby" class="sim">
+    <div class="head"><span class="num">8</span><div><h2>Group relay: nothing is lost</h2><p>Up to four phones share a card through a small relay that keeps everything in memory. Every phone keeps its own copy and resends after a reconnect, and the organiser rebuilds the lobby after a relay restart. This is a model of the protocol tested in <code>app/test/lobby.e2e.test.ts</code>.</p></div></div>
+    <div class="controls">
+      <button id="x-score">Everyone scores a hole</button><button id="x-drop">Phone 3 loses signal</button><button id="x-back">Phone 3 is back</button><button id="x-restart">Restart the relay</button><button id="x-reset">Reset</button>
+    </div>
+    <div class="split">
+      <canvas id="x-canvas" width="520" height="320"></canvas>
+      <div class="readout">
+        <div class="big"><span id="x-lost"></span><small>events lost</small></div>
+        <ol class="log" id="x-log"></ol>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>MyCaddy by Nahid Hasan Rayan. Course map © OpenStreetMap contributors (ODbL), hazards traced by BSCT. Simulated inputs; field accuracy is reported separately once measured.</p>
+  </footer>
+</main>
+<script src="engine.js"></script>
+<script src="course.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

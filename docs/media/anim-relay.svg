@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+  <title>Scores travel through the relay; when it restarts, the organiser rebuilds it and the phones resend, so nothing is lost</title>
+  <rect width="720" height="300" rx="18" fill="#f4f7f5"/>
+  <g stroke="#d5dfda" stroke-width="2">
+    <line x1="360" y1="86" x2="120" y2="210"/><line x1="360" y1="86" x2="280" y2="210"/><line x1="360" y1="86" x2="440" y2="210"/><line x1="360" y1="86" x2="600" y2="210"/>
+  </g>
+  <rect x="290" y="40" width="140" height="52" rx="10" fill="#0b1f19">
+    <animate attributeName="fill" dur="9s" repeatCount="indefinite" values="#0b1f19;#0b1f19;#ff5a4a;#ff5a4a;#0b1f19;#0b1f19" keyTimes="0;0.4;0.42;0.6;0.62;1"/>
+  </rect>
+  <text x="360" y="72" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">relay</text>
+  <g fill="#0a5a45">
+    <rect x="80" y="200" width="80" height="64" rx="10"/><rect x="240" y="200" width="80" height="64" rx="10"/><rect x="400" y="200" width="80" height="64" rx="10"/><rect x="560" y="200" width="80" height="64" rx="10"/>
+  </g>
+  <g fill="#fff" font-size="13" font-weight="600" text-anchor="middle">
+    <text x="120" y="236">organiser</text><text x="280" y="236">phone 2</text><text x="440" y="236">phone 3</text><text x="600" y="236">phone 4</text>
+  </g>
+  <g fill="#ff5a4a">
+    <circle r="6"><animateMotion dur="9s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.15;1" path="M280 200 L360 92"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.15;0.16;1"/></circle>
+    <circle r="6" opacity="0"><animateMotion dur="9s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.16;0.3;1" path="M360 92 L120 200"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.15;0.16;0.3;0.31;1"/></circle>
+    <circle r="6" opacity="0"><animateMotion dur="9s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.16;0.3;1" path="M360 92 L600 200"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.15;0.16;0.3;0.31;1"/></circle>
+    <circle r="6" opacity="0"><animateMotion dur="9s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.62;0.75;1" path="M120 200 L360 92"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.61;0.62;0.75;0.76;1"/></circle>
+    <circle r="6" opacity="0"><animateMotion dur="9s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.66;0.8;1" path="M440 200 L360 92"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.65;0.66;0.8;0.81;1"/></circle>
+  </g>
+  <text x="360" y="128" text-anchor="middle" font-size="14" font-weight="700" fill="#ff5a4a" opacity="0">relay restarted: memory empty<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.4;0.42;0.6;0.62;1"/></text>
+  <text x="360" y="128" text-anchor="middle" font-size="14" font-weight="700" fill="#0a5a45" opacity="0">organiser rebuilds, phones resend: 0 lost<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.62;0.64;0.97;1"/></text>
+  <text x="30" y="288" font-size="12" fill="#4f6159">Illustration of the protocol tested in app/test/lobby.e2e.test.ts and server/relay/test/lobby.e2e.test.ts.</text>
+</svg>

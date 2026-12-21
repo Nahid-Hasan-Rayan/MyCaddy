@@ -1,5 +1,5 @@
 # NHR - Nahid Hasan Rayan
-# ci.yml: typecheck, tests with coverage gate, audit, relay probe, and the app bundle check
+# ci.yml: typecheck, tests with coverage gate, audit, relay probe, simulation pages and the app bundle check
 name: ci
 on:
   push:
@@ -25,6 +25,8 @@ jobs:
       - run: npx vitest run --coverage
       - run: npm audit --omit=dev --audit-level=critical
       - run: npm run relay:build
+      - name: simulation pages run the current engine
+        run: npm run site:build && git diff --exit-code docs/site
       - name: probe the built relay
         run: |
           PORT=8099 RELAY_SECRET=ci-secret node server/relay/dist/index.cjs &
