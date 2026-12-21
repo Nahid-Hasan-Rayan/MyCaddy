@@ -74,6 +74,8 @@ interface Api {
   lobby: ReturnType<typeof useLobby>;
   wordOnline(m: Message, poorGps: boolean): Promise<Message>;
   proxyReady: boolean;
+  guide: boolean;
+  setGuide(v: boolean): void;
   fixes: FixWindow;
   pin: PinSpot;
   alert: Alert | null;
@@ -122,6 +124,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const [pin, setPin] = useState<PinSpot>("middle");
   const [alert, setAlert] = useState<Alert | null>(null);
   const [toast, setToast] = useState("");
+  const [guide, setGuide] = useState(false);
   const [version, setVersion] = useState(0);
   const outbox = useRef(new Outbox(ports.speaker, ports.clock)).current;
   const fixes = useRef(new FixWindow()).current;
@@ -405,7 +408,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [settings, round, ports]);
 
   const api: Api = {
-    wordOnline, proxyReady: PROXY_READY,
+    wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
