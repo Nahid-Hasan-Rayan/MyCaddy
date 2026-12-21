@@ -12,15 +12,16 @@
       "package": "my.nhr.mycaddy",
       "versionCode": 702,
       "adaptiveIcon": { "foregroundImage": "./assets/android-icon-foreground.png", "monochromeImage": "./assets/android-icon-monochrome.png", "backgroundColor": "#0f5132" },
-      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "VIBRATE"],
-      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.READ_CONTACTS", "android.permission.ACCESS_BACKGROUND_LOCATION"]
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "VIBRATE", "RECORD_AUDIO"],
+      "blockedPermissions": ["android.permission.READ_CONTACTS", "android.permission.ACCESS_BACKGROUND_LOCATION"]
     },
     "plugins": [
       ["expo-sqlite", { "useSQLCipher": true }],
       "expo-secure-store",
       ["expo-location", { "locationWhenInUsePermission": "MyCaddy measures distances to the green on your phone. Your location is never stored with your name or sent anywhere.", "isAndroidBackgroundLocationEnabled": false }],
       ["expo-build-properties", { "android": { "minSdkVersion": 26 } }],
-      "expo-sharing"
+      "expo-sharing",
+      ["expo-speech-recognition", { "microphonePermission": "MyCaddy listens only while you hold the microphone button, to hear a score. Speech is turned into text on your phone and never sent anywhere.", "speechRecognitionPermission": "MyCaddy turns a spoken score into text on your phone only.", "androidSpeechServicePackages": ["com.google.android.as", "com.google.android.googlequicksearchbox"] }]
     ]
   }
 }

@@ -1,0 +1,46 @@
+// NHR - Nahid Hasan Rayan
+// listen.ts: the microphone port and how a spoken score is chosen from the recogniser's guesses
+import { parseScore, type Parsed } from "./voice";
+import type { Player } from "./round";
+
+// NHR: what the recogniser heard; alternatives are its other guesses, best first
+export interface Heard {
+  alternatives: string[];
+  final: boolean;
+}
+
+// NHR: why listening cannot start, in words the golfer can act on
+export type Unavailable = "no_permission" | "no_offline_pack" | "no_service";
+
+// NHR: recognizer port; speech is turned into text on the phone only, never sent to a server
+export interface Recognizer {
+  ready(lang: "en" | "ms"): Promise<{ ok: true } | { ok: false; why: Unavailable }>;
+  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void }): () => void;
+}
+
+// NHR: names and number words help the recogniser pick "Ayham four" over "I am for"
+export function hints(players: Player[], lang: "en" | "ms"): string[] {
+  const numbers = lang === "ms" ? ["satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "lapan", "sembilan", "sepuluh"] : ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  return [...players.map((p) => p.name), ...numbers, lang === "ms" ? "saya" : "me"];
+}
+
+// NHR: try each guess in order; the top guess is trusted most, a lower guess is always read back as unsure
+export function bestParse(h: Heard, players: Player[]): Parsed {
+  const tries = h.alternatives.filter((a) => a.trim()).slice(0, 5);
+  if (!tries.length) return { ok: false, reason: "no_number", heard: "" };
+  let firstFail: Parsed | null = null;
+  for (let i = 0; i < tries.length; i++) {
+    const p = parseScore(tries[i]!, players);
+    if (p.ok) return i === 0 ? p : { ...p, confidence: "low" };
+    firstFail ??= p;
+  }
+  return firstFail!;
+}
+
+// NHR: plain words for each problem; typing always remains possible
+export function whyText(why: Unavailable | string): string {
+  if (why === "no_permission") return "Microphone permission is off. You can still type the score.";
+  if (why === "no_offline_pack") return "Offline speech is not installed for this language. Install it in the phone's speech settings, or type the score.";
+  if (why === "no_service") return "This phone has no speech service. Type the score instead.";
+  return "Did not catch that. Try again or type the score.";
+}
