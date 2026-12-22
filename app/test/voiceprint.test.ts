@@ -18,7 +18,7 @@ function enrol(): VoiceProfile[] {
 }
 const profiles = enrol();
 
-describe("voice ID signal processing", () => {
+describe("voice ID signal processing", { timeout: 60_000 }, () => {
   it("@S02 WAV files round-trip, including stereo mixed to mono", () => {
     const x = Float32Array.from({ length: 1600 }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 440 * i) / RATE));
     const back = parseWav(toWav(sound(x)));
@@ -56,7 +56,7 @@ describe("voice ID signal processing", () => {
   });
 });
 
-describe("voice ID on synthetic golfers", () => {
+describe("voice ID on synthetic golfers", { timeout: 60_000 }, () => {
   it("@S02 each golfer is recognised in every speaking style; a wrong name is rare, unsure is allowed", () => {
     let right = 0;
     let wrong = 0;

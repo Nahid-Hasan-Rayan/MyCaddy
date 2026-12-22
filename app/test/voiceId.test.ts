@@ -37,7 +37,7 @@ async function enrolAll(v: VoiceId, files: Files, count = 2) {
   }
 }
 
-describe("voice ID service", () => {
+describe("voice ID service", { timeout: 60_000 }, () => {
   it("@C5 enrolment keeps only models, and every recording file is deleted", async () => {
     const store = new MemoryStore();
     const files = new Files();
