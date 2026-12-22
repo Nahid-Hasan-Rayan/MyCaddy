@@ -16,6 +16,10 @@ import { Caddy } from "./screens/Caddy";
 import { Me } from "./screens/Me";
 import { Safety } from "./screens/Safety";
 import { DemoGuide } from "./screens/DemoGuide";
+import { Conversation } from "./screens/Conversation";
+import { VoiceGlobal } from "./screens/VoiceGlobal";
+import { VoiceSetup } from "./screens/VoiceSetup";
+import { VoiceHubProvider, useVoiceHub } from "./voiceHub";
 
 type Tab = "play" | "improve" | "caddy" | "me";
 const LABEL: Record<Tab, string> = { play: "Play", improve: "Improve", caddy: "Caddy", me: "Me" };
@@ -26,7 +30,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AppProvider ports={ports}>
-        <Themed />
+        <VoiceHubProvider>
+          <Themed />
+        </VoiceHubProvider>
       </AppProvider>
     </SafeAreaProvider>
   );
@@ -46,6 +52,8 @@ function Shell() {
   const { p } = useLook();
   const [tab, setTab] = useState<Tab>("play");
   const [safety, setSafety] = useState(false);
+  const [voiceSetup, setVoiceSetup] = useState(false);
+  const hub = useVoiceHub();
   const { bottom } = useSafeAreaInsets();
   if (!app.ready) return <View style={[styles.fill, { backgroundColor: p.bg, alignItems: "center", justifyContent: "center" }]}><ActivityIndicator color={p.accent} /></View>;
   const name = shownName(app.settings);
@@ -62,6 +70,9 @@ function Shell() {
               <Mark size={26} ink={p.accent} flag={p.pin} />
               <T weight="700" numberOfLines={1} style={{ flex: 1 }}>{app.round && !app.round.ended ? app.course.pack.name.split(" Golf")[0]! : name === "You" ? "MyCaddy" : `Hello, ${name}`}</T>
             </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={app.settings.voice.handsFree ? `Talk to ${app.settings.caddyName}. Hands-free: say ${app.settings.caddyName}` : `Talk to ${app.settings.caddyName}`} onPress={() => hub.setOpen(true)} style={({ pressed }) => [styles.round, { backgroundColor: pressed ? p.line : app.settings.voice.handsFree ? p.accent : p.surface2 }]}>
+              <Icon name="mic" size={20} color={app.settings.voice.handsFree ? p.onAccent : p.ink} width={2.3} />
+            </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Safety centre" onPress={() => setSafety(true)} style={({ pressed }) => [styles.shield, { backgroundColor: pressed ? p.line : p.surface2 }]}>
               <Icon name="shield" size={19} color={p.ink} width={2.2} />
               <Text maxFontSizeMultiplier={1.3} style={{ color: p.ink, fontWeight: "700", fontSize: 15 }}>Safety</Text>
@@ -89,6 +100,7 @@ function Shell() {
         </>
       )}
       <Safety open={safety} onClose={() => setSafety(false)} />
+      {app.settings.onboarded ? <><Conversation /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
       {app.settings.onboarded ? <DemoGuide open={app.guide} onClose={() => app.setGuide(false)} onGo={setTab} /> : null}
       <Modal visible={!!app.alert} transparent animationType="fade" onRequestClose={app.dismiss}>
         <View style={styles.center}>
@@ -108,6 +120,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 8, gap: 10 },
   shield: { flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 999, paddingHorizontal: 16, minHeight: 48 },
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   banner: { paddingHorizontal: 18, paddingVertical: 8, marginBottom: 8 },
   bannerText: { fontWeight: "700", fontSize: 15 },
   tabs: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth },

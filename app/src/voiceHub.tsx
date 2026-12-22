@@ -6,7 +6,9 @@ import type { Command, Tab, View } from "./core/dialog";
 // NHR: a handler carries out one command and returns what the caddy should say back, null for nothing,
 // NHR: or undefined to pass the command on to the next screen that can take it
 export type Reply = string | null | undefined;
+// NHR: one command handler
 export type Handler<K extends Command["do"]> = (c: Extract<Command, { do: K }>) => Reply | Promise<Reply>;
+// NHR: the handlers a screen offers
 export type Handlers = { [K in Command["do"]]?: Handler<K> };
 
 // NHR: a request from voice for a screen to show one of its views; n changes so the same view can be asked twice
@@ -27,6 +29,9 @@ interface Hub {
   requestView(tab: Tab, view?: View): void;
   open: boolean;
   setOpen(v: boolean): void;
+  // NHR: words heard hands-free that should start the conversation already answered
+  seed: { text: string; n: number } | null;
+  openWith(text: string): void;
 }
 
 const Ctx = createContext<Hub | null>(null);
@@ -67,6 +72,7 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const counter = useRef(0);
   const [view, setView] = useState<ViewRequest | null>(null);
   const [open, setOpen] = useState(false);
+  const [seed, setSeed] = useState<{ text: string; n: number } | null>(null);
 
   const register = useCallback((h: Handlers, priority = 1) => {
     const entry = { h, priority, at: ++counter.current };
@@ -93,7 +99,11 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const has = useCallback((kind: Command["do"]) => !!find(kind), []);
 
   const requestView = useCallback((tab: Tab, v?: View) => setView((x) => ({ tab, view: v, n: (x?.n ?? 0) + 1 })), []);
+  const openWith = useCallback((text: string) => {
+    setSeed((x) => ({ text, n: (x?.n ?? 0) + 1 }));
+    setOpen(true);
+  }, []);
 
-  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen }), [register, run, has, view, requestView, open]);
+  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith }), [register, run, has, view, requestView, open, seed, openWith]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

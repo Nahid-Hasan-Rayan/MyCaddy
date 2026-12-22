@@ -77,6 +77,12 @@ export interface Compass {
   watch(onHeading: (deg: number, accuracy: number) => void): () => void;
 }
 
+// NHR: short sound files the recogniser saved for voice ID; read once, then deleted
+export interface AudioFiles {
+  read(uri: string): Promise<Uint8Array>;
+  remove(uri: string): void;
+}
+
 // NHR: ports type
 export interface Ports {
   clock: Clock;
@@ -87,6 +93,7 @@ export interface Ports {
   share: Share;
   steps?: Steps;
   compass?: Compass;
+  audio?: AudioFiles;
   recognizer?: Recognizer;
   net?: Net;
   simulated?: boolean;

@@ -2,6 +2,7 @@
 // synthVoice.ts: synthetic voices for testing voice ID: a pulse source through vowel resonances (source-filter model)
 // NHR: each test speaker has their own pitch and vocal tract length; this is a lab stand-in, not real speech
 
+// NHR: a synthetic speaker
 export interface SynthSpeaker {
   name: string;
   f0: number;
@@ -104,4 +105,5 @@ export const SPEAKERS: SynthSpeaker[] = [
   { name: "High", f0: 205, tract: 0.86, breath: 0.1 },
   { name: "Higher", f0: 240, tract: 0.8, breath: 0.12 },
 ];
+// NHR: a voice that is never enrolled
 export const STRANGER: SynthSpeaker = { name: "Stranger", f0: 170, tract: 0.93, breath: 0.2 };

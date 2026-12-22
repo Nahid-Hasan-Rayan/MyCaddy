@@ -5,10 +5,15 @@
 
 // NHR: the rate the recogniser saves at on Android; other rates are accepted and handled
 export const RATE = 16000;
+// NHR: frame length in milliseconds
 export const FRAME_MS = 25;
+// NHR: frame step
 export const HOP_MS = 10;
+// NHR: transform size
 export const N_FFT = 512;
+// NHR: mel filters
 export const N_MEL = 26;
+// NHR: cepstral coefficients kept, after dropping the first
 export const N_CEP = 12;
 // NHR: gaussians per golfer; small, because enrolment gives only about 15 seconds of speech
 export const MIXTURES = 8;

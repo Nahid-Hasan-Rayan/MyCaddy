@@ -18,6 +18,7 @@ import { attention, type Attention } from "./core/attention";
 import { useLobby } from "./lobby";
 import { DEMO_PLAYERS, demoHistory, partnerScore } from "./core/demoData";
 import { heatBand, heatIndexC, holesOfDaylight, lightning, stormKm } from "./engine";
+import { VoiceId } from "./voiceId";
 import { word } from "./core/wording";
 
 const ENDPOINTS = require("../../contracts/endpoints.json") as { proxy: string };
@@ -111,6 +112,7 @@ interface Api {
   exportAll(): Promise<void>;
   setDemoData(on: boolean, fresh?: boolean): Promise<void>;
   speak(text: string, done?: () => void): void;
+  voiceId: VoiceId;
   stopSpeaking(): void;
   storm: Storm;
   heat: { temp: number; rh: number };
@@ -153,6 +155,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   };
   const [heat, setHeatState] = useState({ temp: 0, rh: 0 });
   const stormTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voiceId = useRef(new VoiceId(ports.store, ports.audio)).current;
   const [version, setVersion] = useState(0);
   const outbox = useRef(new Outbox(ports.speaker, ports.clock)).current;
   const fixes = useRef(new FixWindow()).current;
@@ -523,6 +526,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const wipe = useCallback(async () => {
     await lobby.leave();
     await ports.store.wipe();
+    voiceId.forget();
     setSettings(readSettings({}));
     setRound(null);
     setEvents([]);
@@ -547,7 +551,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

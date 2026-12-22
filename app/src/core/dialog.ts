@@ -5,7 +5,9 @@ import type { Player } from "./round";
 
 // NHR: the four tabs and the views inside them that voice can open
 export type Tab = "play" | "improve" | "caddy" | "me";
+// NHR: views inside the tabs
 export type View = "hole" | "scorecard" | "bag" | "practice" | "tees" | "recall" | "plan";
+// NHR: play modes voice can switch to
 export type PlayMode = "play" | "learn" | "relax" | "practice" | "competition";
 
 // NHR: everything voice can ask the app to do; screens carry each one out, and advice still passes the rules gate
@@ -80,6 +82,7 @@ export interface Turn {
 // NHR: a voice match counts only above this; below it the caddy asks who the score is for
 export const SPEAKER_TRUST = 0.6;
 
+// NHR: an empty conversation
 export const fresh = (): DialogState => ({ pending: null, topic: null, lastSaid: "", turns: 0 });
 
 const YES = /^(yes|yeah|yep|yup|correct|right|save( it)?|ok(ay)?|sure|confirm|ya|ye|betul|simpan|boleh)\b/;

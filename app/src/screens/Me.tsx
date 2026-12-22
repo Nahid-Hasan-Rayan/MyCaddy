@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { TextInput, View } from "react-native";
 import { useApp } from "../state";
+import { useVoiceHub } from "../voiceHub";
 import { Button, Group, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
 import { ThemePicker } from "../ui/ThemePicker";
 import { Mark } from "../ui/icons";
@@ -12,6 +13,7 @@ import appJson from "../../app.json";
 // NHR: me screen
 export function Me() {
   const app = useApp();
+  const hub = useVoiceHub();
   const { p } = useLook();
   const field = useField();
   const s = app.settings;
@@ -39,6 +41,12 @@ export function Me() {
         <Toggle label="Speak out loud" value={s.speak} onChange={(v) => void app.update({ speak: v })} />
         <Toggle last={!app.proxyReady} label="Pre-shot routine cue" hint="One short line after club advice" value={s.routine} onChange={(v) => void app.update({ routine: v })} />
         {app.proxyReady ? <Toggle last label="Varied wording online" hint="Off by default. Sends only the club and its numbers, never in Competition" value={s.onlineWording} onChange={(v) => void app.update({ onlineWording: v })} /> : null}
+      </Group>
+      <Group title="Voice">
+        <Toggle label="Keep listening" hint='After each answer, until you say "thanks"' value={s.voice.conversation} onChange={(v) => void app.update({ voice: { ...s.voice, conversation: v } })} />
+        <Toggle label="Hands-free" hint={`Say "${s.caddyName}" to start talking, while the app is open. Uses more battery.`} value={s.voice.handsFree} onChange={(v) => void app.update({ voice: { ...s.voice, handsFree: v } })} />
+        <Item label="Speaking speed"><Track label="Speaking speed" options={[[0.85, "Slower"], [1, "Normal"], [1.15, "Faster"]]} value={[0.85, 1, 1.15].reduce((a, b) => (Math.abs(b - s.voice.rate) < Math.abs(a - s.voice.rate) ? b : a), 1)} onChange={(v) => void app.update({ voice: { ...s.voice, rate: v } })} /></Item>
+        <Button kind="alt" icon="mic" title="Voice ID" label="Set up voice ID so the caddy knows who is speaking" onPress={() => void hub.run({ do: "open", what: "voice" })} />
       </Group>
       <Group title="Play">
         <Item label="Mode"><Seg label="Mode" options={[["play", "Play"], ["learn", "Learn"], ["relax", "Relax"], ["practice", "Practice"], ["competition", "Competition"]]} value={s.mode} onChange={(v) => void app.update({ mode: v })} /></Item>
