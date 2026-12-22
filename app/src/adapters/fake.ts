@@ -34,8 +34,13 @@ export class MemoryStore implements Store {
 export class WalkGps implements Gps {
   private line: LatLng[] = [];
   private t = 0;
+  private emit: (() => void) | null = null;
   trees = false;
   progress = 0;
+  // NHR: report the position now, so a control answers at once and not at the next second
+  poke() {
+    this.emit?.();
+  }
   setLine(line: LatLng[]) {
     this.line = line;
     this.progress = 0;
@@ -58,13 +63,18 @@ export class WalkGps implements Gps {
     return L[L.length - 1]!;
   }
   watch(onFix: (f: Fix) => void) {
-    const id = setInterval(() => {
+    this.emit = () => {
       this.t++;
       const r = this.trees ? 12 : 4;
       const p = fromMeters(this.at(), Math.sin(this.t * 1.7) * r * 0.4, Math.cos(this.t * 1.3) * r * 0.4);
       onFix({ ...p, radius68: r, ts: Date.now() });
-    }, 1000);
-    return () => clearInterval(id);
+    };
+    const id = setInterval(this.emit, 1000);
+    this.emit();
+    return () => {
+      clearInterval(id);
+      this.emit = null;
+    };
   }
 }
 

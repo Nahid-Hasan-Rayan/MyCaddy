@@ -1,6 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // state.tsx: app state and actions; screens call these and never touch ports directly
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { missTendency, recordTee, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
 import { loadCourse, playOrder, type Course } from "./core/course";
@@ -19,6 +20,7 @@ import { useLobby } from "./lobby";
 import { DEMO_PLAYERS, demoHistory, partnerScore } from "./core/demoData";
 import { heatBand, heatIndexC, holesOfDaylight, lightning, stormKm } from "./engine";
 import { VoiceId } from "./voiceId";
+import { signal, type Signal } from "./live";
 import { word } from "./core/wording";
 import { emptyMemory, readMemory, type Memory } from "./core/memory";
 import { askOnline, fetchForecast, FORECAST_MS, lookUp, type Forecast } from "./core/online";
@@ -70,6 +72,9 @@ export interface Storm {
   siren: boolean;
 }
 
+// NHR: gps state type
+export type GpsState = "waiting" | "ok" | "denied" | "off";
+
 interface Api {
   ready: boolean;
   settings: Settings;
@@ -79,7 +84,14 @@ interface Api {
   data: Persisted;
   models: ClubModel[];
   outbox: Outbox;
-  version: number;
+  // NHR: changes with every position; only the hole screen listens, so other screens stay still
+  live: Signal<number>;
+  // NHR: whether the phone can give a position: waiting, working, refused by the golfer, or switched off
+  gps: GpsState;
+  // NHR: ask for the position again, after the golfer has allowed it or switched location on
+  retryGps(): void;
+  // NHR: redraw the hole at once after a demo control
+  poke(): void;
   quiet: boolean;
   demo: { on: boolean; gps: WalkGps; field: FieldGps; source: Settings["walk"] };
   mic: Recognizer | null;
@@ -91,9 +103,9 @@ interface Api {
   fixes: FixWindow;
   pin: PinSpot;
   alert: Alert | null;
-  toast: string;
+  toast: Signal<string>;
   setPin(p: PinSpot): void;
-  update(patch: Partial<Settings>): Promise<void>;
+  update(patch: Partial<Settings> | ((s: Settings) => Partial<Settings>)): Promise<void>;
   startRound(o: StartOptions): Promise<void>;
   goHole(n: number): void;
   score(playerId: string, hole: number, strokes: number | null, extra?: { putts?: number | null; penalties?: number | null; pickup?: boolean; source?: StoredEvent["source"] }): Promise<void>;
@@ -155,10 +167,15 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const [quiet, setQuietState] = useState(false);
   const [pin, setPin] = useState<PinSpot>("middle");
   const [alert, setAlert] = useState<Alert | null>(null);
-  const [toast, setToast] = useState("");
+  const toast = useRef(signal("")).current;
+  const live = useRef(signal(0)).current;
+  const [gps, setGps] = useState<GpsState>("waiting");
+  const [gpsTry, setGpsTry] = useState(0);
+  const retryGps = useCallback(() => setGpsTry((n) => n + 1), []);
   const [guide, setGuide] = useState(false);
   const [memory, setMemory] = useState<Memory>(emptyMemory());
   const memoryRef = useRef<Memory>(memory);
+  const memoryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastForecast = useRef<Forecast | null>(null);
   const [storm, setStormState] = useState<Storm>({ flashAt: null, lastThunder: null, siren: false });
   const stormRef = useRef<Storm>(storm);
@@ -167,9 +184,10 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     setStormState(next);
   };
   const [heat, setHeatState] = useState({ temp: 0, rh: 0 });
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stormTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const voiceId = useRef(new VoiceId(ports.store, ports.audio)).current;
-  const [version, setVersion] = useState(0);
+  const [, setVersion] = useState(0);
   const outbox = useRef(new Outbox(ports.speaker, ports.clock)).current;
   const fixes = useRef(new FixWindow()).current;
   const walk = useRef(new WalkGps()).current;
@@ -179,6 +197,24 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   // NHR: which record the history lives in: the golfer's own, or the sample golfer's
   const dataKey = useRef<"data" | "demo-data">("data");
   const bump = () => setVersion((v) => v + 1);
+  const tick = () => live.set(live.get() + 1);
+  const poke = useCallback(() => {
+    field.poke();
+    walk.poke();
+    tick();
+  }, []);
+  fixes.onChange = tick;
+  field.onTurn = tick;
+
+  // NHR: the newest values, readable at once; two quick actions in a row must never undo each other
+  const settingsNow = useRef(settings);
+  const dataNow = useRef(data);
+  const roundNow = useRef(round);
+  const eventsNow = useRef(events);
+  const putSettings = (x: Settings) => setSettings((settingsNow.current = x));
+  const putData = (x: Persisted) => setData((dataNow.current = x));
+  const putRound = (x: Round | null) => setRound((roundNow.current = x));
+  const putEvents = (x: StoredEvent[]) => setEvents((eventsNow.current = x));
 
   // NHR: open the encrypted store and restore everything; a failed open is shown, never hidden
   useEffect(() => {
@@ -186,15 +222,16 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       try {
         await ports.store.open();
         const st = readSettings(await ports.store.get("settings"));
-        setSettings(st);
+        putSettings(st);
         dataKey.current = st.demoData ? "demo-data" : "data";
-        setData({ ...EMPTY, ...((await ports.store.get<Persisted>(dataKey.current)) ?? {}) });
+        putData({ ...EMPTY, ...((await ports.store.get<Persisted>(dataKey.current)) ?? {}) });
         memoryRef.current = readMemory(await ports.store.get("memory"));
         setMemory(memoryRef.current);
         const r = await ports.store.get<Round>("round");
-        if (r && !r.ended) {
-          setRound(r);
-          setEvents(await ports.store.events(r.id));
+        // NHR: a finished round is kept too, so its debrief is still there after the app was closed
+        if (r) {
+          putRound(r);
+          putEvents(await ports.store.events(r.id));
           const t = await ports.store.get<RoundTally>("rules-tally");
           outbox.tally = t?.roundId === r.id ? t : newTally(r.id);
         }
@@ -215,19 +252,35 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     field.walk.setSpace(settings.walkSpace);
     const src = !demoOn ? ports.gps : settings.walk === "slider" || (ports.simulated && settings.walk === "gps") ? walk : field;
     let stop = () => {};
-    let live = true;
-    src.permission().then((ok) => {
-      if (!ok || !live) return;
+    let on = true;
+    setGps("waiting");
+    fixes.reset();
+    src.permission().catch(() => false).then((ok) => {
+      if (!on) return;
+      if (!ok) return setGps("denied");
+      let first = true;
       stop = src.watch((f: Fix) => {
         fixes.push(f);
-        bump();
-      });
+        if (!first) return;
+        first = false;
+        setGps("ok");
+      }, () => setGps("off"));
     });
     return () => {
-      live = false;
+      on = false;
       stop();
     };
-  }, [round?.id, round?.ended, settings.demoGps, settings.walk, ports]);
+  }, [round?.id, round?.ended, settings.demoGps, settings.walk, ports, gpsTry]);
+
+  // NHR: back from the phone's settings: try again by itself
+  useEffect(() => {
+    if (gps !== "denied" && gps !== "off") return;
+    const sub = AppState.addEventListener("change", (x) => {
+      // NHR: check first without asking, so a refused permission never brings its dialog back by itself
+      if (x === "active") void ports.gps.ready?.().then((ok) => ok && retryGps()).catch(() => {});
+    });
+    return () => sub.remove();
+  }, [gps]);
 
   // NHR: the walk scale can change mid-hole without restarting the walk
   useEffect(() => {
@@ -243,21 +296,21 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     }
     fixes.reset();
     setPin("middle");
+    poke();
   }, [round?.current]);
 
-  const saveData = useCallback(async (next: Persisted) => {
-    setData(next);
+  const saveData = useCallback(async (change: (d: Persisted) => Persisted) => {
+    const next = change(dataNow.current);
+    putData(next);
     await ports.store.set(dataKey.current, next);
   }, [ports]);
 
   // NHR: group lobby; scores from other phones are stored like any other event, so the card stays one story
   const receiveRelay = useCallback(async (batch: StoredEvent[]) => {
     for (const e of batch) await ports.store.append(e);
-    setEvents((x) => {
-      const have = new Set(x.map((e) => e.id));
-      const fresh = batch.filter((e) => !have.has(e.id));
-      return fresh.length ? [...x, ...fresh] : x;
-    });
+    const have = new Set(eventsNow.current.map((e) => e.id));
+    const fresh = batch.filter((e) => !have.has(e.id));
+    if (fresh.length) putEvents([...eventsNow.current, ...fresh]);
   }, [ports]);
   const lobby = useLobby({ store: ports.store, roundId: round && !round.ended ? round.id : null, meLocal: "p1", events, receive: receiveRelay });
 
@@ -294,8 +347,9 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [outCtx, settings, round]);
 
   const flash = useCallback((t: string) => {
-    setToast(t);
-    setTimeout(() => setToast((x) => (x === t ? "" : x)), 2800);
+    toast.set(t);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => toast.set(""), Math.max(2800, t.length * 55));
   }, []);
 
   const raise = useCallback((a: Alert, speakText?: string) => {
@@ -304,14 +358,15 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     bump();
   }, [outCtx]);
 
-  const update = useCallback(async (patch: Partial<Settings>) => {
-    const next = readSettings({ ...settings, ...patch });
-    setSettings(next);
+  const update = useCallback(async (patch: Partial<Settings> | ((s: Settings) => Partial<Settings>)) => {
+    const now = settingsNow.current;
+    const next = readSettings({ ...now, ...(typeof patch === "function" ? patch(now) : patch) });
+    putSettings(next);
     await ports.store.set("settings", next);
-  }, [settings, ports]);
+  }, [ports]);
 
   const saveRound = async (r: Round) => {
-    setRound(r);
+    putRound(r);
     await ports.store.set("round", r);
   };
 
@@ -328,10 +383,11 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [data.visits, settings.lang, send]);
 
   const startRound = useCallback(async (o: StartOptions) => {
+    const settings = settingsNow.current;
     const others = o.others.filter(Boolean).length ? o.others.filter(Boolean) : settings.demoData ? [...DEMO_PLAYERS] : [];
     const players: Player[] = [{ id: "p1", name: shownName(settings), me: true }, ...others.slice(0, 3).map((name, i) => ({ id: `p${i + 2}`, name, me: false }))];
     const r: Round = { id: randomUUID(), courseId: course.pack.id, tee: o.tee, holes: o.holes, start: o.start, format: o.format, handicapRound: o.handicapRound, startedAt: ports.clock.now(), teeTime: o.teeTime, players, current: o.start, ended: false };
-    setEvents([]);
+    putEvents([]);
     outbox.transcript = [];
     outbox.tally = newTally(r.id);
     await saveRound(r);
@@ -357,6 +413,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [lobby.state.lock, lobby.state.phase]);
 
   const goHole = useCallback((n: number) => {
+    const round = roundNow.current;
     if (!round) return;
     const r = { ...round, current: n };
     void saveRound(r);
@@ -365,7 +422,9 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
 
   // NHR: every score is one stored event before the screen changes (survives a kill)
   const score = useCallback(async (playerId: string, hole: number, strokes: number | null, extra: { putts?: number | null; penalties?: number | null; pickup?: boolean; source?: StoredEvent["source"] } = {}) => {
+    const round = roundNow.current;
     if (!round) return;
+    const cards = scorecard(eventsNow.current);
     const e = scoreEvent({ round, playerId, hole, strokes, source: extra.source ?? "tap", putts: extra.putts ?? null, penalties: extra.penalties ?? null, pickup: extra.pickup }, cards.get(cellKey(playerId, hole)), randomUUID(), ports.clock.now());
     await ports.store.append(e);
     const added = [e];
@@ -379,64 +438,69 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
         added.push(d);
       }
     }
-    setEvents((x) => [...x, ...added]);
+    putEvents([...eventsNow.current, ...added]);
     ports.haptic.tick();
-    const tee = data.shots.find((s) => s.ts >= round.startedAt && s.tee && s.hole === hole);
+    const tee = dataNow.current.shots.find((s) => s.ts >= round.startedAt && s.tee && s.hole === hole);
     if (playerId === "p1" && strokes != null && tee && !cards.get(cellKey(playerId, hole))) {
       const par = course.cards.find((c) => c.hole === hole)?.par ?? 4;
-      await saveData({ ...data, arms: { ...data.arms, [String(hole)]: recordTee(data.arms[String(hole)] ?? {}, tee.club, strokes, par) } });
+      await saveData((d) => ({ ...d, arms: { ...d.arms, [String(hole)]: recordTee(d.arms[String(hole)] ?? {}, tee.club, strokes, par) } }));
     }
   }, [round, cards, ports, data, course, saveData, settings.demoData]);
 
   const resolve = useCallback(async (playerId: string, hole: number, keepId: string) => {
+    const round = roundNow.current;
     if (!round) return;
-    const cell = cards.get(cellKey(playerId, hole));
+    const cell = scorecard(eventsNow.current).get(cellKey(playerId, hole));
     if (!cell) return;
     const e = resolveEvent(round, cell, keepId, randomUUID(), ports.clock.now());
     await ports.store.append(e);
-    setEvents((x) => [...x, e]);
+    putEvents([...eventsNow.current, e]);
   }, [round, cards, ports]);
 
   const endRound = useCallback(async () => {
+    const round = roundNow.current;
     if (!round) return;
+    const cards = scorecard(eventsNow.current);
     const mine = playOrder(round.holes, round.start).map((n) => cards.get(cellKey("p1", n))?.strokes).filter((x): x is number => x != null);
-    const next = { ...data, rounds: mine.length === round.holes ? [...data.rounds, { ts: ports.clock.now(), gross: mine.reduce((a, b) => a + b, 0), holes: round.holes }].slice(-20) : data.rounds };
-    await saveData(next);
+    if (mine.length === round.holes) await saveData((d) => ({ ...d, rounds: [...d.rounds, { ts: ports.clock.now(), gross: mine.reduce((a, b) => a + b, 0), holes: round.holes }].slice(-20) }));
     await saveRound({ ...round, ended: true });
   }, [round, cards, data, ports, saveData]);
 
   const logShot = useCallback(async (s: Shot, teeMiss?: Visit) => {
-    const visits = { ...data.visits };
-    const hole = s.hole;
-    if (teeMiss && hole) visits[String(hole)] = [...(visits[String(hole)] ?? []), teeMiss].slice(-12);
-    await saveData({ ...data, shots: [...data.shots, s].slice(-2000), visits });
-  }, [data, saveData]);
+    await saveData((d) => {
+      const visits = { ...d.visits };
+      if (teeMiss && s.hole) visits[String(s.hole)] = [...(visits[String(s.hole)] ?? []), teeMiss].slice(-12);
+      return { ...d, shots: [...d.shots, s].slice(-2000), visits };
+    });
+  }, [saveData]);
 
   const forgetHole = useCallback(async (hole: number) => {
-    const visits = { ...data.visits };
-    delete visits[String(hole)];
-    const arms = { ...data.arms };
-    delete arms[String(hole)];
-    await saveData({ ...data, visits, arms });
-  }, [data, saveData]);
+    await saveData((d) => {
+      const visits = { ...d.visits };
+      delete visits[String(hole)];
+      const arms = { ...d.arms };
+      delete arms[String(hole)];
+      return { ...d, visits, arms };
+    });
+  }, [saveData]);
 
   const logPractice = useCallback(async (drill: string, hits: number) => {
-    await saveData({ ...data, practice: [{ ts: ports.clock.now(), drill, hits }, ...data.practice].slice(0, 200) });
-  }, [data, ports, saveData]);
+    await saveData((d) => ({ ...d, practice: [{ ts: ports.clock.now(), drill, hits }, ...d.practice].slice(0, 200) }));
+  }, [ports, saveData]);
 
   const answerRecall = useCallback(async (id: string, choice: number) => {
-    const c = data.recall.find((x) => x.id === id);
+    const c = dataNow.current.recall.find((x) => x.id === id);
     if (!c) return false;
     const next = review(c, choice, ports.clock.now());
-    await saveData({ ...data, recall: data.recall.map((x) => (x.id === id ? next : x)) });
+    await saveData((d) => ({ ...d, recall: d.recall.map((x) => (x.id === id ? next : x)) }));
     return choice === c.answer;
-  }, [data, ports, saveData]);
+  }, [ports, saveData]);
 
   // NHR: seed the first recall cards once, from the golfer's own setup
   useEffect(() => {
     if (!ready || data.recall.length) return;
     const now = ports.clock.now() - 86400000;
-    void saveData({ ...data, recall: [newCard("storm", "Thunder follows a flash within 30 seconds. What do you do?", ["Finish the hole", "Stop and go to the clubhouse", "Shelter under a tree"], 1, now), newCard("nr", "A hole you did not finish is recorded as:", ["Zero", "Not recorded", "Par"], 1, now)] });
+    void saveData((d) => ({ ...d, recall: [newCard("storm", "Thunder follows a flash within 30 seconds. What do you do?", ["Finish the hole", "Stop and go to the clubhouse", "Shelter under a tree"], 1, now), newCard("nr", "A hole you did not finish is recorded as:", ["Zero", "Not recorded", "Par"], 1, now)] }));
   }, [ready]);
 
   const setQuiet = useCallback((q: boolean) => {
@@ -522,7 +586,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       once = true;
       done?.();
     };
-    setTimeout(end, Math.max(2500, text.length * 95) / settings.voice.rate);
+    setTimeout(end, 2500 + (text.length * 95) / settings.voice.rate);
     ports.speaker.say(text, settings.lang, end);
   }, [settings.speak, settings.lang, settings.voice.rate, ports]);
 
@@ -537,10 +601,10 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
         await ports.store.set("demo-data", d);
       }
       dataKey.current = "demo-data";
-      setData({ ...EMPTY, ...d });
+      putData({ ...EMPTY, ...d });
     } else {
       dataKey.current = "data";
-      setData({ ...EMPTY, ...((await ports.store.get<Persisted>("data")) ?? {}) });
+      putData({ ...EMPTY, ...((await ports.store.get<Persisted>("data")) ?? {}) });
     }
     await update({ demoData: on });
   }, [ports, settings, update]);
@@ -555,14 +619,15 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     await lobby.leave();
     await ports.store.wipe();
     voiceId.forget();
-    setSettings(readSettings({}));
-    setRound(null);
-    setEvents([]);
-    setData(EMPTY);
+    putSettings(readSettings({}));
+    putRound(null);
+    putEvents([]);
+    putData(EMPTY);
     dataKey.current = "data";
     outbox.transcript = [];
     outbox.log = [];
     outbox.tally = null;
+    if (memoryTimer.current) clearTimeout(memoryTimer.current);
     memoryRef.current = emptyMemory();
     setMemory(memoryRef.current);
     lastForecast.current = null;
@@ -581,9 +646,17 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const learn = useCallback((change: (m: Memory) => Memory) => {
     const next = change(memoryRef.current);
     if (next === memoryRef.current) return;
+    const old = memoryRef.current;
     memoryRef.current = next;
     setMemory(next);
-    void ports.store.set("memory", next).catch(() => flash("That could not be saved"));
+    const save = () => {
+      memoryTimer.current = null;
+      void ports.store.set("memory", memoryRef.current).catch(() => flash("That could not be saved"));
+    };
+    if (memoryTimer.current) clearTimeout(memoryTimer.current);
+    // NHR: what the golfer asked to keep is saved at once; the running conversation waits a moment and is saved in one go
+    if (next.notes !== old.notes || next.facts !== old.facts || next.words !== old.words) save();
+    else memoryTimer.current = setTimeout(save, 4000);
   }, [ports, flash]);
 
   // NHR: one forecast for the course is kept for a short while, so asking again costs nothing
@@ -610,7 +683,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     memory, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
-    ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
+    ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
     dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };

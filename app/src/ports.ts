@@ -18,7 +18,10 @@ export interface Fix {
 // NHR: gps type
 export interface Gps {
   permission(): Promise<boolean>;
-  watch(onFix: (f: Fix) => void): () => void;
+  // NHR: whether a position could be given now; never shows a dialog
+  ready?(): Promise<boolean>;
+  // NHR: failed is called when the phone cannot give a position at all, such as location switched off
+  watch(onFix: (f: Fix) => void, failed?: () => void): () => void;
 }
 
 // NHR: append-only score events plus small key-value records, all on the phone

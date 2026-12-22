@@ -1,9 +1,9 @@
 // NHR - Nahid Hasan Rayan
 // Onboarding.tsx: welcome, consent, caddy setup and the golfer's clubs, timed against 3 minutes
 import React, { useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { useApp } from "../state";
-import { Button, Group, H1, H3, IconButton, Item, Num, Row, Screen, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
+import { Button, Field, Group, H1, H3, IconButton, Item, Num, Row, Screen, Small, T, Toggle, Track, useLook } from "../ui/kit";
 import { ThemePicker } from "../ui/ThemePicker";
 import { Icon, Mark, type IconName } from "../ui/icons";
 import { CLUBS, show } from "../core/settings";
@@ -36,7 +36,6 @@ function Promise_({ icon, title, text }: { icon: IconName; title: string; text: 
 export function Onboarding() {
   const app = useApp();
   const { p } = useLook();
-  const field = useField();
   const s = app.settings;
   const [step, setStep] = useState<Step>("welcome");
   const started = useRef(Date.now());
@@ -82,7 +81,7 @@ export function Onboarding() {
         <H3>Look</H3>
         <ThemePicker />
         <Group title="Caddy">
-          <Item label="Name"><TextInput accessibilityLabel="Caddy name" value={s.caddyName} maxLength={20} onChangeText={(t) => void app.update({ caddyName: t || "Bayu" })} style={field.style} /></Item>
+          <Item label="Name"><Field label="Caddy name" placeholder="Bayu" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || "Bayu" })} /></Item>
           <Item label="Speaks"><Track label="Language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
           <Item last label="Measures in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
         </Group>

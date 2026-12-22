@@ -1,6 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // HoleMap.tsx: the hole drawn green-up like a yardage book, with the player, pin, shot oval and tap-to-measure
-import React, { useMemo, useState } from "react";
+import React, { memo, useMemo, useState } from "react";
 import { Pressable, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Text as Label } from "react-native-svg";
 import { centroidOf, toMeters, fromMeters, type LatLng } from "../engine";
@@ -54,6 +54,27 @@ function crossing(line: { x: number; y: number }[], c: { x: number; y: number },
   return null;
 }
 
+interface Still {
+  line: string;
+  green: string;
+  water: string[];
+  sand: string[];
+  width: number;
+  plain: boolean;
+}
+// NHR: the ground never moves, so it is drawn once and left alone while the golfer walks
+const Ground = memo(function Ground({ line, green, water, sand, width, plain }: Still) {
+  const { p } = useLook();
+  return (
+    <>
+      {line ? <Polyline points={line} fill="none" stroke={plain ? p.muted : p.fairway} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" opacity={plain ? 0.2 : 1} /> : null}
+      {water.map((h, i) => <Polygon key={`w${i}`} points={h} fill={plain ? "none" : p.water} stroke={p.water} strokeWidth={plain ? 2 : 0} />)}
+      <Polygon points={green} fill={plain ? "none" : p.green} stroke={plain ? p.ink : p.green} strokeWidth={2} strokeLinejoin="round" />
+      {sand.map((h, i) => <Polygon key={`b${i}`} points={h} fill={plain ? "none" : p.sand} stroke={p.sand} strokeWidth={1} />)}
+    </>
+  );
+}, (a, b) => a.line === b.line && a.green === b.green && a.width === b.width && a.plain === b.plain && a.water === b.water && a.sand === b.sand);
+
 // NHR: hole map screen; inset keeps the left side clear for the distances
 export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, plain, inset = 0, band, marks, units = "m", dots, facing }: Props) {
   const { p } = useLook();
@@ -64,12 +85,16 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
     return { line: pts(hole.line ?? []), green: pts(hole.green), centre: f.fwd(centroidOf(hole.green)), hz: hole.hazards.map((h) => ({ t: h.type, pts: pts(h.polygon) })) };
   }, [hole, f]);
   const dotXY = useMemo(() => (dots ?? []).map((d) => ({ ...f.fwd(d.at), bad: d.bad })), [dots, f]);
-  const all = [...shapes.line, ...shapes.green, ...(player ? [f.fwd(player)] : [])];
+  // NHR: the view grows to hold the golfer in 20 m steps, so the map stays still instead of rescaling at every fix
+  const all = useMemo(() => [...shapes.line, ...shapes.green], [shapes]);
+  const box = useMemo(() => ({ x0: Math.min(...all.map((q) => q.x)), x1: Math.max(...all.map((q) => q.x)), y0: Math.min(...all.map((q) => q.y)), y1: Math.max(...all.map((q) => q.y)) }), [all]);
+  const at = player ? f.fwd(player) : null;
+  const step = (x: number) => Math.ceil(Math.max(0, x) / 20) * 20;
   const pad = 22;
-  const x0 = Math.min(...all.map((q) => q.x)) - pad;
-  const x1 = Math.max(...all.map((q) => q.x)) + pad;
-  const y0 = Math.min(...all.map((q) => q.y)) - pad;
-  const y1 = Math.max(...all.map((q) => q.y)) + pad;
+  const x0 = box.x0 - pad - (at ? step(box.x0 - at.x) : 0);
+  const x1 = box.x1 + pad + (at ? step(at.x - box.x1) : 0);
+  const y0 = box.y0 - pad - (at ? step(box.y0 - at.y) : 0);
+  const y1 = box.y1 + pad + (at ? step(at.y - box.y1) : 0);
   const room = w - inset;
   const scale = Math.min(room / (x1 - x0), height / (y1 - y0));
   const ox = inset + (room - (x1 - x0) * scale) / 2;
@@ -77,7 +102,14 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
   const X = (x: number) => ox + (x - x0) * scale;
   const Y = (y: number) => oy + (y1 - y) * scale;
   const str = (a: { x: number; y: number }[]) => a.map((q) => `${X(q.x).toFixed(1)},${Y(q.y).toFixed(1)}`).join(" ");
-  const me = player ? f.fwd(player) : null;
+  const ground = useMemo(() => ({
+    line: shapes.line.length > 1 ? str(shapes.line) : "",
+    green: str(shapes.green),
+    water: shapes.hz.filter((h) => h.t === "water").map((h) => str(h.pts)),
+    sand: shapes.hz.filter((h) => h.t === "bunker").map((h) => str(h.pts)),
+    width: Math.max(14, 34 * scale),
+  }), [shapes, x0, x1, y0, y1, w, height, inset]);
+  const me = at;
   const pn = f.fwd(pin);
   const tp = tap ? f.fwd(tap) : null;
   // NHR: a short arc around c at radius r, centred on the direction of q
@@ -98,20 +130,22 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
     const ang = (Math.atan2(-(dy / L), dx / L) * 180) / Math.PI;
     ell = <Ellipse cx={cx} cy={cy} rx={oval.sd * scale} ry={oval.across * scale} rotation={ang} originX={cx} originY={cy} fill={p.ink} fillOpacity={0.12} stroke={p.ink} strokeWidth={1.5} strokeDasharray="5 4" />;
   }
-  const press = (e: { nativeEvent: { locationX: number; locationY: number } }) => {
-    const x = (e.nativeEvent.locationX - ox) / scale + x0;
-    const y = y1 - (e.nativeEvent.locationY - oy) / scale;
-    onTap(f.back(x, y));
+  const press = (e: { nativeEvent: { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number } }) => {
+    const n = e.nativeEvent;
+    const px = n.locationX ?? n.offsetX;
+    const py = n.locationY ?? n.offsetY;
+    // NHR: a screen reader's tap carries no place on the map, so there is nothing to measure
+    if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+    onTap(f.back((px! - ox) / scale + x0, y1 - (py! - oy) / scale));
   };
   const perUnit = units === "yd" ? 0.9144 : 1;
   return (
     <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ overflow: "hidden", backgroundColor: plain ? p.surface2 : p.rough }}>
       <Pressable accessibilityLabel={`Map of hole ${hole.n}. Tap to measure to a point.`} onPress={press}>
+        {/* NHR: touches go to the map itself, not to a shape inside it, so the measured point is where the finger is */}
+        <View pointerEvents="none">
         <Svg width={w} height={height}>
-          {shapes.line.length > 1 && <Polyline points={str(shapes.line)} fill="none" stroke={plain ? p.muted : p.fairway} strokeWidth={Math.max(14, 34 * scale)} strokeLinecap="round" strokeLinejoin="round" opacity={plain ? 0.2 : 1} />}
-          {shapes.hz.filter((h) => h.t === "water").map((h, i) => <Polygon key={`w${i}`} points={str(h.pts)} fill={plain ? "none" : p.water} stroke={p.water} strokeWidth={plain ? 2 : 0} />)}
-          <Polygon points={str(shapes.green)} fill={plain ? "none" : p.green} stroke={plain ? p.ink : p.green} strokeWidth={2} strokeLinejoin="round" />
-          {shapes.hz.filter((h) => h.t === "bunker").map((h, i) => <Polygon key={`b${i}`} points={str(h.pts)} fill={plain ? "none" : p.sand} stroke={p.sand} strokeWidth={1} />)}
+          <Ground {...ground} plain={!!plain} />
           {marks ? [100, 150, 200, 250].map((n) => {
             const r = n * perUnit;
             const q = crossing(shapes.line, shapes.centre, r);
@@ -149,6 +183,7 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
           })() : null}
           {me && <Circle cx={X(me.x)} cy={Y(me.y)} r={8} fill={p.accent} stroke={p.surface} strokeWidth={3} />}
         </Svg>
+        </View>
       </Pressable>
     </View>
   );

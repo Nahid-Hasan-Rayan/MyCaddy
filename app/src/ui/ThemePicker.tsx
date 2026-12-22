@@ -18,7 +18,7 @@ export function ThemePicker() {
         const c = PALETTES[t];
         const on = app.settings.theme === t;
         return (
-          <Pressable key={t} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={THEME_LABEL[t]} onPress={() => void app.update({ theme: t })} style={{ width: 96 }}>
+          <Pressable key={t} accessibilityRole="radio" aria-checked={on} accessibilityState={{ selected: on }} accessibilityLabel={THEME_LABEL[t]} onPress={() => void app.update({ theme: t })} style={{ width: 96 }}>
             <View style={{ height: 116, borderRadius: radius.md, overflow: "hidden", borderWidth: 3, borderColor: on ? p.accent : p.line, backgroundColor: c.bg }}>
               <Svg width="100%" height="100%" viewBox="0 0 90 110">
                 <Rect x={0} y={0} width={90} height={72} fill={c.rough} />

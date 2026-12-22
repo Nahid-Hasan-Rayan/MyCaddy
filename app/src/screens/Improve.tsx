@@ -1,6 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // Improve.tsx: the golfer's bag as distances, the practice plan, tee strategy and recall cards
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Ellipse, Line } from "react-native-svg";
 import { useApp } from "../state";
@@ -39,6 +39,7 @@ function Bag() {
   const X = (d: number) => ((d - lo) / (hi - lo)) * w;
   const shots = app.data.shots.length;
   const m = app.models.find((x) => x.club === open);
+  const drifts = useMemo(() => driftNotes(app.data.shots), [app.data.shots]);
   return (
     <View>
       <H1>Your bag</H1>
@@ -56,7 +57,7 @@ function Bag() {
         ))}
       </View>
       <Small style={{ marginTop: 8 }}>{`Distances in ${u === "m" ? "metres" : "yards"}. Grey bars are estimates. Tap a club to see its pattern.`}</Small>
-      {driftNotes(app.data.shots).map((d) => (
+      {drifts.map((d) => (
         <Card key={d.club} tone="warn"><T weight="700">{`Your ${d.club} has changed`}</T><Small>{`Your last 5 full shots average ${show(Math.abs(d.delta), u)} ${u} ${d.delta < 0 ? "shorter" : "longer"} than the 20 or more before them. Check your swing or the club before trusting the old number.`}</Small></Card>
       ))}
       <H3>How you miss</H3>
@@ -140,7 +141,7 @@ function Practice() {
             <T muted>{`How many of ${d.balls} were on target?`}</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
               {Array.from({ length: d.balls + 1 }, (_, i) => (
-                <Pressable key={i} accessibilityRole="radio" accessibilityState={{ selected: hits === i }} accessibilityLabel={String(i)} onPress={() => setHits(i)} style={{ width: 58, height: 58, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: hits === i ? p.accent : p.surface }}><Num size={26} color={hits === i ? p.onAccent : p.ink}>{i}</Num></Pressable>
+                <Pressable key={i} accessibilityRole="radio" aria-checked={hits === i} accessibilityState={{ selected: hits === i }} accessibilityLabel={String(i)} onPress={() => setHits(i)} style={{ width: 58, height: 58, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: hits === i ? p.accent : p.surface }}><Num size={26} color={hits === i ? p.onAccent : p.ink}>{i}</Num></Pressable>
               ))}
             </View>
             <Button style={{ marginTop: 18 }} title={hits === null ? "Choose a number" : "Save session"} disabled={hits === null} onPress={async () => { if (hits === null) return; await app.logPractice(d.id, hits); app.flash(drillMet(d.id, hits) ? "Saved. Target met." : "Saved. Same target next time."); setDrill(null); }} />

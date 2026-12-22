@@ -11,7 +11,12 @@ import { playOrder } from "../core/course";
 const BAND_LABEL = { normal: "normal", caution: "caution", extreme_caution: "extreme caution", danger: "danger", extreme_danger: "extreme danger" } as const;
 
 // NHR: safety screen
-export function Safety({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function Safety(props: { open: boolean; onClose: () => void }) {
+  // NHR: nothing is built until the sheet is opened
+  return props.open ? <SafetyBody {...props} /> : null;
+}
+
+function SafetyBody({ open, onClose }: { open: boolean; onClose: () => void }) {
   const app = useApp();
   const { p } = useLook();
   const ph = PHRASES[app.settings.lang];

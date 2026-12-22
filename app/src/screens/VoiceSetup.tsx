@@ -18,7 +18,12 @@ type Step = "list" | "consent" | "takes" | "saving" | "test";
 const READ_CHECK = 0.3;
 
 // NHR: voice setup sheet
-export function VoiceSetup({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function VoiceSetup(props: { open: boolean; onClose: () => void }) {
+  // NHR: nothing is built until the sheet is opened
+  return props.open ? <VoiceSetupBody {...props} /> : null;
+}
+
+function VoiceSetupBody({ open, onClose }: { open: boolean; onClose: () => void }) {
   const app = useApp();
   const hub = useVoiceHub();
   const { p } = useLook();
@@ -45,16 +50,15 @@ export function VoiceSetup({ open, onClose }: { open: boolean; onClose: () => vo
   }, [open]);
 
   useEffect(() => {
-    if (!open) {
-      stop.current?.();
-      stop.current = null;
-      return;
-    }
     void app.voiceId.load().then(() => setTick((x) => x + 1));
     setStep("list");
     setNote("");
     setTest(null);
-  }, [open]);
+    return () => {
+      stop.current?.();
+      stop.current = null;
+    };
+  }, []);
 
   // NHR: record one take: the recogniser keeps a short file, which is read into memory and deleted straight away
   const record = async (onSound: (snd: Sound, said: string) => void) => {

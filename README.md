@@ -238,6 +238,15 @@ flowchart LR
 - **Conversation**: small talk, the time and Rules facts with no signal. Forecast, look-ups and open talk online, off by default and blocked in Competition except the forecast (Rule 4.3a(2)).
 - Research behind it, and which earbuds, watches and glasses work: [docs/CADDY-TALK.md](docs/CADDY-TALK.md).
 
+**New in v0.12.1: tested from the start, and lighter**
+
+- **Every control on 22 screens and states was pressed by a script** in a browser build, along with full flows: setup, a round killed and reopened, a two-phone group, faults of the microphone and of GPS.
+- **A GPS fix no longer redraws the whole app.** Only the hole screen listens, and only when a number on it changes. Components redrawn each second during a round: 788 to 0 on Me, 289 to 0 on Improve, 617 to 0 on the hole while standing still.
+- **No position, no dead buttons.** Away from the course, or with location refused or off, "What club?" and "Log shot" explain why and offer the fix or the demo walk.
+- **Demo controls answer at once**, the slider keeps hold of the finger, and messages show on top of an open sheet.
+- **Microphone**: a late "end" from the last session cannot stop the next one, any installed region of English is used, repeated faults are explained, and words the caddy told you to say are not taken for its echo.
+- The APK holds arm64 code only, so it needs a 64-bit phone such as the Galaxy M62.
+
 ### 7b. Voice ID: who said that?
 
 Optional. Each golfer agrees for their own voice, then reads five short sentences: **normal, fast, slow, loud, and one in their own words**. After that, "I got a five" goes to whoever said it, still after a read-back. A name said aloud always beats the voice match, and a match under 60% is not used.

@@ -1,12 +1,12 @@
 // NHR - Nahid Hasan Rayan
 // App.tsx: root view, header with the safety shield, bottom tabs, alerts and toasts
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { AppProvider, useApp } from "./state";
 import { composePorts } from "./compose";
-import { Button, T, ThemeProvider, useLook } from "./ui/kit";
+import { Button, T, ThemeProvider, Toast, ToastCtx, useLook } from "./ui/kit";
 import { Icon, Mark } from "./ui/icons";
 import { shownName } from "./core/settings";
 import { Onboarding } from "./screens/Onboarding";
@@ -43,10 +43,10 @@ export default function App() {
 }
 
 function Themed() {
-  const { settings } = useApp();
+  const { settings, toast } = useApp();
   return (
     <ThemeProvider theme={settings.theme} scale={settings.textScale}>
-      <Shell />
+      <ToastCtx.Provider value={toast}><Shell /></ToastCtx.Provider>
     </ThemeProvider>
   );
 }
@@ -55,6 +55,9 @@ function Shell() {
   const app = useApp();
   const { p } = useLook();
   const [tab, setTab] = useState<Tab>("play");
+  // NHR: the tab bar answers the tap at once, and the screen follows as soon as it is ready
+  const shown = useDeferredValue(tab);
+  const screen = useMemo(() => (shown === "play" ? <Play /> : shown === "improve" ? <Improve /> : shown === "caddy" ? <Caddy /> : <Me />), [shown]);
   const [safety, setSafety] = useState(false);
   const [voiceSetup, setVoiceSetup] = useState(false);
   const [memory, setMemory] = useState(false);
@@ -87,19 +90,16 @@ function Shell() {
               <Text maxFontSizeMultiplier={1.3} style={{ color: p.ink, fontWeight: "700", fontSize: 15 }}>Safety</Text>
             </Pressable>
           </View>
-          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.settings.caddyName} is quiet. Safety alerts still sound.</Text></View> : (app.demo.on && app.round) || app.settings.demoData ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open the classroom demo guide.`} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{[app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
+          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.settings.caddyName} is quiet. Safety alerts still sound.</Text></View> : (app.demo.on && app.round) || app.settings.demoData ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open the classroom demo guide.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{[app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
           <View style={styles.fill}>
-            {tab === "play" && <Play />}
-            {tab === "improve" && <Improve />}
-            {tab === "caddy" && <Caddy />}
-            {tab === "me" && <Me />}
+            {screen}
           </View>
           <MicBar />
           <SafeAreaView edges={["bottom"]} style={[styles.tabs, { borderTopColor: p.line, backgroundColor: p.surface }]}>
             {(Object.keys(LABEL) as Tab[]).map((t) => {
               const on = t === tab;
               return (
-                <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={LABEL[t]} onPress={() => setTab(t)} style={styles.tab}>
+                <Pressable key={t} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={LABEL[t]} onPress={() => setTab(t)} style={styles.tab}>
                   <View style={{ position: "absolute", top: 0, width: 34, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? p.accent : "transparent" }} />
                   <Icon name={t} size={24} color={on ? p.accent : p.muted} width={on ? 2.5 : 2} />
                   <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 13, fontWeight: on ? "700" : "600", color: on ? p.accent : p.muted }}>{LABEL[t]}</Text>
@@ -121,7 +121,7 @@ function Shell() {
           </View>
         </View>
       </Modal>
-      {app.toast ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.toast, { bottom: 160 + bottom, backgroundColor: p.ink }]}><Text style={{ color: p.bg, fontWeight: "600", fontSize: 16 }}>{app.toast}</Text></View> : null}
+      <Toast bottom={160 + bottom} />
     </SafeAreaView>
   );
 }
@@ -137,5 +137,4 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 10, paddingBottom: 8, minHeight: 64, gap: 3 },
   center: { flex: 1, backgroundColor: "rgba(4,14,11,0.6)", justifyContent: "center", padding: 18 },
   alert: { borderRadius: 24, padding: 24, borderTopWidth: 10 },
-  toast: { position: "absolute", left: 18, right: 18, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
 });

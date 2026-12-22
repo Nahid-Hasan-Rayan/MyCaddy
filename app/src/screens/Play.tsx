@@ -1,14 +1,14 @@
 // NHR - Nahid Hasan Rayan
 // Play.tsx: start a round, the yardage-book hole view, and the debrief
-import React, { useMemo, useState } from "react";
-import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { Linking, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { useApp } from "../state";
 import { Button, Card, Fold, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
 import { Icon } from "../ui/icons";
 import { radius } from "../ui/theme";
 import { playOrder, playingHandicap, holeLength } from "../core/course";
 import { cellKey, scoreName } from "../core/round";
-import { adviceExpired, isOffHole, readHole, pinPoint, shotProblem, viaPoint, type Reading } from "../core/distance";
+import { adviceExpired, isOffHole, readHole, pinPoint, shotProblem, steady, viaPoint, type Reading } from "../core/distance";
 import { clubAdvice, distancesMessage, hazardsMessage, layupMessage, teeStrategy, untestedTee } from "../core/caddy";
 import { tendency } from "../core/twin";
 import type { Message } from "../core/outbox";
@@ -18,6 +18,7 @@ import { band, centroidOf, estimateScore, haversine, summarise, type LatLng } fr
 import { HoleMap } from "./HoleMap";
 import { CourseMap } from "./CourseMap";
 import { Scorecard, ScoreSheet } from "./Scorecard";
+import { useShown } from "../live";
 import { DemoWalk } from "./DemoWalk";
 import { Group } from "./Group";
 import { useViewRequest, useVoiceHandlers, useVoiceHub } from "../voiceHub";
@@ -143,6 +144,38 @@ function Yardage({ rd, units, poor }: { rd: Reading; units: "m" | "yd"; poor: st
   );
 }
 
+// NHR: why there is no distance yet, and one tap to do something about it
+function NoFix({ away, onDone }: { away: boolean; onDone?: () => void }) {
+  const app = useApp();
+  const ms = app.settings.lang === "ms";
+  const title = away ? "You are not at this hole" : app.gps === "denied" ? "Location is not allowed" : app.gps === "off" ? "Location is switched off" : "Still finding you";
+  const text = away
+    ? "Distances, clubs and shots start by themselves within 1 km of the green. To try everything from here, use the demo walk."
+    : app.gps === "denied"
+      ? "MyCaddy needs your location to measure distances. It stays on this phone."
+      : app.gps === "off"
+        ? "Switch on location in the phone's quick settings, then come back."
+        : "GPS can take a minute, and longer indoors. Step outside for a clear view of the sky, or use the demo walk.";
+  const demo = () => {
+    void app.update({ demoGps: true });
+    app.flash(ms ? "Jalan demo dihidupkan. Anda di tee." : "Demo walk is on. You are on the tee.");
+    onDone?.();
+  };
+  return (
+    <>
+      <T weight="700">{title}</T>
+      <Small style={{ marginTop: 4 }}>{text}</Small>
+      {(app.gps === "denied" || app.gps === "off") && !away ? (
+        <Row style={{ marginTop: 12 }}>
+          {app.gps === "denied" ? <Button flex={1} title="Phone settings" label="Open the phone's settings to allow location" onPress={() => void Linking.openSettings()} /> : null}
+          <Button flex={1} kind="alt" title="Try again" onPress={() => { app.retryGps(); app.flash("Checking your location again"); onDone?.(); }} />
+        </Row>
+      ) : null}
+      {!app.demo.on ? <Button style={{ marginTop: 12 }} kind={app.gps === "denied" && !away ? "alt" : "primary"} title="Use the demo walk" label="Turn on the demo walk" onPress={demo} /> : null}
+    </>
+  );
+}
+
 function Hole() {
   const app = useApp();
   const { p } = useLook();
@@ -160,15 +193,21 @@ function Hole() {
   const [why, setWhy] = useState(false);
   const [scoring, setScoring] = useState(false);
   const hub = useVoiceHub();
-  const model = useMemo(() => {
+  const [stuck, setStuck] = useState(false);
+  const held = useRef<{ rd: Reading | null; of: unknown[] }>({ rd: null, of: [] });
+  const facing = () => (app.demo.on && s.walk !== "slider" ? app.demo.field.facing() : null);
+  // NHR: position, club and distances together; this screen redraws only when something shown on it changes
+  const { model, rd, away } = useShown(app.live, [hole, app.pin, club, app.models, s.units, s.walk, app.demo.on], () => {
     const pre = app.fixes.position();
     const pickFrom = pre ? haversine(pre.at, centroidOf(hole.green)) : 0;
     const name = club ?? [...app.models].sort((a, b) => Math.abs(a.mean - pickFrom) - Math.abs(b.mean - pickFrom))[0]?.club;
-    return app.models.find((m) => m.club === name) ?? null;
-  }, [club, app.models, app.version, hole]);
-  const rd = readHole(hole, app.fixes, app.pin, model ? { mean: model.mean, sd: model.sd, across: model.across } : null);
-  const away = isOffHole(hole, app.fixes);
-  const noFix = away ? PHRASES[s.lang].offHole : "Waiting for GPS";
+    const model = app.models.find((m) => m.club === name) ?? null;
+    const now = readHole(hole, app.fixes, app.pin, model ? { mean: model.mean, sd: model.sd, across: model.across } : null);
+    const of = [hole, app.pin, model];
+    held.current = { of, rd: of.every((x, i) => x === held.current.of[i]) ? steady(held.current.rd, now) : now };
+    return { model, rd: held.current.rd, away: isOffHole(hole, app.fixes), turn: facing() };
+  }, (x) => [x.model?.club, x.away, x.turn == null ? "" : `${x.turn.lat.toFixed(5)},${x.turn.lng.toFixed(5)}`, x.rd ? [...[x.rd.front, x.rd.pin, x.rd.back, x.rd.giveOrTake].map((d) => show(d, s.units)), x.rd.poor, x.rd.at.lat.toFixed(5), x.rd.at.lng.toFixed(5), ...x.rd.hazards.slice(0, 5).map((h) => `${show(h.near, s.units)}/${show(h.far, s.units)}/${Math.round(h.p * 100)}`)].join() : ""].join("|"));
+  const noFix = away ? PHRASES[s.lang].offHole : app.gps === "denied" ? "Location is not allowed for MyCaddy" : app.gps === "off" ? "Location is switched off" : "Waiting for GPS";
   const ctx = app.outCtx();
   const banned = (ctx.handicapRound || ctx.mode === "competition") && !ctx.distanceAllowed;
   const riskOk = !(ctx.handicapRound || ctx.mode === "competition");
@@ -206,7 +245,8 @@ function Hole() {
   const ask = async (name?: string): Promise<string> => {
     const { m: cm, r: cr } = readFor(name);
     if (!cr || !cm) {
-      app.flash(cr ? "Pick a club" : noFix);
+      if (cr) app.flash("Pick a club");
+      else setStuck(true);
       return cr ? "Pick a club first." : noFix;
     }
     if (name) setClub(name);
@@ -218,7 +258,8 @@ function Hole() {
     return spoken(res);
   };
   const ball = () => {
-    if (!rd || !shot) return app.flash(noFix);
+    if (!rd) return setStuck(true);
+    if (!shot) return;
     const d = haversine(shot.from, rd.at);
     const bad = shotProblem(d);
     if (bad) return app.flash(bad === "short" ? "Walk to your ball first" : "Too far for one shot, so it was not saved");
@@ -279,6 +320,8 @@ function Hole() {
     walk: (c) => {
       if (!app.demo.on) return ms ? "Hidupkan jalan demo dalam tetapan dahulu." : "Switch on the demo walk in settings first.";
       const f = app.demo.field;
+      // NHR: the map follows as soon as the command is carried out
+      setTimeout(app.poke, 0);
       if (c.action === "start") { f.walk.restart(); app.fixes.reset(); return ms ? "Mula di sini. Anda di tee." : "Start here. You are on the tee, facing the green."; }
       if (c.action === "step" || c.action === "back") { f.walk.nudge(c.action === "step" ? 1 : -1); return ms ? "Satu langkah." : "One step."; }
       if (c.action === "auto_on" || c.action === "auto_off") { f.auto = c.action === "auto_on"; return f.auto ? (ms ? "Berjalan." : "Walking, one step a second.") : ms ? "Berhenti." : "Stopped."; }
@@ -295,15 +338,16 @@ function Hole() {
   };
   // NHR: an old distance must never sit beside a new one
   const fresh = said && !(said.at && rd && adviceExpired(said.at, rd.at, said.within)) ? said : null;
-  const mapH = Math.max(330, Math.min(440, screenH * 0.46));
+  // NHR: with no position the map is shorter, so the reason and the button to fix it are on the screen
+  const mapH = rd ? Math.max(330, Math.min(440, screenH * 0.46)) : 250;
   const map = banned ? null : (
     <View>
-      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={rd ? { distance: rd.pin, giveOrTake: rd.giveOrTake } : null} oval={riskOk && model ? model : null} tap={tap} onTap={setTap} plain={s.saver} facing={app.demo.on && s.walk !== "slider" ? app.demo.field.facing() : null} />
+      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={rd ? { distance: rd.pin, giveOrTake: rd.giveOrTake } : null} oval={riskOk && model ? model : null} tap={tap} onTap={setTap} plain={s.saver} facing={facing()} />
       <View pointerEvents="none" style={{ position: "absolute", left: 18, top: 18, width: 168 }}>
         {rd ? <Yardage rd={rd} units={u} poor={PHRASES[s.lang].poorGps} /> : (
           <View style={{ width: 138 }}>
-            <T size={20} weight="800" tight>{away ? "Not at this hole" : "Finding you"}</T>
-            <T size={14} style={{ marginTop: 6 }}>{away ? PHRASES[s.lang].offHole.replace(/^[^,]+, (so|jadi) /, "").replace(/^./, (c) => c.toUpperCase()) : "Distances appear when GPS is ready. Nothing is guessed."}</T>
+            <T size={20} weight="800" tight>{away ? "Not at this hole" : app.gps === "denied" || app.gps === "off" ? "No location" : "Finding you"}</T>
+            <T size={14} style={{ marginTop: 6 }}>{away ? PHRASES[s.lang].offHole.replace(/^[^,]+, (so|jadi) /, "").replace(/^./, (c) => c.toUpperCase()) : app.gps === "denied" || app.gps === "off" ? "No distances without your location. Nothing is guessed." : "Distances appear when GPS is ready. Nothing is guessed."}</T>
           </View>
         )}
       </View>
@@ -349,7 +393,7 @@ function Hole() {
         <>
           <IconButton tone="filled" name="mic" label={hub.live ? "Turn the microphone off" : "Talk to the caddy"} onPress={() => (s.voice.stayOn ? hub.setLive(!hub.live) : hub.setOpen(true))} />
           <Button flex={1.5} title="What club?" onPress={() => void ask()} />
-          <Button flex={1} kind="alt" title="Log shot" label="Log a shot from here" onPress={() => rd && model ? setShot({ club: model.club, from: rd.at, tee: haversine(rd.at, hole.tee ?? rd.at) < 30 }) : app.flash(noFix)} />
+          <Button flex={1} kind="alt" title="Log shot" label="Log a shot from here" onPress={() => rd && model ? setShot({ club: model.club, from: rd.at, tee: haversine(rd.at, hole.tee ?? rd.at) < 30 }) : setStuck(true)} />
         </>
       )
     }>
@@ -361,6 +405,7 @@ function Hole() {
           <Row><Button kind="alt" title="Set pin" label="Mark the pin at this point" onPress={() => { app.setPin(tap!); setTap(null); app.flash("Pin marked. Distances now go to your pin."); }} /><IconButton tone="filled" name="close" label="Clear the point" onPress={() => setTap(null)} /></Row>
         </Row>
       ) : null}
+      {!rd && !banned && (away || app.gps !== "ok") ? <Card style={{ marginTop: 0, marginBottom: 12 }}><NoFix away={away} /></Card> : null}
       {app.demo.on ? <DemoWalk /> : null}
       {!banned ? (
         <Card onPress={() => setScoring(true)} label={`Score hole ${hole.n}`} style={{ marginTop: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -395,6 +440,10 @@ function Hole() {
         </>
       ) : null}
       {(hole.checks ?? []).length ? <Small style={{ marginTop: 18 }}>Some map details on this hole still need checking on the course. Trust what you see first.</Small> : null}
+      <Sheet open={stuck && !rd} onClose={() => setStuck(false)}>
+        <NoFix away={away} onDone={() => setStuck(false)} />
+        <Button style={{ marginTop: 10 }} kind="alt" title="Close" onPress={() => setStuck(false)} />
+      </Sheet>
       <ScoreSheet cell={scoring ? { pid: "p1", hole: hole.n } : null} onClose={() => setScoring(false)} />
       <Sheet open={why} onClose={() => setWhy(false)}>
         <H2>Why?</H2>

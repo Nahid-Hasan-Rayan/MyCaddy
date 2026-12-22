@@ -9,7 +9,12 @@ import { explain, parseInvite, showCode } from "../core/lobby";
 import { shownName } from "../core/settings";
 
 // NHR: group sheet
-export function Group({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function Group(props: { open: boolean; onClose: () => void }) {
+  // NHR: nothing is built until the sheet is opened
+  return props.open ? <GroupBody {...props} /> : null;
+}
+
+function GroupBody({ open, onClose }: { open: boolean; onClose: () => void }) {
   const app = useApp();
   const { p } = useLook();
   const field = useField();

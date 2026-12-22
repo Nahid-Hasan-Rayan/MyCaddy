@@ -1,10 +1,10 @@
 // NHR - Nahid Hasan Rayan
 // Me.tsx: identity, look, caddy, play settings, alerts, data and privacy
 import React, { useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { useApp } from "../state";
 import { useVoiceHandlers, useVoiceHub } from "../voiceHub";
-import { Button, Group, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
+import { Button, Field, Group, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useLook } from "../ui/kit";
 import { ThemePicker } from "../ui/ThemePicker";
 import { Mark } from "../ui/icons";
 import { shownName } from "../core/settings";
@@ -18,7 +18,6 @@ export function Me() {
   const app = useApp();
   const hub = useVoiceHub();
   const { p } = useLook();
-  const field = useField();
   const s = app.settings;
   const [del, setDel] = useState(false);
   const [read, setRead] = useState<LegalKind | null>(null);
@@ -35,14 +34,14 @@ export function Me() {
         <Item label="Show"><Track label="Shown name" options={[["alias", "Alias"], ["real", "Real name"]]} value={s.identity.useAlias ? "alias" : "real"} onChange={(v) => void app.update({ identity: { ...s.identity, useAlias: v === "alias" } })} /></Item>
         <Item last label={s.identity.useAlias ? "Alias" : "Real name"}>
           {s.identity.useAlias
-            ? <TextInput key="alias" accessibilityLabel="Alias" placeholder="Choose an alias" placeholderTextColor={field.placeholderTextColor} value={s.identity.alias} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, alias: t } })} style={field.style} />
-            : <TextInput key="real" accessibilityLabel="Real name" placeholder="Your name" placeholderTextColor={field.placeholderTextColor} value={s.identity.real} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, real: t } })} style={field.style} />}
+            ? <Field key="alias" label="Alias" placeholder="Choose an alias" value={s.identity.alias} maxLength={24} onCommit={(t) => void app.update((x) => ({ identity: { ...x.identity, alias: t } }))} />
+            : <Field key="real" label="Real name" placeholder="Your name" value={s.identity.real} maxLength={24} onCommit={(t) => void app.update((x) => ({ identity: { ...x.identity, real: t } }))} />}
         </Item>
       </Group>
       <H3>Look</H3>
       <ThemePicker />
       <Group title="Caddy">
-        <Item label="Name"><TextInput accessibilityLabel="Caddy name" value={s.caddyName} maxLength={20} onChangeText={(t) => void app.update({ caddyName: t || "Bayu" })} style={field.style} /></Item>
+        <Item label="Name"><Field label="Caddy name" placeholder="Bayu" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || "Bayu" })} /></Item>
         <Item label="Speaks to you in"><Track label="Your language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
         <Item label="Caddie card in" hint="For the person carrying your bag"><Track label="Caddie language" options={[["ms", "Bahasa Melayu"], ["en", "English"]]} value={s.caddieLang} onChange={(v) => void app.update({ caddieLang: v })} /></Item>
         <Item label="How much it talks" hint={s.talk === "auto" ? "Says less when you are busy" : undefined}><Seg label="Talk level" options={[["auto", "Automatic"], ["full", "Full"], ["brief", "Brief"], ["silent", "Only when asked"]]} value={s.talk} onChange={(v) => void app.update({ talk: v })} /></Item>

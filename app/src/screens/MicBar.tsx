@@ -3,7 +3,7 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { useApp } from "../state";
-import { useVoiceHub } from "../voiceHub";
+import { useVoiceHub, useVoiceStatus } from "../voiceHub";
 import { Icon } from "../ui/icons";
 import { T, useLook } from "../ui/kit";
 
@@ -11,10 +11,10 @@ import { T, useLook } from "../ui/kit";
 export function MicBar() {
   const app = useApp();
   const hub = useVoiceHub();
+  const { phase, line } = useVoiceStatus();
   const { p } = useLook();
   if (!hub.live) return null;
   const ms = app.settings.lang === "ms";
-  const { phase, line } = hub.status;
   const word = phase === "listening" ? (ms ? "Mikrofon hidup" : "Microphone on") : phase === "thinking" ? (ms ? "Berfikir" : "Thinking") : phase === "speaking" ? app.settings.caddyName : ms ? "Mikrofon hidup" : "Microphone on";
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: p.surface2 }}>
