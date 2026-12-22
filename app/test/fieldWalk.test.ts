@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { loadCourse } from "../src/core/course";
-import { FieldWalk, LOCK_AFTER, STRIDE, lineLength, pointAlong, scaleFor } from "../src/core/fieldWalk";
+import { FieldWalk, LOCK_AFTER, SIDE_LIMIT, STRIDE, lineLength, pointAlong, scaleFor, smoothHeading } from "../src/core/fieldWalk";
 import { FixWindow, isOffHole, readHole } from "../src/core/distance";
 import { centroidOf, fromMeters, haversine, type LatLng } from "../src/engine";
 
@@ -140,5 +140,103 @@ describe("field demo walk", () => {
     const end = pointAlong(line, lineLength(line));
     expect(haversine(end.at, line[line.length - 1]!)).toBeLessThan(1);
     expect(Math.hypot(end.east, end.north)).toBeCloseTo(1, 6);
+  });
+});
+
+describe("field demo walk with the compass", () => {
+  const sideOf = (w: FieldWalk) => w.status("steps").offLine;
+
+  it("@M10 the way the phone faces at the start points at the green", () => {
+    const w = new FieldWalk();
+    w.setHole(line);
+    w.setSpace(12);
+    w.onHeading(200);
+    w.onSteps(0);
+    w.onSteps(6);
+    expect(Math.abs(sideOf(w))).toBeLessThan(1);
+    expect(w.status("steps").toGo).toBeLessThan(lineLength(line) * 0.7);
+  });
+
+  it("@M10 turning right and walking moves you right of the line, not closer to the green", () => {
+    const w = new FieldWalk();
+    w.setHole(line);
+    w.setSpace(30);
+    w.onHeading(0);
+    w.nudge(10);
+    const before = w.status("steps");
+    for (let i = 0; i < 12; i++) w.onHeading(90);
+    w.nudge(6);
+    const after = w.status("steps");
+    expect(after.offLine).toBeGreaterThan(15);
+    expect(Math.abs(after.courseMetres - before.courseMetres)).toBeLessThan(6);
+  });
+
+  it("@M10 turning round and walking takes you back towards the tee", () => {
+    const w = new FieldWalk();
+    w.setHole(line);
+    w.setSpace(12);
+    w.onHeading(10);
+    w.nudge(10);
+    const mid = w.status("steps").toGo;
+    for (let i = 0; i < 15; i++) w.onHeading(190);
+    w.nudge(4);
+    expect(w.status("steps").toGo).toBeGreaterThan(mid + 20);
+  });
+
+  it("@M10 the turn buttons steer the walk on a phone with no compass", () => {
+    const w = new FieldWalk();
+    w.setHole(line);
+    w.setSpace(30);
+    expect(w.hasCompass).toBe(false);
+    w.turnBy(-90);
+    w.nudge(5);
+    expect(sideOf(w)).toBeLessThan(-10);
+    w.restart();
+    expect(w.turn()).toBe(0);
+  });
+
+  it("@M10 you cannot wander far off the hole sideways", () => {
+    const w = new FieldWalk();
+    w.setHole(line);
+    w.setSpace(12);
+    w.turnBy(90);
+    w.nudge(400);
+    expect(sideOf(w)).toBeLessThanOrEqual(SIDE_LIMIT + 1e-9);
+    const { off } = reading(w.position("steps"));
+    expect(off).toBe(false);
+  });
+
+  it("@M10 compass smoothing turns the short way across north", () => {
+    expect(smoothHeading(350, 10, 0.5)).toBeCloseTo(0, 6);
+    expect(smoothHeading(10, 350, 0.5)).toBeCloseTo(0, 6);
+    expect(smoothHeading(null, -30)).toBeCloseTo(330, 6);
+  });
+
+  it("@M10 GPS with a compass needs no lock-in walk: the start heading is the line of play", () => {
+    const w = new FieldWalk();
+    w.setHole(line);
+    w.setSpace(80);
+    w.onHeading(90);
+    w.onFix(room);
+    w.onFix(fromMeters(room, 2, 0));
+    expect(w.status("gps").locked).toBe(true);
+    w.onFix(fromMeters(room, 40, 0));
+    expect(toPin(w.position("gps"))).toBeLessThan(toPin(line[0]!) * 0.6);
+    w.onFix(fromMeters(room, 40, -10));
+    expect(w.status("gps").offLine).toBeGreaterThan(5);
+  });
+
+  it("@M10 the map arrow points the way the golfer faces", () => {
+    const w = new FieldWalk();
+    w.setHole(line);
+    w.setSpace(12);
+    w.onHeading(45);
+    w.nudge(3);
+    const here = w.position("steps");
+    const ahead = w.facing("steps")!;
+    expect(toPin(ahead)).toBeLessThan(toPin(here));
+    w.turnBy(180);
+    expect(toPin(w.facing("steps")!)).toBeGreaterThan(toPin(here));
+    expect(w.facing("slider")).toBeNull();
   });
 });

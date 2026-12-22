@@ -2,7 +2,7 @@
 // fieldGps.ts: a GPS that reports where a real walk would put you on the hole, for demos away from the course
 import { FieldWalk, type WalkSource, type WalkStatus } from "../core/fieldWalk";
 import { fromMeters, type LatLng } from "../engine";
-import type { Fix, Gps, Steps } from "../ports";
+import type { Compass, Fix, Gps, Steps } from "../ports";
 
 // NHR: field gps
 export class FieldGps implements Gps {
@@ -11,9 +11,10 @@ export class FieldGps implements Gps {
   trees = false;
   auto = false;
   stepsOk: boolean | null = null;
+  compassOk: boolean | null = null;
   private t = 0;
 
-  constructor(private real: Gps, private steps?: Steps) {}
+  constructor(private real: Gps, private steps?: Steps, private compass?: Compass) {}
 
   setHole(line: LatLng[]) {
     this.walk.setHole(line);
@@ -23,7 +24,13 @@ export class FieldGps implements Gps {
     return this.walk.status(this.source);
   }
 
+  // NHR: the arrow point ahead of the golfer, or null when nothing is steering
+  facing() {
+    return this.walk.facing(this.source);
+  }
+
   async permission() {
+    if (this.compass) this.compassOk = await this.compass.available().catch(() => false);
     if (this.source === "gps") return this.real.permission();
     if (this.steps) this.stepsOk = await this.steps.available().catch(() => false);
     return true;
@@ -32,6 +39,7 @@ export class FieldGps implements Gps {
   // NHR: steps and buttons report once a second; GPS reports whenever the phone has a new fix
   watch(onFix: (f: Fix) => void): () => void {
     const stops: (() => void)[] = [];
+    if (this.compass && this.compassOk) stops.push(this.compass.watch((deg) => this.walk.onHeading(deg)));
     if (this.source === "gps") {
       stops.push(this.real.watch((f) => {
         this.walk.onFix(f);

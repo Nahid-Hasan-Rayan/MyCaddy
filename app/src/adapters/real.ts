@@ -127,11 +127,18 @@ export const gps: Gps = {
   },
 };
 
-// NHR: speaker
+// NHR: speaker; rate is set from the voice controls ("slower", "faster")
 export const speaker: Speaker = {
-  say(text, lang) {
+  rate: 1,
+  say(text, lang, done) {
     Speech.stop();
-    Speech.speak(text, { language: lang === "ms" ? "ms-MY" : "en-GB", rate: 1 });
+    let once = false;
+    const end = () => {
+      if (once) return;
+      once = true;
+      done?.();
+    };
+    Speech.speak(text, { language: lang === "ms" ? "ms-MY" : "en-GB", rate: this.rate ?? 1, onDone: end, onStopped: end, onError: end });
   },
   stop() {
     Speech.stop();

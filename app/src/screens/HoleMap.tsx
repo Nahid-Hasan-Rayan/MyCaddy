@@ -21,6 +21,7 @@ interface Props {
   marks?: boolean;
   units?: "m" | "yd";
   dots?: { at: LatLng; bad: boolean }[];
+  facing?: LatLng | null;
 }
 
 // NHR: local frame: origin at the first line point, rotated so the green is straight up
@@ -54,7 +55,7 @@ function crossing(line: { x: number; y: number }[], c: { x: number; y: number },
 }
 
 // NHR: hole map screen; inset keeps the left side clear for the distances
-export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, plain, inset = 0, band, marks, units = "m", dots }: Props) {
+export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, plain, inset = 0, band, marks, units = "m", dots, facing }: Props) {
   const { p } = useLook();
   const [w, setW] = useState(340);
   const f = useMemo(() => frame(hole), [hole]);
@@ -133,6 +134,19 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
           ) : me ? <Line x1={X(me.x)} y1={Y(me.y)} x2={X(pn.x)} y2={Y(pn.y)} stroke={p.ink} strokeWidth={1.5} opacity={0.6} /> : null}
           <Path d={`M${X(pn.x)} ${Y(pn.y)}v-22`} stroke={p.ink} strokeWidth={2.4} strokeLinecap="round" />
           <Path d={`M${X(pn.x) + 1} ${Y(pn.y) - 22}l14 5.5-14 5.5z`} fill={p.pin} />
+          {me && facing ? (() => {
+            // NHR: a fixed-size arrow on screen, pointing the way the golfer faces in the demo
+            const q = f.fwd(facing);
+            const a = Math.atan2(-(q.y - me.y), q.x - me.x);
+            const tip = { x: X(me.x) + Math.cos(a) * 30, y: Y(me.y) + Math.sin(a) * 30 };
+            const side = (t: number) => `${(tip.x - Math.cos(a + t) * 12).toFixed(1)} ${(tip.y - Math.sin(a + t) * 12).toFixed(1)}`;
+            return (
+              <G>
+                <Line x1={X(me.x)} y1={Y(me.y)} x2={tip.x} y2={tip.y} stroke={p.accent} strokeWidth={4} strokeLinecap="round" />
+                <Path d={`M${tip.x.toFixed(1)} ${tip.y.toFixed(1)}L${side(0.5)}L${side(-0.5)}Z`} fill={p.accent} />
+              </G>
+            );
+          })() : null}
           {me && <Circle cx={X(me.x)} cy={Y(me.y)} r={8} fill={p.accent} stroke={p.surface} strokeWidth={3} />}
         </Svg>
       </Pressable>

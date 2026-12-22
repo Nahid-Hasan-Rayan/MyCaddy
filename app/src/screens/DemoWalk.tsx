@@ -47,6 +47,16 @@ export function DemoWalk() {
               ? st.locked ? `You walked ${st.realMetres.toFixed(1)} m here. Each metre is ${st.scale.toFixed(1)} m on the hole.` : "Walk a few steps forward. Your first steps set the direction of the hole."
               : f.stepsOk === false ? "This phone's step counter is off or missing. Use the step buttons or auto walk." : `Each step is about ${(0.7 * st.scale).toFixed(0)} m on the hole.`}
           </Small>
+          <Small style={{ marginTop: 4 }}>
+            {f.walk.hasCompass
+              ? `Compass on. Turn and you turn on the hole${Math.abs(st.turn) >= 10 ? `: now ${Math.abs(Math.round(st.turn))}° ${st.turn > 0 ? "right" : "left"} of the green` : ", now facing the green"}${Math.abs(st.offLine) >= 5 ? `, ${show(Math.abs(st.offLine), u)} ${u} ${st.offLine > 0 ? "right" : "left"} of the centre line` : ""}.`
+              : f.compassOk === false ? "No compass access. Use the turn buttons to change direction." : "Use the turn buttons to change direction."}
+          </Small>
+          <Row style={{ marginTop: 10 }}>
+            <Button flex={1} kind="alt" title="Turn left" label="Turn 45 degrees left" onPress={() => f.walk.turnBy(-45)} />
+            <Button flex={1.3} kind="alt" title="Face green" label="The way I face now points at the green" onPress={() => { f.walk.faceGreen(); app.flash("This way now points at the green"); }} />
+            <Button flex={1} kind="alt" title="Turn right" label="Turn 45 degrees right" onPress={() => f.walk.turnBy(45)} />
+          </Row>
           <Row style={{ marginTop: 10 }}>
             <Button flex={1} kind="alt" title="Back" label="One step back" onPress={() => f.walk.nudge(-1)} />
             <Button flex={1} kind="alt" title="Step" label="One step forward" onPress={() => f.walk.nudge(1)} />

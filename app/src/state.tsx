@@ -129,7 +129,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const outbox = useRef(new Outbox(ports.speaker, ports.clock)).current;
   const fixes = useRef(new FixWindow()).current;
   const walk = useRef(new WalkGps()).current;
-  const field = useRef(new FieldGps(ports.gps, ports.steps)).current;
+  const field = useRef(new FieldGps(ports.gps, ports.steps, ports.compass)).current;
   const quietReq = useRef(0);
   const ignoredAt = useRef<number[]>([]);
   const bump = () => setVersion((v) => v + 1);
