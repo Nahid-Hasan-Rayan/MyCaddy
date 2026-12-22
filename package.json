@@ -19,7 +19,7 @@
     "quality:oversize": "tsx tools/quality/oversize.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "^4.0.0",
     "esbuild": "^0.28.2",
