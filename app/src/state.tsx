@@ -16,6 +16,8 @@ import { FieldGps } from "./adapters/fieldGps";
 import type { Recognizer } from "./core/listen";
 import { attention, type Attention } from "./core/attention";
 import { useLobby } from "./lobby";
+import { DEMO_PLAYERS, demoHistory, partnerScore } from "./core/demoData";
+import { heatBand, heatIndexC, holesOfDaylight, lightning, stormKm } from "./engine";
 import { word } from "./core/wording";
 
 const ENDPOINTS = require("../../contracts/endpoints.json") as { proxy: string };
@@ -56,6 +58,13 @@ export interface StartOptions {
 export interface Alert {
   title: string;
   text: string;
+}
+
+// NHR: lightning timing and heat values, held here so voice and the safety screen share them
+export interface Storm {
+  flashAt: number | null;
+  lastThunder: number | null;
+  siren: boolean;
 }
 
 interface Api {
@@ -100,6 +109,15 @@ interface Api {
   attention(): Attention;
   noteIgnored(): void;
   exportAll(): Promise<void>;
+  setDemoData(on: boolean, fresh?: boolean): Promise<void>;
+  storm: Storm;
+  heat: { temp: number; rh: number };
+  setHeat(temp: number, rh: number): void;
+  sawFlash(): void;
+  heardThunder(): void;
+  sirenSounded(): void;
+  allClear(): void;
+  demoScene(kind: "storm" | "heat" | "sunset" | "battery"): void;
   shareText(text: string): Promise<void>;
   wipe(): Promise<void>;
 }
@@ -125,6 +143,14 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const [alert, setAlert] = useState<Alert | null>(null);
   const [toast, setToast] = useState("");
   const [guide, setGuide] = useState(false);
+  const [storm, setStormState] = useState<Storm>({ flashAt: null, lastThunder: null, siren: false });
+  const stormRef = useRef<Storm>(storm);
+  const setStorm = (next: Storm) => {
+    stormRef.current = next;
+    setStormState(next);
+  };
+  const [heat, setHeatState] = useState({ temp: 0, rh: 0 });
+  const stormTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [version, setVersion] = useState(0);
   const outbox = useRef(new Outbox(ports.speaker, ports.clock)).current;
   const fixes = useRef(new FixWindow()).current;
@@ -132,6 +158,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const field = useRef(new FieldGps(ports.gps, ports.steps, ports.compass)).current;
   const quietReq = useRef(0);
   const ignoredAt = useRef<number[]>([]);
+  // NHR: which record the history lives in: the golfer's own, or the sample golfer's
+  const dataKey = useRef<"data" | "demo-data">("data");
   const bump = () => setVersion((v) => v + 1);
 
   // NHR: open the encrypted store and restore everything; a failed open is shown, never hidden
@@ -139,8 +167,10 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     (async () => {
       try {
         await ports.store.open();
-        setSettings(readSettings(await ports.store.get("settings")));
-        setData({ ...EMPTY, ...((await ports.store.get<Persisted>("data")) ?? {}) });
+        const st = readSettings(await ports.store.get("settings"));
+        setSettings(st);
+        dataKey.current = st.demoData ? "demo-data" : "data";
+        setData({ ...EMPTY, ...((await ports.store.get<Persisted>(dataKey.current)) ?? {}) });
         const r = await ports.store.get<Round>("round");
         if (r && !r.ended) {
           setRound(r);
@@ -194,7 +224,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
 
   const saveData = useCallback(async (next: Persisted) => {
     setData(next);
-    await ports.store.set("data", next);
+    await ports.store.set(dataKey.current, next);
   }, [ports]);
 
   // NHR: group lobby; scores from other phones are stored like any other event, so the card stays one story
@@ -275,7 +305,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [data.visits, settings.lang, send]);
 
   const startRound = useCallback(async (o: StartOptions) => {
-    const players: Player[] = [{ id: "p1", name: shownName(settings), me: true }, ...o.others.filter(Boolean).slice(0, 3).map((name, i) => ({ id: `p${i + 2}`, name, me: false }))];
+    const others = o.others.filter(Boolean).length ? o.others.filter(Boolean) : settings.demoData ? [...DEMO_PLAYERS] : [];
+    const players: Player[] = [{ id: "p1", name: shownName(settings), me: true }, ...others.slice(0, 3).map((name, i) => ({ id: `p${i + 2}`, name, me: false }))];
     const r: Round = { id: randomUUID(), courseId: course.pack.id, tee: o.tee, holes: o.holes, start: o.start, format: o.format, handicapRound: o.handicapRound, startedAt: ports.clock.now(), teeTime: o.teeTime, players, current: o.start, ended: false };
     setEvents([]);
     outbox.transcript = [];
@@ -313,14 +344,25 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     if (!round) return;
     const e = scoreEvent({ round, playerId, hole, strokes, source: extra.source ?? "tap", putts: extra.putts ?? null, penalties: extra.penalties ?? null, pickup: extra.pickup }, cards.get(cellKey(playerId, hole)), randomUUID(), ports.clock.now());
     await ports.store.append(e);
-    setEvents((x) => [...x, e]);
+    const added = [e];
+    // NHR: demo data only: simulated partners card a score on the same hole, marked as made by the demo
+    if (settings.demoData && playerId === "p1" && strokes != null && !cards.get(cellKey(playerId, hole))) {
+      const par = course.cards.find((c) => c.hole === hole)?.par ?? 4;
+      for (const [i, pl] of round.players.entries()) {
+        if (pl.me || !(DEMO_PLAYERS as readonly string[]).includes(pl.name) || cards.get(cellKey(pl.id, hole))) continue;
+        const d = { ...scoreEvent({ round, playerId: pl.id, hole, strokes: partnerScore(par, i, hole), source: "tap" }, undefined, randomUUID(), ports.clock.now()), editor: "demo partner" };
+        await ports.store.append(d);
+        added.push(d);
+      }
+    }
+    setEvents((x) => [...x, ...added]);
     ports.haptic.tick();
     const tee = data.shots.find((s) => s.ts >= round.startedAt && s.tee && s.hole === hole);
     if (playerId === "p1" && strokes != null && tee && !cards.get(cellKey(playerId, hole))) {
       const par = course.cards.find((c) => c.hole === hole)?.par ?? 4;
       await saveData({ ...data, arms: { ...data.arms, [String(hole)]: recordTee(data.arms[String(hole)] ?? {}, tee.club, strokes, par) } });
     }
-  }, [round, cards, ports, data, course, saveData]);
+  }, [round, cards, ports, data, course, saveData, settings.demoData]);
 
   const resolve = useCallback(async (playerId: string, hole: number, keepId: string) => {
     if (!round) return;
@@ -381,9 +423,81 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     bump();
   }, [settings.lang]);
 
+  // NHR: lightning by flash-to-bang: under 30 seconds means stop; the club siren always wins
+  const sawFlash = useCallback(() => {
+    setStorm({ ...stormRef.current, flashAt: ports.clock.now() });
+    flash("Counting. Say or tap when you hear thunder.");
+  }, [ports, flash]);
+
+  const heardThunder = useCallback(() => {
+    const x = stormRef.current;
+    if (x.flashAt === null) return;
+    const secs = (ports.clock.now() - x.flashAt) / 1000;
+    const l = lightning(secs, null, x.siren);
+    const ph = PHRASES[settings.lang];
+    if (l.stop) {
+      setStorm({ ...x, flashAt: null, lastThunder: ports.clock.now() });
+      raise({ title: "Storm within 10 km", text: `${Math.round(secs)} seconds from flash to thunder, about ${stormKm(secs).toFixed(1)} km away. ${ph.lightning}` }, ph.lightning);
+    } else {
+      setStorm({ ...x, flashAt: null });
+      flash(`${Math.round(secs)} seconds, about ${stormKm(secs).toFixed(0)} km away. Time the next one.`);
+    }
+  }, [ports, settings.lang, raise, flash]);
+
+  const sirenSounded = useCallback(() => {
+    setStorm({ ...stormRef.current, siren: true });
+    const ph = PHRASES[settings.lang];
+    raise({ title: "Club siren", text: ph.siren }, ph.siren);
+  }, [settings.lang, raise]);
+
+  const allClear = useCallback(() => setStorm({ flashAt: null, lastThunder: null, siren: false }), []);
+
+  const setHeat = useCallback((temp: number, rh: number) => setHeatState({ temp, rh }), []);
+
+  // NHR: classroom scenes; each says plainly that it is simulated, and none changes the golfer's records
+  const demoScene = useCallback((kind: "storm" | "heat" | "sunset" | "battery") => {
+    const ph = PHRASES[settings.lang];
+    if (kind === "storm") {
+      if (stormTimer.current) clearTimeout(stormTimer.current);
+      sawFlash();
+      flash("Simulated flash. Thunder follows in 8 seconds.");
+      stormTimer.current = setTimeout(() => heardThunder(), 8000);
+    } else if (kind === "heat") {
+      setHeatState({ temp: 34, rh: 75 });
+      const hi = heatIndexC(34, 75);
+      const band = heatBand(hi).replace(/_/g, " ");
+      raise({ title: "Heat (simulated 34°C, 75%)", text: `Feels like ${Math.round(hi)}°C. ${ph.heat(band)}` }, ph.heat(band));
+    } else if (kind === "sunset") {
+      const holesLeft = round && !round.ended ? playOrder(round.holes, round.start).length - playOrder(round.holes, round.start).indexOf(round.current) : 18;
+      const light = holesOfDaylight(18 * 60 + 40, new Date(ports.clock.now()).getMonth(), 14);
+      const text = light < holesLeft ? `Simulated 6:40 pm. Light for about ${light} more holes, and you have ${holesLeft} to play. Plan to finish early.` : `Simulated 6:40 pm. Light for about ${light} more holes. Enough for the ${holesLeft} you have left.`;
+      raise({ title: "Daylight", text }, text);
+    } else {
+      void update({ saver: true });
+      raise({ title: "Battery low (simulated 15%)", text: `${ph.battery} The map is drawn plainly to save power.` }, ph.battery);
+    }
+  }, [settings, round, ports, sawFlash, heardThunder, raise, flash, update]);
+
+  // NHR: switch between the golfer's own history and the sample golfer; the other record is never touched
+  const setDemoData = useCallback(async (on: boolean, fresh = false) => {
+    if (on) {
+      let d = fresh ? null : await ports.store.get<Persisted>("demo-data");
+      if (!d) {
+        d = demoHistory(settings.stated, ports.clock.now());
+        await ports.store.set("demo-data", d);
+      }
+      dataKey.current = "demo-data";
+      setData({ ...EMPTY, ...d });
+    } else {
+      dataKey.current = "data";
+      setData({ ...EMPTY, ...((await ports.store.get<Persisted>("data")) ?? {}) });
+    }
+    await update({ demoData: on });
+  }, [ports, settings, update]);
+
   const exportAll = useCallback(async () => {
     const allEvents = round ? await ports.store.events(round.id) : [];
-    await ports.share.json("mycaddy-export.json", { version: 1, exportedAt: new Date(ports.clock.now()).toISOString(), settings: { ...settings, identity: { ...settings.identity } }, round, events: allEvents, clubStats: Object.fromEntries(models.map((m) => [m.club, { mean: Math.round(m.mean), sd: Math.round(m.sd), count: m.count }])), data });
+    await ports.share.json("mycaddy-export.json", { version: 1, exportedAt: new Date(ports.clock.now()).toISOString(), demo: settings.demoData, settings: { ...settings, identity: { ...settings.identity } }, round, events: allEvents, clubStats: Object.fromEntries(models.map((m) => [m.club, { mean: Math.round(m.mean), sd: Math.round(m.sd), count: m.count }])), data });
   }, [round, ports, settings, models, data]);
 
   const wipe = useCallback(async () => {
@@ -393,6 +507,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     setRound(null);
     setEvents([]);
     setData(EMPTY);
+    dataKey.current = "data";
     outbox.transcript = [];
     outbox.log = [];
     bump();
@@ -412,7 +527,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, wipe, shareText: (t: string) => ports.share.text(t),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

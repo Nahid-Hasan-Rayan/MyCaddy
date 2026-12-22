@@ -59,7 +59,9 @@ export function Me() {
       <Group title="Display and battery">
         <Item label="Text size"><Track label="Text size" options={[[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]]} value={s.textScale} onChange={(v) => void app.update({ textScale: v })} /></Item>
         <Toggle label="Battery saver" hint="Draws a plain map" value={s.saver} onChange={(v) => void app.update({ saver: v })} />
-        <Toggle last label="Demo walk" hint="For a classroom or a field: your steps move you along the hole" value={s.demoGps} onChange={(v) => void app.update({ demoGps: v })} />
+        <Toggle label="Demo walk" hint="For a classroom or a field: your steps move you along the hole" value={s.demoGps} onChange={(v) => void app.update({ demoGps: v })} />
+        <Toggle last={!s.demoData} label="Demo data" hint="A sample golfer fills My Game, tee insight, practice and a group round. Your own data is kept apart and comes back when you switch this off." value={s.demoData} onChange={(v) => void app.setDemoData(v).then(() => app.flash(v ? "Demo data on. Your own history is kept safe." : "Your own history is back"))} />
+        {s.demoData ? <Button kind="alt" title="Reset demo data" label="Start the sample golfer again from fresh" onPress={() => void app.setDemoData(true, true).then(() => app.flash("Demo data reset"))} /> : null}
       </Group>
       <H3>Your data</H3>
       <T muted>Nothing leaves this phone in a solo round. There is no account and no analytics. Your location measures distances and is never stored.</T>
