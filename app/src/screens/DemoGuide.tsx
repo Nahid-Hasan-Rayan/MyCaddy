@@ -19,10 +19,19 @@ interface Step {
 }
 
 // NHR: demo guide sheet; onGo switches the bottom tab so the next scene is on screen
-export function DemoGuide({ open, onClose, onGo }: { open: boolean; onClose: () => void; onGo: (t: Tab) => void }) {
+export function DemoGuide(props: { open: boolean; onClose: () => void; onGo: (t: Tab) => void }) {
+  // NHR: nothing is built until the sheet is opened
+  return props.open ? <DemoGuideBody {...props} /> : null;
+}
+
+// NHR: ticks stay for as long as the app is open
+let ticked = new Set<number>();
+
+function DemoGuideBody({ open, onClose, onGo }: { open: boolean; onClose: () => void; onGo: (t: Tab) => void }) {
   const app = useApp();
   const { p } = useLook();
-  const [done, setDone] = useState<Set<number>>(new Set());
+  const [done, setTicks] = useState<Set<number>>(ticked);
+  const setDone = (f: (d: Set<number>) => Set<number>) => setTicks((ticked = f(ticked)));
   const ph = PHRASES[app.settings.lang];
   const hub = useVoiceHub();
   const waterHole = app.course.pack.holes.find((h) => h.hazards.some((z) => z.type === "water"))?.n ?? 1;
@@ -112,7 +121,7 @@ export function DemoGuide({ open, onClose, onGo }: { open: boolean; onClose: () 
         const ok = done.has(i);
         return (
           <View key={s.title} style={{ marginTop: 12, padding: 14, borderRadius: radius.md, backgroundColor: ok ? p.surface2 : p.surface }}>
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: ok }} accessibilityLabel={`Step ${i + 1}, ${s.title}`} onPress={() => setDone((d) => { const n = new Set(d); if (n.has(i)) n.delete(i); else n.add(i); return n; })}>
+            <Pressable accessibilityRole="checkbox" aria-checked={ok} accessibilityState={{ checked: ok }} accessibilityLabel={`Step ${i + 1}, ${s.title}`} onPress={() => setDone((d) => { const n = new Set(d); if (n.has(i)) n.delete(i); else n.add(i); return n; })}>
               <Row gap={10}>
                 <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: ok ? p.accent : p.bg }}>
                   {ok ? <Icon name="check" size={16} color={p.onAccent} width={3} /> : <T size={14} weight="700">{String(i + 1)}</T>}

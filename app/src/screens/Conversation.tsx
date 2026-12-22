@@ -1,7 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // Conversation.tsx: talk with the caddy from any screen; one tap keeps the microphone on until it is switched off
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, Pressable, TextInput, View } from "react-native";
+import { AppState, Linking, Pressable, TextInput, View } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useApp } from "../state";
 import { Button, H2, IconButton, Row, Sheet, Small, T, Toggle, useField, useLook } from "../ui/kit";
@@ -10,11 +10,11 @@ import { radius } from "../ui/theme";
 import { numbersIn, type MessageType } from "../engine";
 import { whyText } from "../core/listen";
 import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
-import { attend, isEcho, named, restMs } from "../core/session";
+import { attend, isEcho, isSilence, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
 import { aboutMe, addFact, addNote, addTurn, countHabit, factText, forget, learnPair, recall, shareable, teach, TEACHABLE } from "../core/memory";
 import { forecastText } from "../core/online";
 import { shownName } from "../core/settings";
-import { RETRY, useVoiceHandlers, useVoiceHub } from "../voiceHub";
+import { RETRY, useVoiceHandlers, useVoiceHub, useVoiceStatus } from "../voiceHub";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // NHR: with "stay on" switched off, the caddy stops listening after two silent turns in a row
@@ -50,8 +50,10 @@ export function Conversation() {
   const saidLately = useRef<{ text: string; ts: number }[]>([]);
   const unknown = useRef<{ text: string; ts: number } | null>(null);
   const hinted = useRef(false);
-  const phase = hub.status.phase;
-  const setPhase = (x: typeof phase, line = hub.status.line) => hub.setStatus({ phase: x, line });
+  const { phase } = useVoiceStatus();
+  const setPhase = (x: typeof phase, line = hub.status.get().line) => hub.setStatus({ phase: x, line });
+  const health = useRef(micFresh());
+  const [cannotWhy, setCannotWhy] = useState("");
 
   const players = app.round && !app.round.ended ? app.round.players : [{ id: "p1", name: shownName(s), me: true }];
   const holeNo = app.round && !app.round.ended ? app.round.current : 1;
@@ -203,17 +205,20 @@ export function Conversation() {
     if (!live.current || hub.hold || AppState.currentState !== "active") return;
     stopListening();
     setWhy("");
-    const cannot = (text: string) => {
+    const cannot = (code: string) => {
+      const text = whyText(code);
       live.current = false;
+      readyAt.current = 0;
+      setCannotWhy(code);
       setWhy(text);
       setPhase("unavailable", text);
       hub.setLive(false);
       hub.setOpen(true);
     };
-    if (!app.mic) return cannot(whyText("no_service"));
+    if (!app.mic) return cannot("no_service");
     if (Date.now() - readyAt.current > 60_000) {
       const r = await app.mic.ready(lang).catch(() => ({ ok: false as const, why: "no_service" as const }));
-      if (!r.ok) return cannot(whyText(r.why));
+      if (!r.ok) return cannot(r.why);
       readyAt.current = Date.now();
     }
     await app.voiceId.load();
@@ -224,6 +229,8 @@ export function Conversation() {
     let finalText: string | null = null;
     let uri: string | null = null;
     let done = false;
+    let fault: string | null = null;
+    const began = Date.now();
     const again = (delay: number) => setTimeout(() => void now.current.listen(), delay);
     const finish = async () => {
       if (done) return;
@@ -234,6 +241,10 @@ export function Conversation() {
         return;
       }
       const text = finalText?.trim() ?? "";
+      health.current = micStep(health.current, { error: fault, heard: !!text, lasted: Date.now() - began });
+      if (fault === "language-not-supported") return cannot("no_offline_pack");
+      if (fault === "not-allowed") return cannot("no_permission");
+      if (health.current.hard >= MAX_FAULTS) return cannot("keeps_stopping");
       if (!text) {
         misses.current++;
         if (uri) app.voiceId.whoSaid(uri).catch(() => {});
@@ -244,7 +255,7 @@ export function Conversation() {
           setWhy(ms ? "Saya berhenti mendengar. Ketik mikrofon untuk bercakap lagi." : "I stopped listening. Tap the microphone to talk again.");
           return;
         }
-        again(restMs(misses.current));
+        again(health.current.hard ? 1200 : restMs(misses.current));
         return;
       }
       misses.current = 0;
@@ -264,7 +275,7 @@ export function Conversation() {
     };
     stopMic.current = app.mic.listen(lang, hints(), {
       heard: (h) => {
-        setHeard(h.alternatives[0] ?? "");
+        if (sheetOpen.current) setHeard(h.alternatives[0] ?? "");
         if (!h.final) return;
         finalText = pick(h.alternatives);
         // NHR: a long session does not end by itself, so the answer starts as soon as a phrase is complete
@@ -275,11 +286,15 @@ export function Conversation() {
       },
       ended: () => void finish(),
       failed: (w) => {
-        if (w !== "no-speech" && w !== "speech-timeout") setWhy(whyText(w));
+        fault = w;
+        if (!isSilence(w)) setWhy(whyText(w));
         void finish();
       },
-    }, { record, continuous: s.voice.stayOn });
+    }, { record, continuous: s.voice.stayOn && !health.current.single });
   };
+
+  const sheetOpen = useRef(hub.open);
+  sheetOpen.current = hub.open;
 
   // NHR: the session outlives many renders, so it always uses the newest state: the hole, the score and the settings of this moment
   const now = useRef({ listen, respond });
@@ -294,13 +309,15 @@ export function Conversation() {
       app.stopSpeaking();
       app.outbox.mute = false;
       // NHR: with no microphone the golfer types, so an open question such as "save it?" is kept
-      if (hub.status.phase !== "unavailable") {
+      if (hub.status.get().phase !== "unavailable") {
         dialog.current = fresh();
         setPhase("idle", "");
       }
       return;
     }
     misses.current = 0;
+    health.current = micFresh();
+    setCannotWhy("");
     lastTalk.current = Date.now();
     void activateKeepAwakeAsync(AWAKE).catch(() => {});
     if (!hub.seed || hub.seed.n === usedSeed.current) void now.current.listen();
@@ -462,6 +479,7 @@ export function Conversation() {
   const lines = app.outbox.transcript.slice(-6);
   const title = phase === "listening" ? (ms ? "Mendengar" : "Listening") : phase === "thinking" ? (ms ? "Berfikir" : "Thinking") : phase === "speaking" ? (ms ? "Bercakap" : "Speaking") : phase === "unavailable" ? (ms ? "Taip sahaja" : "Type instead") : s.caddyName;
 
+  if (!hub.open) return null;
   return (
     <Sheet open={hub.open} onClose={() => hub.setOpen(false)}>
       <Row gap={14}>
@@ -473,6 +491,10 @@ export function Conversation() {
           <Small>{why || (phase === "listening" ? (ms ? 'Cuba "berapa jauh" atau "saya dapat empat"' : 'Try "how far?" or "I got a four"') : ms ? "Suara diproses di telefon ini sahaja." : "Your voice is turned into text on this phone.")}</Small>
         </View>
       </Row>
+      {phase === "unavailable" && cannotWhy === "no_offline_pack" && app.mic?.getPack ? (
+        <Button style={{ marginTop: 12 }} title={ms ? "Muat turun pertuturan luar talian" : "Download offline speech"} onPress={() => void app.mic!.getPack!(lang).then((ok) => app.flash(ok ? (ms ? "Ikut arahan telefon, kemudian ketik mikrofon semula." : "Follow the phone's download message, then tap the microphone again.") : ms ? "Telefon ini tidak boleh memuat turunnya dari sini." : "This phone cannot download it from here. Look for offline speech in the phone's settings."))} />
+      ) : null}
+      {phase === "unavailable" && cannotWhy === "no_permission" ? <Button style={{ marginTop: 12 }} title={ms ? "Buka tetapan telefon" : "Open phone settings"} onPress={() => void Linking.openSettings()} /> : null}
       {speaker ? (
         <View accessibilityLabel={`Voice match ${speaker.name}, ${Math.round(speaker.confidence * 100)} percent`} style={{ marginTop: 10, alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: p.surface }}>
           <T size={15} weight="600">{`${ms ? "Suara" : "Voice"}: ${speaker.name}, ${Math.round(speaker.confidence * 100)}%`}</T>
@@ -492,7 +514,7 @@ export function Conversation() {
       {help ? <View style={{ marginTop: 12 }}>{voiceHelp(lang, s.caddyName).map((h, i) => <Small key={i}>{h}</Small>)}</View> : null}
       <Row style={{ marginTop: 14 }}>
         <TextInput accessibilityLabel="Type to the caddy" placeholder={ms ? "berapa jauh, kayu apa, saya lima" : "how far, what club, I got a four"} placeholderTextColor={field.placeholderTextColor} value={typed} onChangeText={setTyped} onSubmitEditing={send} style={[field.style, { flex: 1 }]} />
-        <IconButton tone="filled" name="send" label="Send" onPress={send} />
+        <IconButton tone="filled" name="send" label="Send" disabled={!typed.trim()} onPress={send} />
       </Row>
       <Toggle label={ms ? "Mikrofon kekal hidup" : "Microphone stays on"} hint={ms ? 'Pada semua skrin, sehingga anda kata "matikan mikrofon".' : 'On every screen, until you say "mic off" or tap Off.'} value={s.voice.stayOn} onChange={(v) => void app.update({ voice: { ...s.voice, stayOn: v } })} />
       <Row style={{ marginTop: 6 }}>

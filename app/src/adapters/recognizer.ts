@@ -3,17 +3,22 @@
 import { ExpoSpeechRecognitionModule as Mic } from "expo-speech-recognition";
 import { Platform } from "react-native";
 import type { Recognizer } from "../core/listen";
+import { oneSession, packFor } from "../core/micEvents";
 
 const LOCALE = { en: "en-GB", ms: "ms-MY" } as const;
-const prefix = (l: string) => l.toLowerCase().split(/[-_]/)[0];
+// NHR: the region actually installed, so a phone with only US English still understands
+const use: { en: string; ms: string } = { ...LOCALE };
 
-// NHR: the offline pack counts if the exact locale or the same language is installed
+// NHR: whether the offline pack is there; a phone that gives no list is tried anyway, since the recogniser is on-device only
 async function installed(lang: "en" | "ms"): Promise<boolean> {
   try {
-    const { installedLocales } = await Mic.getSupportedLocales({});
-    return installedLocales.some((l) => l.toLowerCase() === LOCALE[lang].toLowerCase() || prefix(l) === lang);
+    const { installedLocales, locales } = await Mic.getSupportedLocales({});
+    if (!installedLocales.length && !locales.length) return true;
+    const found = packFor(lang, LOCALE[lang], installedLocales);
+    if (found) use[lang] = found.replace("_", "-");
+    return !!found;
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -27,6 +32,15 @@ export const recognizer: Recognizer = {
     return { ok: true };
   },
 
+  async getPack(lang) {
+    try {
+      await Mic.androidTriggerOfflineModelDownload({ locale: LOCALE[lang] });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   canRecord() {
     try {
       return Mic.supportsRecording();
@@ -37,16 +51,19 @@ export const recognizer: Recognizer = {
 
   listen(lang, hints, on, opts) {
     const record = !!opts?.record && recognizer.canRecord!();
+    const one = oneSession(on);
     const subs = [
-      Mic.addListener("result", (e) => on.heard({ final: e.isFinal, alternatives: e.results.map((r) => r.transcript) })),
-      Mic.addListener("error", (e) => (e.error === "aborted" ? on.ended() : on.failed(e.error))),
+      Mic.addListener("audiostart", () => one.start()),
+      Mic.addListener("start", () => one.start()),
+      Mic.addListener("result", (e) => one.heard({ final: e.isFinal, alternatives: e.results.map((r) => r.transcript) })),
+      Mic.addListener("error", (e) => one.error(e.error)),
       Mic.addListener("audioend", (e) => {
-        if (record && e.uri) on.audio?.(e.uri);
+        if (record && e.uri) one.audio(e.uri);
       }),
-      Mic.addListener("end", () => on.ended()),
+      Mic.addListener("end", () => one.end()),
     ];
     Mic.start({
-      lang: LOCALE[lang],
+      lang: use[lang],
       interimResults: true,
       maxAlternatives: 5,
       // NHR: open-ended listening needs Android 13; older phones listen one phrase at a time
@@ -57,6 +74,7 @@ export const recognizer: Recognizer = {
       ...(record ? { recordingOptions: { persist: true, outputSampleRate: 16000, outputEncoding: "pcmFormatInt16" as const } } : {}),
     });
     return () => {
+      one.drop();
       Mic.abort();
       for (const s of subs) s.remove();
     };

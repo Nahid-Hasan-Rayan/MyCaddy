@@ -13,11 +13,19 @@ export class FieldGps implements Gps {
   stepsOk: boolean | null = null;
   compassOk: boolean | null = null;
   private t = 0;
+  private emit: (() => void) | null = null;
+  // NHR: told when the golfer turns, so the arrow on the map follows without waiting for the next second
+  onTurn: (() => void) | null = null;
 
   constructor(private real: Gps, private steps?: Steps, private compass?: Compass) {}
 
   setHole(line: LatLng[]) {
     this.walk.setHole(line);
+  }
+
+  // NHR: report the position now, so a control answers at once and not at the next second
+  poke() {
+    this.emit?.();
   }
 
   status(): WalkStatus {
@@ -37,27 +45,42 @@ export class FieldGps implements Gps {
   }
 
   // NHR: steps and buttons report once a second; GPS reports whenever the phone has a new fix
-  watch(onFix: (f: Fix) => void): () => void {
+  private turnedAt = 0;
+
+  watch(onFix: (f: Fix) => void, failed?: () => void): () => void {
     const stops: (() => void)[] = [];
-    if (this.compass && this.compassOk) stops.push(this.compass.watch((deg) => this.walk.onHeading(deg)));
+    if (this.compass && this.compassOk) stops.push(this.compass.watch((deg) => {
+      this.walk.onHeading(deg);
+      const now = Date.now();
+      if (now - this.turnedAt < 250) return;
+      this.turnedAt = now;
+      this.onTurn?.();
+    }));
     if (this.source === "gps") {
       stops.push(this.real.watch((f) => {
         this.walk.onFix(f);
         const at = this.walk.position("gps");
         onFix({ ...at, radius68: f.radius68, ts: f.ts });
-      }));
+      }, failed));
     } else {
       if (this.steps && this.stepsOk) stops.push(this.steps.watch((n) => this.walk.onSteps(n)));
-      const id = setInterval(() => {
+      this.emit = () => {
         this.t++;
-        if (this.auto) this.walk.nudge(1);
         const r = this.trees ? 12 : 4;
         const at = this.walk.position(this.source);
         // NHR: a little wobble, so the averaging and the give-or-take behave as they do outdoors
         const p = fromMeters(at, Math.sin(this.t * 1.7) * r * 0.3, Math.cos(this.t * 1.3) * r * 0.3);
         onFix({ ...p, radius68: r, ts: Date.now() });
+      };
+      const id = setInterval(() => {
+        if (this.auto) this.walk.nudge(1);
+        this.emit?.();
       }, 1000);
-      stops.push(() => clearInterval(id));
+      this.emit();
+      stops.push(() => {
+        clearInterval(id);
+        this.emit = null;
+      });
     }
     return () => stops.forEach((s) => s());
   }

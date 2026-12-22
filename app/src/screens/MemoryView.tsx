@@ -7,7 +7,12 @@ import { Button, H2, H3, IconButton, Row, Sheet, Small, T, useLook } from "../ui
 import { emptyMemory, factText } from "../core/memory";
 
 // NHR: memory sheet
-export function MemoryView({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function MemoryView(props: { open: boolean; onClose: () => void }) {
+  // NHR: nothing is built until the sheet is opened
+  return props.open ? <MemoryViewBody {...props} /> : null;
+}
+
+function MemoryViewBody({ open, onClose }: { open: boolean; onClose: () => void }) {
   const app = useApp();
   const { p } = useLook();
   const [sure, setSure] = useState(false);

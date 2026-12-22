@@ -23,6 +23,8 @@ export interface ListenOptions {
 export interface Recognizer {
   ready(lang: "en" | "ms"): Promise<{ ok: true } | { ok: false; why: Unavailable }>;
   listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void }, opts?: ListenOptions): () => void;
+  // NHR: ask the phone to download offline speech; false when the phone cannot offer it
+  getPack?(lang: "en" | "ms"): Promise<boolean>;
   // NHR: whether this phone can keep the sound for voice ID (Android 13 and later)
   canRecord?(): boolean;
 }
@@ -51,5 +53,6 @@ export function whyText(why: Unavailable | string): string {
   if (why === "no_permission") return "Microphone permission is off. You can still type the score.";
   if (why === "no_offline_pack") return "Offline speech is not installed for this language. Install it in the phone's speech settings, or type the score.";
   if (why === "no_service") return "This phone has no speech service. Type the score instead.";
+  if (why === "keeps_stopping") return "The microphone keeps stopping. Another app may be using it. Tap the microphone to try again, or type.";
   return "Did not catch that. Try again or type the score.";
 }

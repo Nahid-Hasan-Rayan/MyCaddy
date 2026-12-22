@@ -30,14 +30,18 @@ export function adviceExpired(asked: LatLng, now: LatLng, giveOrTake: number): b
 // NHR: keeps fixes taken while the golfer stands still and averages them
 export class FixWindow {
   private fixes: Fix[] = [];
+  // NHR: told whenever the window changes, so distances redraw at once after a reset too
+  onChange: (() => void) | null = null;
   push(f: Fix): void {
     const last = this.fixes[this.fixes.length - 1];
     if (last && haversine(last, f) > STILL_M + Math.max(last.radius68, f.radius68)) this.fixes = [];
     this.fixes.push(f);
     if (this.fixes.length > WINDOW) this.fixes.shift();
+    this.onChange?.();
   }
   reset(): void {
     this.fixes = [];
+    this.onChange?.();
   }
   get count(): number {
     return this.fixes.length;
@@ -108,6 +112,13 @@ export function readHole(hole: PackHole, win: FixWindow, pin: PinSpot, club: Clu
   const centre = centroidOf(hole.green);
   const hazards = club ? assessHazards({ player: p.at, aim: centre, club, gpsAccuracy: averagedGpsSigma(p.radius68, win.count, p.intervalS), source: hole.source, hazards: hole.hazards }) : [];
   return { front: d.front, middle: d.middle, back: d.back, pin: pinD, giveOrTake: b.total, gps: b.gps, map: b.map, pinErr: b.pin, effective: effectiveFixes(win.count, p.intervalS), fixes: win.count, poor: isPoorFix(p.radius68), hazards, at: p.at };
+}
+
+// NHR: standing still, GPS wanders by a metre or so; a new reading replaces the shown one only when it says something new
+export function steady(old: Reading | null, next: Reading | null): Reading | null {
+  if (!old || !next) return next;
+  const same = old.poor === next.poor && Math.round(old.giveOrTake) === Math.round(next.giveOrTake) && haversine(old.at, next.at) <= Math.max(1, next.giveOrTake * 0.2);
+  return same ? old : next;
 }
 
 // NHR: tap-to-measure: distance to a point and from it on to the pin

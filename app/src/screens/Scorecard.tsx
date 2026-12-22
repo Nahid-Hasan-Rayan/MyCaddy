@@ -57,7 +57,7 @@ function ScoreForm({ cell, onClose }: { cell: Cell; onClose: () => void }) {
         {Array.from({ length: 6 }, (_, i) => first + i).map((n) => {
           const on = v === n;
           return (
-            <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${n}, ${scoreName(n, card.par)}`} onPress={() => setV(n)} style={{ width: "31%", flexGrow: 1, minHeight: 82, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? p.accent : p.surface }}>
+            <Pressable key={n} accessibilityRole="radio" aria-checked={on} accessibilityState={{ selected: on }} accessibilityLabel={`${n}, ${scoreName(n, card.par)}`} onPress={() => setV(n)} style={{ width: "31%", flexGrow: 1, minHeight: 82, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? p.accent : p.surface }}>
               <Num size={36} color={on ? p.onAccent : p.ink}>{n}</Num>
               <T size={14} weight="600" color={on ? p.onAccent : p.muted}>{scoreName(n, card.par)}</T>
             </Pressable>

@@ -1,9 +1,10 @@
 // NHR - Nahid Hasan Rayan
 // kit.tsx: the shared building blocks; 48 dp touch targets, scaled text, theme colours
-import { useSpokenScroll } from "./spokenScroll";
-import React, { createContext, useContext, useState, type ReactNode } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { signal, useSignal, type Signal } from "../live";
+import { useSpokenScroll } from "./spokenScroll";
 import { NUMERALS, PALETTES, radius, space, TOUCH, type, type Palette } from "./theme";
 import { Icon, type IconName } from "./icons";
 import type { ThemeName } from "../core/settings";
@@ -16,10 +17,22 @@ const LookCtx = createContext<Look>({ p: PALETTES.fairway, scale: 1 });
 
 // NHR: theme provider component
 export function ThemeProvider({ theme, scale, children }: { theme: ThemeName; scale: number; children: ReactNode }) {
-  return <LookCtx.Provider value={{ p: PALETTES[theme], scale }}>{children}</LookCtx.Provider>;
+  // NHR: one steady value, so text and icons redraw only when the look really changes
+  const look = useMemo(() => ({ p: PALETTES[theme], scale }), [theme, scale]);
+  return <LookCtx.Provider value={look}>{children}</LookCtx.Provider>;
 }
 // NHR: use look
 export const useLook = () => useContext(LookCtx);
+
+// NHR: the short message at the bottom; its own signal, so showing one does not redraw the screen behind it
+export const ToastCtx = createContext<Signal<string>>(signal(""));
+// NHR: toast component; sheets show it as well, because a sheet covers the rest of the app
+export function Toast({ bottom }: { bottom: number }) {
+  const { p } = useLook();
+  const text = useSignal(useContext(ToastCtx));
+  if (!text) return null;
+  return <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.toast, { bottom, backgroundColor: p.ink }]}><Text style={{ color: p.bg, fontWeight: "600", fontSize: 16 }}>{text}</Text></View>;
+}
 
 type TProps = { children: ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: "400" | "500" | "600" | "700" | "800"; color?: string; center?: boolean; muted?: boolean; tight?: boolean; numberOfLines?: number };
 
@@ -70,7 +83,7 @@ export function Button({ title, onPress, kind = "primary", disabled, flex, label
   const bg = kind === "primary" ? p.accent : kind === "danger" ? p.danger : kind === "alt" ? p.surface2 : "transparent";
   const fg = kind === "primary" ? p.onAccent : kind === "danger" ? (p.dark ? "#1a0503" : "#ffffff") : kind === "alt" ? p.ink : p.accent;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? title} accessibilityState={{ disabled: !!disabled }} disabled={disabled || busy} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? title} accessibilityState={{ disabled: !!disabled }} disabled={disabled || busy} onPress={onPress} hitSlop={4}
       style={({ pressed }) => [styles.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1, flex }, style]}>
       {busy ? <ActivityIndicator color={fg} /> : <>{icon ? <Icon name={icon} size={20} color={fg} width={2.4} /> : null}<Text maxFontSizeMultiplier={1.4} style={{ color: fg, fontSize: 17 * scale, fontWeight: "700", textAlign: "center" }}>{title}</Text></>}
     </Pressable>
@@ -81,7 +94,7 @@ export function Button({ title, onPress, kind = "primary", disabled, flex, label
 export function IconButton({ name, label, onPress, disabled, tone = "plain" }: { name: IconName; label: string; onPress: () => void; disabled?: boolean; tone?: "plain" | "filled" }) {
   const { p } = useLook();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: "center", justifyContent: "center", backgroundColor: tone === "filled" ? p.surface2 : pressed ? p.surface2 : "transparent", opacity: disabled ? 0.3 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: "center", justifyContent: "center", backgroundColor: tone === "filled" ? p.surface2 : pressed ? p.surface2 : "transparent", opacity: disabled ? 0.3 : 1 })}>
       <Icon name={name} color={p.ink} width={2.4} />
     </Pressable>
   );
@@ -100,7 +113,7 @@ export function Seg<V extends string | number>({ options, value, onChange, label
   const chips = options.map(([v, l]) => {
     const on = v === value;
     return (
-      <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }} accessibilityLabel={l} onPress={() => onChange(v)} style={[styles.chip, { backgroundColor: on ? p.accent : p.surface, borderColor: on ? p.accent : p.line }]}>
+      <Pressable key={String(v)} accessibilityRole="radio" aria-checked={on} accessibilityState={{ selected: on, checked: on }} accessibilityLabel={l} onPress={() => onChange(v)} style={[styles.chip, { backgroundColor: on ? p.accent : p.surface, borderColor: on ? p.accent : p.line }]}>
         <Text maxFontSizeMultiplier={1.4} style={{ color: on ? p.onAccent : p.ink, fontWeight: on ? "700" : "500", fontSize: 15 * scale }}>{l}</Text>
       </Pressable>
     );
@@ -117,7 +130,7 @@ export function Track<V extends string | number>({ options, value, onChange, lab
       {options.map(([v, l]) => {
         const on = v === value;
         return (
-          <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }} accessibilityLabel={l} onPress={() => onChange(v)} style={[styles.trackItem, on && { backgroundColor: p.dark ? p.accent : p.surface }]}>
+          <Pressable key={String(v)} accessibilityRole="radio" aria-checked={on} accessibilityState={{ selected: on, checked: on }} accessibilityLabel={l} onPress={() => onChange(v)} style={[styles.trackItem, on && { backgroundColor: p.dark ? p.accent : p.surface }]}>
             <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: on ? (p.dark ? p.onAccent : p.ink) : p.muted, fontWeight: on ? "700" : "600", fontSize: 15 * Math.min(scale, 1.15) }}>{l}</Text>
           </Pressable>
         );
@@ -155,7 +168,7 @@ export function Fold({ title, summary, children }: { title: string; summary: str
   const [open, setOpen] = useState(false);
   return (
     <View style={{ backgroundColor: p.surface, borderRadius: radius.md, marginTop: space.lg, paddingHorizontal: space.md + 2 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", minHeight: 64, paddingVertical: 10 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} aria-expanded={open} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", minHeight: 64, paddingVertical: 10 }}>
         <View style={{ flex: 1 }}><T weight="700">{title}</T><Small>{summary}</Small></View>
         <Icon name={open ? "up" : "down"} color={p.muted} />
       </Pressable>
@@ -168,13 +181,13 @@ export function Fold({ title, summary, children }: { title: string; summary: str
 export function Toggle({ label, hint, value, onChange, disabled, last }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; last?: boolean }) {
   const { p } = useLook();
   return (
-    <View style={[styles.toggle, { borderBottomColor: p.line, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth }]}>
+    <Pressable accessible={false} disabled={disabled} onPress={() => onChange(!value)} style={[styles.toggle, { borderBottomColor: p.line, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, opacity: disabled ? 0.55 : 1 }]}>
       <View style={{ flex: 1, paddingRight: space.md }}>
         <T weight="600">{label}</T>
         {hint ? <Small>{hint}</Small> : null}
       </View>
       <Switch accessibilityLabel={label} disabled={disabled} value={value} onValueChange={onChange} thumbColor={value ? p.onAccent : p.dark ? p.muted : "#ffffff"} trackColor={{ true: p.accent, false: p.dark ? p.line : "#8fa39a" }} {...({ activeThumbColor: p.onAccent } as object)} />
-    </View>
+    </Pressable>
   );
 }
 
@@ -204,6 +217,7 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
         <View style={[styles.grab, { backgroundColor: p.line }]} />
         <ScrollView {...scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
       </View>
+      <Toast bottom={24 + bottom} />
     </Modal>
   );
 }
@@ -214,7 +228,37 @@ export function useField() {
   return { placeholderTextColor: p.muted, style: { fontSize: 17 * scale, color: p.ink, borderWidth: 1, borderColor: p.line, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 52, backgroundColor: p.surface } as const };
 }
 
+// NHR: a text box that keeps the words to itself while typing and hands them over after a short pause or on leaving
+export function Field({ value, onCommit, label, placeholder, maxLength, style }: { value: string; onCommit: (t: string) => void; label: string; placeholder?: string; maxLength?: number; style?: StyleProp<TextStyle> }) {
+  const f = useField();
+  const [text, setText] = useState(value);
+  const now = useRef({ text, value, onCommit });
+  now.current = { text, value, onCommit };
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commit = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const n = now.current;
+    if (n.text !== n.value) n.onCommit(n.text);
+  };
+  // NHR: a change made elsewhere, such as by voice, shows here too
+  useEffect(() => {
+    if (!timer.current) setText(value);
+  }, [value]);
+  useEffect(() => () => commit(), []);
+  return (
+    <TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={f.placeholderTextColor} value={text} maxLength={maxLength} style={[f.style, style]}
+      onChangeText={(t) => {
+        setText(t);
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(commit, 600);
+      }}
+      onEndEditing={commit} onBlur={commit} />
+  );
+}
+
 const styles = StyleSheet.create({
+  toast: { position: "absolute", left: 18, right: 18, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
   btn: { minHeight: 56, borderRadius: radius.md, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: space.lg },
   card: { borderRadius: radius.md, padding: space.lg, marginTop: space.sm },
   seg: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

@@ -121,12 +121,17 @@ export const gps: Gps = {
     const r = await Location.requestForegroundPermissionsAsync();
     return r.granted;
   },
-  watch(onFix: (f: Fix) => void) {
+  async ready() {
+    return (await Location.getForegroundPermissionsAsync()).granted && (await Location.hasServicesEnabledAsync());
+  },
+  watch(onFix: (f: Fix) => void, failed?: () => void) {
     let sub: Location.LocationSubscription | null = null;
     let stopped = false;
     Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (p) => {
       onFix({ lat: p.coords.latitude, lng: p.coords.longitude, radius68: p.coords.accuracy ?? 30, ts: p.timestamp });
-    }).then((s) => (stopped ? s.remove() : (sub = s)));
+    }).then((s) => (stopped ? s.remove() : (sub = s))).catch(() => {
+      if (!stopped) failed?.();
+    });
     return () => {
       stopped = true;
       sub?.remove();

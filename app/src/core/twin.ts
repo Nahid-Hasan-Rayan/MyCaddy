@@ -65,7 +65,11 @@ export function tendency(visits: Visit[]) {
 // NHR: clubs whose last five full shots moved away from the earlier ones; needs 20 earlier shots first
 export function driftNotes(shots: Shot[]): { club: string; delta: number }[] {
   const by = new Map<string, number[]>();
-  for (const s of [...shots].filter((x) => !x.practice).sort((a, b) => a.ts - b.ts)) by.set(s.club, [...(by.get(s.club) ?? []), s.length]);
+  for (const s of [...shots].filter((x) => !x.practice).sort((a, b) => a.ts - b.ts)) {
+    const l = by.get(s.club);
+    if (l) l.push(s.length);
+    else by.set(s.club, [s.length]);
+  }
   const out: { club: string; delta: number }[] = [];
   for (const [club, lengths] of by) {
     const d = drift(lengths);

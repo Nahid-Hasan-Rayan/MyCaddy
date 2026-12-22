@@ -1,6 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // CourseMap.tsx: all eighteen holes drawn from the course pack, turned to fill the width
-import React, { useMemo, useState } from "react";
+import React, { memo, useMemo, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Polygon, Polyline, Text as Label } from "react-native-svg";
 import { centroidOf, toMeters, type LatLng } from "../engine";
@@ -12,26 +12,36 @@ interface Pt {
   y: number;
 }
 
+// NHR: finding the widest turn of the course takes a moment, so it is worked out once
+const turned = new WeakMap<Pack, ReturnType<typeof turnedMap>>();
+function turnedMap(pack: Pack) {
+  const o = centroidOf(pack.holes[0]!.green);
+  const flat = (a: LatLng[]) => a.map((q) => toMeters(o, q));
+  const holes = pack.holes.map((h) => ({ n: h.n, line: flat(h.line ?? []), green: flat(h.green), water: h.hazards.filter((z) => z.type === "water").map((z) => flat(z.polygon)) }));
+  const pts = holes.flatMap((h) => [...h.line, ...h.green]);
+  let best = { a: 0, ratio: 0 };
+  for (let d = 0; d < 180; d += 5) {
+    const a = (d * Math.PI) / 180;
+    const xs = pts.map((q) => q.x * Math.cos(a) - q.y * Math.sin(a));
+    const ys = pts.map((q) => q.x * Math.sin(a) + q.y * Math.cos(a));
+    const ratio = (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys));
+    if (ratio > best.ratio) best = { a, ratio };
+  }
+  const turn = (q: Pt): Pt => ({ x: q.x * Math.cos(best.a) - q.y * Math.sin(best.a), y: q.x * Math.sin(best.a) + q.y * Math.cos(best.a) });
+  const t = pts.map(turn);
+  return { holes: holes.map((h) => ({ n: h.n, line: h.line.map(turn), green: h.green.map(turn), water: h.water.map((z) => z.map(turn)) })), x0: Math.min(...t.map((q) => q.x)), x1: Math.max(...t.map((q) => q.x)), y0: Math.min(...t.map((q) => q.y)), y1: Math.max(...t.map((q) => q.y)) };
+}
+
 // NHR: course map component; decorative, so screen readers get one short label
-export function CourseMap({ pack, height = 250, highlight }: { pack: Pack; height?: number; highlight?: number[] }) {
+export const CourseMap = memo(function CourseMap({ pack, height = 250, highlight }: { pack: Pack; height?: number; highlight?: number[] }) {
   const { p } = useLook();
   const [w, setW] = useState(360);
   const g = useMemo(() => {
-    const o = centroidOf(pack.holes[0]!.green);
-    const flat = (a: LatLng[]) => a.map((q) => toMeters(o, q));
-    const holes = pack.holes.map((h) => ({ n: h.n, line: flat(h.line ?? []), green: flat(h.green), water: h.hazards.filter((z) => z.type === "water").map((z) => flat(z.polygon)) }));
-    const pts = holes.flatMap((h) => [...h.line, ...h.green]);
-    let best = { a: 0, ratio: 0 };
-    for (let d = 0; d < 180; d += 5) {
-      const a = (d * Math.PI) / 180;
-      const xs = pts.map((q) => q.x * Math.cos(a) - q.y * Math.sin(a));
-      const ys = pts.map((q) => q.x * Math.sin(a) + q.y * Math.cos(a));
-      const ratio = (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys));
-      if (ratio > best.ratio) best = { a, ratio };
-    }
-    const turn = (q: Pt): Pt => ({ x: q.x * Math.cos(best.a) - q.y * Math.sin(best.a), y: q.x * Math.sin(best.a) + q.y * Math.cos(best.a) });
-    const t = pts.map(turn);
-    return { holes: holes.map((h) => ({ n: h.n, line: h.line.map(turn), green: h.green.map(turn), water: h.water.map((z) => z.map(turn)) })), x0: Math.min(...t.map((q) => q.x)), x1: Math.max(...t.map((q) => q.x)), y0: Math.min(...t.map((q) => q.y)), y1: Math.max(...t.map((q) => q.y)) };
+    const kept = turned.get(pack);
+    if (kept) return kept;
+    const made = turnedMap(pack);
+    turned.set(pack, made);
+    return made;
   }, [pack]);
   const pad = 15;
   const s = Math.min((w - 2 * pad) / (g.x1 - g.x0), (height - 2 * pad) / (g.y1 - g.y0));
@@ -53,4 +63,4 @@ export function CourseMap({ pack, height = 250, highlight }: { pack: Pack; heigh
       </Svg>
     </View>
   );
-}
+}, (a, b) => a.pack === b.pack && a.height === b.height && String(a.highlight) === String(b.highlight));
