@@ -16,10 +16,10 @@ export default function Slider({ value, onChange }: { value: number; onChange: (
   };
   const pan = PanResponder.create({ onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderGrant: (e) => set(e.nativeEvent.locationX), onPanResponderMove: (e) => set(e.nativeEvent.locationX) });
   return (
-    <View accessibilityRole="adjustable" accessibilityLabel="Walk along the hole" accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} {...pan.panHandlers} style={{ height: 44, justifyContent: "center" }}>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: p.surface2 }} />
-      <View style={{ position: "absolute", left: 0, width: `${v * 100}%`, height: 6, borderRadius: 3, backgroundColor: p.accent }} />
-      <View style={{ position: "absolute", left: v * w - 12, width: 24, height: 24, borderRadius: 12, backgroundColor: p.accent }} />
+    <View accessibilityRole="adjustable" accessibilityLabel="Walk along the hole" accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} {...pan.panHandlers} style={{ height: 52, justifyContent: "center" }}>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: p.surface2 }} />
+      <View style={{ position: "absolute", left: 0, width: `${v * 100}%`, height: 8, borderRadius: 4, backgroundColor: p.accent }} />
+      <View style={{ position: "absolute", left: Math.max(0, Math.min(w - 28, v * w - 14)), width: 28, height: 28, borderRadius: 14, backgroundColor: p.accent, borderWidth: 3, borderColor: p.surface }} />
     </View>
   );
 }

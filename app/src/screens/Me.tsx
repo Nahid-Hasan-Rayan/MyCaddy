@@ -1,76 +1,76 @@
 // NHR - Nahid Hasan Rayan
-// Me.tsx: identity, themes, caddy, play settings, display, data and privacy
+// Me.tsx: identity, look, caddy, play settings, alerts, data and privacy
 import React, { useState } from "react";
 import { TextInput, View } from "react-native";
 import { useApp } from "../state";
-import { Button, Card, H2, H3, Row, Screen, Seg, Sheet, Small, T, Toggle, useLook } from "../ui/kit";
-import { THEMES } from "../core/settings";
-import { PALETTES, THEME_LABEL } from "../ui/theme";
+import { Button, Group, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
+import { ThemePicker } from "../ui/ThemePicker";
+import { Mark } from "../ui/icons";
+import { shownName } from "../core/settings";
 import appJson from "../../app.json";
 
 // NHR: me screen
 export function Me() {
   const app = useApp();
   const { p } = useLook();
+  const field = useField();
   const s = app.settings;
   const [del, setDel] = useState(false);
-  const input = { fontSize: 17, color: p.ink, borderWidth: 1, borderColor: p.line, borderRadius: 12, padding: 12, minHeight: 48, backgroundColor: p.surface } as const;
+  const name = shownName(s);
   return (
     <Screen>
-      <H2>Me</H2>
-      <H3>How others see you</H3>
-      <Small>Real name or alias, your choice. MyCaddy never asks for proof of identity.</Small>
-      <TextInput accessibilityLabel="Real name" placeholder="Real name" placeholderTextColor={p.muted} value={s.identity.real} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, real: t } })} style={[input, { marginTop: 6 }]} />
-      <TextInput accessibilityLabel="Alias" placeholder="Alias" placeholderTextColor={p.muted} value={s.identity.alias} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, alias: t } })} style={[input, { marginTop: 6 }]} />
-      <Seg label="Shown name" options={[["alias", "Show alias"], ["real", "Show real name"]]} value={s.identity.useAlias ? "alias" : "real"} onChange={(v) => void app.update({ identity: { ...s.identity, useAlias: v === "alias" } })} />
-      <H3>Theme</H3>
-      <Row style={{ flexWrap: "wrap" }}>
-        {THEMES.map((t) => (
-          <Card key={t} onPress={() => void app.update({ theme: t })} tone={s.theme === t ? "selected" : undefined} style={{ width: 96, padding: 8, alignItems: "center" }}>
-            <View style={{ width: 60, height: 32, borderRadius: 8, flexDirection: "row", overflow: "hidden" }}><View style={{ flex: 1, backgroundColor: PALETTES[t].bg }} /><View style={{ flex: 1, backgroundColor: PALETTES[t].accent }} /></View>
-            <Small center>{THEME_LABEL[t]}</Small>
-          </Card>
-        ))}
+      <H1>{name === "You" ? "Your settings" : name}</H1>
+      <T muted>Everything here stays on this phone.</T>
+      <Group title="Name on the scorecard" note="MyCaddy never asks for proof of identity.">
+        <Item label="Show"><Track label="Shown name" options={[["alias", "Alias"], ["real", "Real name"]]} value={s.identity.useAlias ? "alias" : "real"} onChange={(v) => void app.update({ identity: { ...s.identity, useAlias: v === "alias" } })} /></Item>
+        <Item last label={s.identity.useAlias ? "Alias" : "Real name"}>
+          {s.identity.useAlias
+            ? <TextInput key="alias" accessibilityLabel="Alias" placeholder="Choose an alias" placeholderTextColor={field.placeholderTextColor} value={s.identity.alias} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, alias: t } })} style={field.style} />
+            : <TextInput key="real" accessibilityLabel="Real name" placeholder="Your name" placeholderTextColor={field.placeholderTextColor} value={s.identity.real} maxLength={24} onChangeText={(t) => void app.update({ identity: { ...s.identity, real: t } })} style={field.style} />}
+        </Item>
+      </Group>
+      <H3>Look</H3>
+      <ThemePicker />
+      <Group title="Caddy">
+        <Item label="Name"><TextInput accessibilityLabel="Caddy name" value={s.caddyName} maxLength={20} onChangeText={(t) => void app.update({ caddyName: t || "Bayu" })} style={field.style} /></Item>
+        <Item label="Speaks to you in"><Track label="Your language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
+        <Item label="Caddie card in" hint="For the person carrying your bag"><Track label="Caddie language" options={[["ms", "Bahasa Melayu"], ["en", "English"]]} value={s.caddieLang} onChange={(v) => void app.update({ caddieLang: v })} /></Item>
+        <Item label="How much it talks" hint={s.talk === "auto" ? "Says less when you are busy" : undefined}><Seg label="Talk level" options={[["auto", "Automatic"], ["full", "Full"], ["brief", "Brief"], ["silent", "Only when asked"]]} value={s.talk} onChange={(v) => void app.update({ talk: v })} /></Item>
+        <Toggle label="Speak out loud" value={s.speak} onChange={(v) => void app.update({ speak: v })} />
+        <Toggle last label="Pre-shot routine cue" hint="One short line after club advice" value={s.routine} onChange={(v) => void app.update({ routine: v })} />
+      </Group>
+      <Group title="Play">
+        <Item label="Mode"><Seg label="Mode" options={[["play", "Play"], ["learn", "Learn"], ["relax", "Relax"], ["practice", "Practice"], ["competition", "Competition"]]} value={s.mode} onChange={(v) => void app.update({ mode: v })} /></Item>
+        <Row style={{ justifyContent: "space-between", minHeight: 68, borderBottomWidth: 1, borderBottomColor: p.bg }}>
+          <T weight="600">Handicap index</T>
+          <Row><IconButton tone="filled" name="minus" label="Lower handicap" onPress={() => void app.update({ handicapIndex: Math.max(-10, s.handicapIndex - 1) })} /><Num size={30} style={{ minWidth: 46, textAlign: "center" }}>{s.handicapIndex}</Num><IconButton tone="filled" name="plus" label="Higher handicap" onPress={() => void app.update({ handicapIndex: Math.min(54, s.handicapIndex + 1) })} /></Row>
+        </Row>
+        <Item last label="Distances in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
+      </Group>
+      <Group title="Alerts">
+        <Toggle label="Lightning, heat and daylight" hint="Always on" value disabled onChange={() => {}} />
+        <Toggle label="Pace of play" value={s.alerts.pace} onChange={(v) => void app.update({ alerts: { ...s.alerts, pace: v } })} />
+        <Toggle label="Insights from my history" value={s.alerts.insights} onChange={(v) => void app.update({ alerts: { ...s.alerts, insights: v } })} />
+        <Toggle last label="First-tee reminder about monkeys" value={s.alerts.wildlife} onChange={(v) => void app.update({ alerts: { ...s.alerts, wildlife: v } })} />
+      </Group>
+      <Group title="Display and battery">
+        <Item label="Text size"><Track label="Text size" options={[[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]]} value={s.textScale} onChange={(v) => void app.update({ textScale: v })} /></Item>
+        <Toggle label="Battery saver" hint="Draws a plain map" value={s.saver} onChange={(v) => void app.update({ saver: v })} />
+        <Toggle last label="Demo mode" hint="Simulates a walk along the hole, for indoors" value={s.demoGps} onChange={(v) => void app.update({ demoGps: v })} />
+      </Group>
+      <H3>Your data</H3>
+      <T muted>Nothing leaves this phone in a solo round. There is no account and no analytics. Your location measures distances and is never stored.</T>
+      <Button style={{ marginTop: 14 }} kind="alt" title="Export my data" onPress={() => void app.exportAll()} />
+      <Button style={{ marginTop: 10 }} kind="ghost" title="Delete everything" onPress={() => setDel(true)} />
+      <Row gap={12} style={{ marginTop: 28, alignItems: "flex-start" }}>
+        <Mark size={34} ink={p.accent} flag={p.pin} />
+        <View style={{ flex: 1 }}><T size={14} weight="700">{`MyCaddy ${appJson.expo.version}`}</T><Small>Course map © OpenStreetMap contributors (ODbL). Ditches traced by BSCT from imagery. Not certified for competition use.</Small></View>
       </Row>
-      <H3>Caddy</H3>
-      <TextInput accessibilityLabel="Caddy name" value={s.caddyName} maxLength={20} onChangeText={(t) => void app.update({ caddyName: t || "Bayu" })} style={input} />
-      <Small>Your language</Small>
-      <Seg label="Your language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} />
-      <Small>Your human caddie's language</Small>
-      <Seg label="Caddie language" options={[["ms", "Bahasa Melayu"], ["en", "English"]]} value={s.caddieLang} onChange={(v) => void app.update({ caddieLang: v })} />
-      <Small>Talk level</Small>
-      <Seg label="Talk level" options={[["auto", "Automatic"], ["full", "Full"], ["brief", "Brief"], ["silent", "Only when asked"]]} value={s.talk} onChange={(v) => void app.update({ talk: v })} />
-      <Toggle label="Speak out loud" value={s.speak} onChange={(v) => void app.update({ speak: v })} />
-      <Toggle label="Pre-shot routine cue" value={s.routine} onChange={(v) => void app.update({ routine: v })} />
-      <H3>Play</H3>
-      <Seg label="Mode" options={[["learn", "Learn"], ["relax", "Relax"], ["play", "Play"], ["practice", "Practice"], ["competition", "Competition"]]} value={s.mode} onChange={(v) => void app.update({ mode: v })} />
-      <Small>Handicap index</Small>
-      <Row>
-        <Button kind="alt" title="−" label="Lower handicap" onPress={() => void app.update({ handicapIndex: Math.max(-10, s.handicapIndex - 1) })} />
-        <T size={24} weight="800" style={{ minWidth: 60, textAlign: "center" }}>{s.handicapIndex}</T>
-        <Button kind="alt" title="+" label="Higher handicap" onPress={() => void app.update({ handicapIndex: Math.min(54, s.handicapIndex + 1) })} />
-      </Row>
-      <Seg label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} />
-      <H3>Alerts</H3>
-      <Toggle label="Safety: lightning, heat, daylight" hint="Always on" value disabled onChange={() => {}} />
-      <Toggle label="Pace of play" value={s.alerts.pace} onChange={(v) => void app.update({ alerts: { ...s.alerts, pace: v } })} />
-      <Toggle label="Insights from my history" value={s.alerts.insights} onChange={(v) => void app.update({ alerts: { ...s.alerts, insights: v } })} />
-      <Toggle label="First-tee reminder about monkeys" value={s.alerts.wildlife} onChange={(v) => void app.update({ alerts: { ...s.alerts, wildlife: v } })} />
-      <H3>Display and battery</H3>
-      <Seg label="Text size" options={[[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]]} value={s.textScale} onChange={(v) => void app.update({ textScale: v })} />
-      <Toggle label="Battery saver" hint="Plain map" value={s.saver} onChange={(v) => void app.update({ saver: v })} />
-      <Toggle label="Demo mode" hint="Simulated GPS walk, for showing the app indoors" value={s.demoGps} onChange={(v) => void app.update({ demoGps: v })} />
-      <H3>Data and privacy</H3>
-      <Card><T weight="800">What leaves the phone</T><Small>Nothing. There is no account, no analytics and no server in a solo round. Location is used on the phone and never stored.</Small></Card>
-      <Button kind="alt" title="Export my data" onPress={() => void app.exportAll()} />
-      <Button kind="danger" title="Delete everything" onPress={() => setDel(true)} />
-      <Small>Course map © OpenStreetMap contributors (ODbL). Ditches traced by BSCT from imagery. Not certified for competition use.</Small>
-      <Small>{`MyCaddy version ${appJson.expo.version}`}</Small>
       <Sheet open={del} onClose={() => setDel(false)}>
         <H2>Delete everything?</H2>
-        <T>Scores, shots, your twin, practice, recall cards and settings are removed, along with the encryption key. This cannot be undone.</T>
-        <Button kind="danger" title="Delete" onPress={async () => { await app.wipe(); setDel(false); }} />
-        <Button kind="alt" title="Keep my data" onPress={() => setDel(false)} />
+        <T style={{ marginTop: 10 }}>Your scores, shots, bag, practice, recall cards and settings are removed, along with the encryption key. This cannot be undone.</T>
+        <Button style={{ marginTop: 20 }} kind="alt" title="Keep my data" onPress={() => setDel(false)} />
+        <Button style={{ marginTop: 10 }} kind="danger" title="Delete everything" onPress={async () => { await app.wipe(); setDel(false); }} />
       </Sheet>
     </Screen>
   );

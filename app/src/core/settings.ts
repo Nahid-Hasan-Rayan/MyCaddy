@@ -47,6 +47,11 @@ export function readSettings(raw: unknown): Settings {
   return r.success ? r.data : Settings.parse({});
 }
 
+// NHR: the name other people see; an empty choice is never replaced by the other name
+export function shownName(s: Settings): string {
+  return (s.identity.useAlias ? s.identity.alias : s.identity.real).trim() || "You";
+}
+
 // NHR: metres or yards for display only; everything is stored in metres
 export function show(m: number, units: Settings["units"]): number {
   return Math.round(units === "yd" ? m * 1.0936 : m);

@@ -22,6 +22,11 @@ export function shotProblem(d: number): "short" | "long" | null {
   return d < MIN_SHOT_M ? "short" : null;
 }
 
+// NHR: advice belongs to the spot it was asked from; it expires once the golfer has walked on
+export function adviceExpired(asked: LatLng, now: LatLng, giveOrTake: number): boolean {
+  return haversine(asked, now) > Math.max(10, giveOrTake);
+}
+
 // NHR: keeps fixes taken while the golfer stands still and averages them
 export class FixWindow {
   private fixes: Fix[] = [];

@@ -1,9 +1,10 @@
 // NHR - Nahid Hasan Rayan
 // kit.tsx: the shared building blocks; 48 dp touch targets, scaled text, theme colours
-import React, { createContext, useContext, type ReactNode } from "react";
+import React, { createContext, useContext, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PALETTES, radius, space, TOUCH, type, type Palette } from "./theme";
+import { NUMERALS, PALETTES, radius, space, TOUCH, type, type Palette } from "./theme";
+import { Icon, type IconName } from "./icons";
 import type { ThemeName } from "../core/settings";
 
 interface Look {
@@ -19,33 +20,42 @@ export function ThemeProvider({ theme, scale, children }: { theme: ThemeName; sc
 // NHR: use look
 export const useLook = () => useContext(LookCtx);
 
-type TProps = { children: ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: "500" | "600" | "700" | "800"; color?: string; center?: boolean; muted?: boolean; numberOfLines?: number };
+type TProps = { children: ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: "400" | "500" | "600" | "700" | "800"; color?: string; center?: boolean; muted?: boolean; tight?: boolean; numberOfLines?: number };
 
 // NHR: all text goes through here so text scale and colour stay consistent
-export function T({ children, style, size = type.body, weight = "500", color, center, muted, numberOfLines }: TProps) {
+export function T({ children, style, size = type.body, weight = "400", color, center, muted, tight, numberOfLines }: TProps) {
   const { p, scale } = useLook();
   return (
-    <Text numberOfLines={numberOfLines} maxFontSizeMultiplier={1.6} style={[{ fontSize: size * scale, fontWeight: weight, color: color ?? (muted ? p.muted : p.ink), textAlign: center ? "center" : "left", lineHeight: size * scale * 1.3 }, style]}>
+    <Text numberOfLines={numberOfLines} maxFontSizeMultiplier={1.6} style={[{ fontSize: size * scale, fontWeight: weight, color: color ?? (muted ? p.muted : p.ink), textAlign: center ? "center" : "left", lineHeight: size * scale * (tight ? 1.15 : 1.35) }, style]}>
       {children}
     </Text>
   );
 }
+// NHR: numbers in narrow, equal-width figures; the size is capped so three digits always fit
+export function Num({ children, size, color, style, label }: { children: ReactNode; size: number; color?: string; style?: StyleProp<TextStyle>; label?: string }) {
+  const { p, scale } = useLook();
+  const s = size * Math.min(scale, 1.15);
+  return <Text accessibilityLabel={label} maxFontSizeMultiplier={1.15} style={[{ fontFamily: NUMERALS, fontSize: s, lineHeight: s * 1.02, fontWeight: "700", color: color ?? p.ink, fontVariant: ["tabular-nums"], includeFontPadding: false }, style]}>{children}</Text>;
+}
 // NHR: h1
-export const H1 = ({ children }: { children: ReactNode }) => <T size={type.h1} weight="800" style={{ marginBottom: space.sm, letterSpacing: -0.5 }}>{children}</T>;
+export const H1 = ({ children, color }: { children: ReactNode; color?: string }) => <T size={type.h1} weight="800" color={color} tight style={{ letterSpacing: -0.8, marginBottom: 2 }}>{children}</T>;
 // NHR: h2
-export const H2 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <T size={type.h2} weight="800" style={[{ marginBottom: space.xs }, style]}>{children}</T>;
+export const H2 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <T size={type.h2} weight="800" style={[{ letterSpacing: -0.4 }, style]}>{children}</T>;
 // NHR: h3
-export const H3 = ({ children }: { children: ReactNode }) => <T size={15} weight="800" style={{ marginTop: space.lg, marginBottom: space.sm }}>{children}</T>;
+export const H3 = ({ children }: { children: ReactNode }) => <T size={type.body} weight="700" style={{ marginTop: space.xl, marginBottom: space.sm }}>{children}</T>;
 // NHR: small component
-export const Small = ({ children, color, center }: { children: ReactNode; color?: string; center?: boolean }) => <T size={type.small} muted color={color} center={center}>{children}</T>;
+export const Small = ({ children, color, center, style }: { children: ReactNode; color?: string; center?: boolean; style?: StyleProp<TextStyle> }) => <T size={type.small} muted color={color} center={center} style={style}>{children}</T>;
 
-// NHR: screen component
-export function Screen({ children, scroll = true, footer }: { children: ReactNode; scroll?: boolean; footer?: ReactNode }) {
+// NHR: screen component; bleed is drawn edge to edge, dock stays in view above the footer buttons
+export function Screen({ children, bleed, dock, footer }: { children: ReactNode; bleed?: ReactNode; dock?: ReactNode; footer?: ReactNode }) {
   const { p } = useLook();
-  const body = <View style={{ padding: space.lg, paddingBottom: footer ? 110 : space.xl }}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: p.bg }}>
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{body}</ScrollView> : body}
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {bleed}
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xl }}>{children}</View>
+      </ScrollView>
+      {dock ? <View style={{ paddingHorizontal: 12, paddingBottom: 10 }}>{dock}</View> : null}
       {footer ? <View style={[styles.footer, { backgroundColor: p.bg, borderTopColor: p.line }]}>{footer}</View> : null}
     </View>
   );
@@ -53,36 +63,60 @@ export function Screen({ children, scroll = true, footer }: { children: ReactNod
 
 type BtnKind = "primary" | "alt" | "danger" | "ghost";
 // NHR: button component
-export function Button({ title, onPress, kind = "primary", disabled, flex, label, busy }: { title: string; onPress: () => void; kind?: BtnKind; disabled?: boolean; flex?: number; label?: string; busy?: boolean }) {
+export function Button({ title, onPress, kind = "primary", disabled, flex, label, busy, icon, style }: { title: string; onPress: () => void; kind?: BtnKind; disabled?: boolean; flex?: number; label?: string; busy?: boolean; icon?: IconName; style?: StyleProp<ViewStyle> }) {
   const { p, scale } = useLook();
   const bg = kind === "primary" ? p.accent : kind === "danger" ? p.danger : kind === "alt" ? p.surface2 : "transparent";
-  const fg = kind === "primary" ? p.onAccent : kind === "danger" ? "#ffffff" : p.accent;
+  const fg = kind === "primary" ? p.onAccent : kind === "danger" ? (p.dark ? "#1a0503" : "#ffffff") : kind === "alt" ? p.ink : p.accent;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label ?? title} accessibilityState={{ disabled: !!disabled }} disabled={disabled || busy} onPress={onPress}
-      style={({ pressed }) => [styles.btn, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }], flex }]}>
-      {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontSize: 16 * scale, fontWeight: "800" }}>{title}</Text>}
+      style={({ pressed }) => [styles.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1, flex }, style]}>
+      {busy ? <ActivityIndicator color={fg} /> : <>{icon ? <Icon name={icon} size={20} color={fg} width={2.4} /> : null}<Text maxFontSizeMultiplier={1.4} style={{ color: fg, fontSize: 17 * scale, fontWeight: "700", textAlign: "center" }}>{title}</Text></>}
+    </Pressable>
+  );
+}
+
+// NHR: a round 48 dp button that holds only an icon
+export function IconButton({ name, label, onPress, disabled, tone = "plain" }: { name: IconName; label: string; onPress: () => void; disabled?: boolean; tone?: "plain" | "filled" }) {
+  const { p } = useLook();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: "center", justifyContent: "center", backgroundColor: tone === "filled" ? p.surface2 : pressed ? p.surface2 : "transparent", opacity: disabled ? 0.3 : 1 })}>
+      <Icon name={name} color={p.ink} width={2.4} />
     </Pressable>
   );
 }
 
 // NHR: card component
-export function Card({ children, onPress, tone, style }: { children: ReactNode; onPress?: () => void; tone?: "selected" | "warn" | "hero"; style?: StyleProp<ViewStyle> }) {
+export function Card({ children, onPress, tone, style, label }: { children: ReactNode; onPress?: () => void; tone?: "selected" | "warn" | "hero"; style?: StyleProp<ViewStyle>; label?: string }) {
   const { p } = useLook();
-  const border = tone === "selected" ? p.accent : tone === "warn" ? p.danger : p.line;
-  const s: StyleProp<ViewStyle> = [styles.card, { backgroundColor: tone === "hero" ? p.accent : p.surface, borderColor: tone === "hero" ? p.accent : border, borderWidth: tone === "selected" ? 2 : 1 }, style];
-  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s, { opacity: pressed ? 0.9 : 1 }]}>{children}</Pressable> : <View style={s}>{children}</View>;
+  const s: StyleProp<ViewStyle> = [styles.card, { backgroundColor: tone === "hero" ? p.accent : p.surface, borderColor: tone === "selected" ? p.accent : tone === "warn" ? p.danger : p.surface, borderWidth: tone === "selected" || tone === "warn" ? 2 : 0 }, style];
+  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s, { opacity: pressed ? 0.85 : 1 }]}>{children}</Pressable> : <View style={s}>{children}</View>;
 }
 
-// NHR: seg component
-export function Seg<V extends string | number>({ options, value, onChange, label }: { options: [V, string][]; value: V; onChange: (v: V) => void; label?: string }) {
+// NHR: choice chips; scroll keeps a long list such as the bag on one line
+export function Seg<V extends string | number>({ options, value, onChange, label, scroll }: { options: [V, string][]; value: V | null; onChange: (v: V) => void; label?: string; scroll?: boolean }) {
+  const { p, scale } = useLook();
+  const chips = options.map(([v, l]) => {
+    const on = v === value;
+    return (
+      <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }} accessibilityLabel={l} onPress={() => onChange(v)} style={[styles.chip, { backgroundColor: on ? p.accent : p.surface, borderColor: on ? p.accent : p.line }]}>
+        <Text maxFontSizeMultiplier={1.4} style={{ color: on ? p.onAccent : p.ink, fontWeight: on ? "700" : "500", fontSize: 15 * scale }}>{l}</Text>
+      </Pressable>
+    );
+  });
+  if (scroll) return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={label} style={{ marginHorizontal: -space.lg }} contentContainerStyle={{ gap: 8, paddingHorizontal: space.lg, paddingVertical: 4 }}>{chips}</ScrollView>;
+  return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.seg}>{chips}</View>;
+}
+
+// NHR: an equal-width switch between two to four views or values
+export function Track<V extends string | number>({ options, value, onChange, label }: { options: [V, string][]; value: V; onChange: (v: V) => void; label?: string }) {
   const { p, scale } = useLook();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.seg}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.track, { backgroundColor: p.surface2 }]}>
       {options.map(([v, l]) => {
         const on = v === value;
         return (
-          <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => onChange(v)} style={[styles.segBtn, { backgroundColor: on ? p.accent : p.surface, borderColor: on ? p.accent : p.line }]}>
-            <Text style={{ color: on ? p.onAccent : p.ink, fontWeight: "700", fontSize: 14 * scale }}>{l}</Text>
+          <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }} accessibilityLabel={l} onPress={() => onChange(v)} style={[styles.trackItem, on && { backgroundColor: p.dark ? p.accent : p.surface }]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: on ? (p.dark ? p.onAccent : p.ink) : p.muted, fontWeight: on ? "700" : "600", fontSize: 15 * Math.min(scale, 1.15) }}>{l}</Text>
           </Pressable>
         );
       })}
@@ -90,16 +124,54 @@ export function Seg<V extends string | number>({ options, value, onChange, label
   );
 }
 
-// NHR: toggle component
-export function Toggle({ label, hint, value, onChange, disabled }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+// NHR: a titled list of settings rows on one surface
+export function Group({ title, children, note }: { title?: string; children: ReactNode; note?: string }) {
   const { p } = useLook();
   return (
-    <View style={[styles.toggle, { borderBottomColor: p.line }]}>
+    <View>
+      {title ? <H3>{title}</H3> : null}
+      <View style={{ backgroundColor: p.surface, borderRadius: radius.md, paddingHorizontal: space.md + 2, paddingVertical: 4 }}>{children}</View>
+      {note ? <Small style={{ marginTop: 6 }}>{note}</Small> : null}
+    </View>
+  );
+}
+
+// NHR: one labelled control inside a group
+export function Item({ label, hint, children, last }: { label: string; hint?: string; children: ReactNode; last?: boolean }) {
+  const { p } = useLook();
+  return (
+    <View style={{ paddingVertical: 12, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: p.line, gap: 8 }}>
+      <View><T weight="600">{label}</T>{hint ? <Small>{hint}</Small> : null}</View>
+      {children}
+    </View>
+  );
+}
+
+// NHR: hides the less-used choices behind one line that says what they are set to
+export function Fold({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
+  const { p } = useLook();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ backgroundColor: p.surface, borderRadius: radius.md, marginTop: space.lg, paddingHorizontal: space.md + 2 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", minHeight: 64, paddingVertical: 10 }}>
+        <View style={{ flex: 1 }}><T weight="700">{title}</T><Small>{summary}</Small></View>
+        <Icon name={open ? "up" : "down"} color={p.muted} />
+      </Pressable>
+      {open ? <View style={{ paddingBottom: 12 }}>{children}</View> : null}
+    </View>
+  );
+}
+
+// NHR: toggle component
+export function Toggle({ label, hint, value, onChange, disabled, last }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; last?: boolean }) {
+  const { p } = useLook();
+  return (
+    <View style={[styles.toggle, { borderBottomColor: p.line, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth }]}>
       <View style={{ flex: 1, paddingRight: space.md }}>
-        <T>{label}</T>
+        <T weight="600">{label}</T>
         {hint ? <Small>{hint}</Small> : null}
       </View>
-      <Switch accessibilityLabel={label} disabled={disabled} value={value} onValueChange={onChange} trackColor={{ true: p.accent, false: p.line }} />
+      <Switch accessibilityLabel={label} disabled={disabled} value={value} onValueChange={onChange} thumbColor={value ? p.onAccent : p.dark ? p.muted : "#ffffff"} trackColor={{ true: p.accent, false: p.dark ? p.line : "#8fa39a" }} {...({ activeThumbColor: p.onAccent } as object)} />
     </View>
   );
 }
@@ -107,10 +179,10 @@ export function Toggle({ label, hint, value, onChange, disabled }: { label: stri
 // NHR: badge component
 export function Badge({ text, tone = "normal" }: { text: string; tone?: "normal" | "warn" | "gold" }) {
   const { p } = useLook();
-  const c = tone === "warn" ? p.danger : tone === "gold" ? p.gold : p.accent;
+  const c = tone === "warn" ? p.danger : tone === "gold" ? p.gold : p.ink;
   return (
-    <View style={{ alignSelf: "flex-start", borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: p.surface2 }}>
-      <Text style={{ color: c, fontSize: 12, fontWeight: "800" }}>{text}</Text>
+    <View style={{ alignSelf: "flex-start", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: p.surface2 }}>
+      <Text maxFontSizeMultiplier={1.4} style={{ color: c, fontSize: 13, fontWeight: "700" }}>{text}</Text>
     </View>
   );
 }
@@ -125,22 +197,30 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
-      <View style={[styles.sheet, { backgroundColor: p.surface, paddingBottom: space.lg + bottom }]}>
+      <View style={[styles.sheet, { backgroundColor: p.bg, paddingBottom: space.lg + bottom }]}>
         <View style={[styles.grab, { backgroundColor: p.line }]} />
-        <ScrollView keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
       </View>
     </Modal>
   );
 }
 
+// NHR: text field style shared by every input
+export function useField() {
+  const { p, scale } = useLook();
+  return { placeholderTextColor: p.muted, style: { fontSize: 17 * scale, color: p.ink, borderWidth: 1, borderColor: p.line, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 52, backgroundColor: p.surface } as const };
+}
+
 const styles = StyleSheet.create({
-  btn: { minHeight: 52, borderRadius: radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: space.lg, marginTop: space.sm },
-  card: { borderRadius: 18, padding: 14, marginVertical: space.sm - 2 },
-  seg: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginVertical: space.xs },
-  segBtn: { minHeight: 42, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  toggle: { flexDirection: "row", alignItems: "center", minHeight: TOUCH + 8, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 6 },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: 4, paddingBottom: space.lg, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: "row", gap: space.sm },
-  scrim: { flex: 1, backgroundColor: "rgba(5,8,6,0.5)" },
-  sheet: { maxHeight: "88%", borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: space.lg, paddingTop: space.sm },
+  btn: { minHeight: 56, borderRadius: radius.md, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: space.lg },
+  card: { borderRadius: radius.md, padding: space.lg, marginTop: space.sm },
+  seg: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { minHeight: TOUCH, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  track: { flexDirection: "row", borderRadius: radius.md, padding: 4 },
+  trackItem: { flex: 1, minHeight: TOUCH, borderRadius: radius.sm + 2, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  toggle: { flexDirection: "row", alignItems: "center", minHeight: TOUCH + 12, paddingVertical: 8 },
+  footer: { paddingHorizontal: space.lg, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: "row", gap: 10 },
+  scrim: { flex: 1, backgroundColor: "rgba(4,14,11,0.55)" },
+  sheet: { maxHeight: "90%", borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg, paddingTop: space.sm },
   grab: { width: 40, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: space.md },
 });

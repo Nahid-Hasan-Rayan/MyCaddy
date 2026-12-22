@@ -4,10 +4,11 @@ import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import Svg, { Path } from "react-native-svg";
 import { AppProvider, useApp } from "./state";
 import { composePorts } from "./compose";
-import { Button, T, ThemeProvider, useLook, Small } from "./ui/kit";
+import { Button, T, ThemeProvider, useLook } from "./ui/kit";
+import { Icon, Mark } from "./ui/icons";
+import { shownName } from "./core/settings";
 import { Onboarding } from "./screens/Onboarding";
 import { Play } from "./screens/Play";
 import { Improve } from "./screens/Improve";
@@ -16,12 +17,6 @@ import { Me } from "./screens/Me";
 import { Safety } from "./screens/Safety";
 
 type Tab = "play" | "improve" | "caddy" | "me";
-const ICONS: Record<Tab, string> = {
-  play: "M7 21V3l11 5-11 5",
-  improve: "M3 17l6-6 4 4 8-8M15 7h6v6",
-  caddy: "M4 5h16v10H9l-5 4z",
-  me: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6",
-};
 const LABEL: Record<Tab, string> = { play: "Play", improve: "Improve", caddy: "Caddy", me: "Me" };
 
 // NHR: app component
@@ -52,6 +47,7 @@ function Shell() {
   const [safety, setSafety] = useState(false);
   const { bottom } = useSafeAreaInsets();
   if (!app.ready) return <View style={[styles.fill, { backgroundColor: p.bg, alignItems: "center", justifyContent: "center" }]}><ActivityIndicator color={p.accent} /></View>;
+  const name = shownName(app.settings);
   const competition = app.round?.handicapRound || app.settings.mode === "competition";
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: p.bg }]} edges={["top", "left", "right"]}>
@@ -61,13 +57,16 @@ function Shell() {
       ) : (
         <>
           <View style={styles.header}>
-            <Small>{app.round && !app.round.ended ? `${app.course.pack.name.split(" ").slice(0, 2).join(" ")} · hole ${app.round.current}` : `Hi, ${app.settings.identity.useAlias && app.settings.identity.alias ? app.settings.identity.alias : "golfer"}`}</Small>
-            <Pressable accessibilityRole="button" accessibilityLabel="Safety centre" onPress={() => setSafety(true)} style={[styles.shield, { borderColor: p.line, backgroundColor: p.surface }]}>
-              <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" stroke={p.accent} strokeWidth={2.4} fill="none" /></Svg>
-              <Text style={{ color: p.accent, fontWeight: "800", fontSize: 13 }}>Safety</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
+              <Mark size={26} ink={p.accent} flag={p.pin} />
+              <T weight="700" numberOfLines={1} style={{ flex: 1 }}>{app.round && !app.round.ended ? app.course.pack.name.split(" Golf")[0]! : name === "You" ? "MyCaddy" : `Hello, ${name}`}</T>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Safety centre" onPress={() => setSafety(true)} style={({ pressed }) => [styles.shield, { backgroundColor: pressed ? p.line : p.surface2 }]}>
+              <Icon name="shield" size={19} color={p.ink} width={2.2} />
+              <Text maxFontSizeMultiplier={1.3} style={{ color: p.ink, fontWeight: "700", fontSize: 15 }}>Safety</Text>
             </Pressable>
           </View>
-          {competition ? <View style={[styles.banner, { backgroundColor: p.danger }]}><Text style={styles.bannerText}>{!app.settings.distanceAllowed ? "Competition: scoring only" : app.round?.handicapRound ? "Handicap round: no advice" : "Competition: no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: "#2b3430" }]}><Text style={styles.bannerText}>{app.settings.caddyName} is quiet. Safety alerts still sound.</Text></View> : app.demo.on && app.round ? <View style={[styles.banner, { backgroundColor: p.gold }]}><Text style={styles.bannerText}>Demo mode: simulated GPS</Text></View> : null}
+          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.settings.caddyName} is quiet. Safety alerts still sound.</Text></View> : app.demo.on && app.round ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>Demo mode, GPS is simulated</Text></View> : null}
           <View style={styles.fill}>
             {tab === "play" && <Play />}
             {tab === "improve" && <Improve />}
@@ -79,10 +78,9 @@ function Shell() {
               const on = t === tab;
               return (
                 <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={LABEL[t]} onPress={() => setTab(t)} style={styles.tab}>
-                  <View style={[styles.pill, on && { backgroundColor: p.surface2 }]}>
-                    <Svg width={22} height={22} viewBox="0 0 24 24"><Path d={ICONS[t]} stroke={on ? p.accent : p.muted} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-                  </View>
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: on ? p.accent : p.muted }}>{LABEL[t]}</Text>
+                  <View style={{ position: "absolute", top: 0, width: 34, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? p.accent : "transparent" }} />
+                  <Icon name={t} size={24} color={on ? p.accent : p.muted} width={on ? 2.5 : 2} />
+                  <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 13, fontWeight: on ? "700" : "600", color: on ? p.accent : p.muted }}>{LABEL[t]}</Text>
                 </Pressable>
               );
             })}
@@ -95,26 +93,24 @@ function Shell() {
           <View accessibilityRole="alert" style={[styles.alert, { backgroundColor: p.surface, borderTopColor: p.danger }]}>
             <T size={24} weight="800" color={p.danger}>{app.alert?.title}</T>
             <T size={18} style={{ marginTop: 8 }}>{app.alert?.text}</T>
-            <Small>Safety alerts sound even when the caddy is quiet.</Small>
-            <Button title="Understood" onPress={app.dismiss} />
+            <Button style={{ marginTop: 18 }} title="I understand" onPress={app.dismiss} />
           </View>
         </View>
       </Modal>
-      {app.toast ? <View pointerEvents="none" style={[styles.toast, { bottom: 160 + bottom }]}><Text style={{ color: "#fff", fontWeight: "600" }}>{app.toast}</Text></View> : null}
+      {app.toast ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.toast, { bottom: 160 + bottom, backgroundColor: p.ink }]}><Text style={{ color: p.bg, fontWeight: "600", fontSize: 16 }}>{app.toast}</Text></View> : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 6 },
-  shield: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, minHeight: 40 },
-  banner: { paddingHorizontal: 18, paddingVertical: 7 },
-  bannerText: { color: "#fff", fontWeight: "800", fontSize: 13 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 8, gap: 10 },
+  shield: { flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 999, paddingHorizontal: 16, minHeight: 48 },
+  banner: { paddingHorizontal: 18, paddingVertical: 8, marginBottom: 8 },
+  bannerText: { fontWeight: "700", fontSize: 15 },
   tabs: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth },
-  tab: { flex: 1, alignItems: "center", paddingTop: 8, paddingBottom: 6, minHeight: 60, gap: 2 },
-  pill: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 2 },
-  center: { flex: 1, backgroundColor: "rgba(5,8,6,0.55)", justifyContent: "center", padding: 18 },
-  alert: { borderRadius: 22, padding: 20, borderTopWidth: 8 },
-  toast: { position: "absolute", left: 16, right: 16, backgroundColor: "#111611", borderRadius: 14, padding: 12 },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 10, paddingBottom: 8, minHeight: 64, gap: 3 },
+  center: { flex: 1, backgroundColor: "rgba(4,14,11,0.6)", justifyContent: "center", padding: 18 },
+  alert: { borderRadius: 24, padding: 24, borderTopWidth: 10 },
+  toast: { position: "absolute", left: 18, right: 18, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
 });
