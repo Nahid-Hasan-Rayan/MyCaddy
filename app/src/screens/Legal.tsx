@@ -53,14 +53,21 @@ export function LegalGate() {
   const [ok, setOk] = useState(false);
   const [open, setOpen] = useState<LegalKind | null>(null);
   const ms = app.settings.lang === "ms";
+  const [del, setDel] = useState(false);
   return (
     <Screen footer={<Button flex={1} title={ms ? "Saya setuju" : "I agree"} disabled={!ok} onPress={() => void app.update({ legal: acceptNow(Date.now()) }).then(() => app.flash(ms ? "Terima kasih" : "Thank you"))} />}>
       <H1>{ms ? "Terma kami telah dikemas kini" : "Our terms have changed"}</H1>
       <T muted style={{ marginTop: 8 }}>{ms ? "Sila baca versi baharu. Data anda tidak berubah dan masih di telefon ini." : "Please read the new version. Your data has not changed and is still on this phone."}</T>
       <Button style={{ marginTop: 18 }} kind="alt" title={ms ? "Baca Terma Penggunaan" : "Read the Terms of Use"} onPress={() => setOpen("terms")} />
       <Button style={{ marginTop: 10 }} kind="alt" title={ms ? "Baca Notis Privasi" : "Read the Privacy Notice"} onPress={() => setOpen("privacy")} />
-      <View style={{ marginTop: 20 }}><Toggle last label={ms ? "Saya telah membaca dan bersetuju" : "I have read and agree"} hint={ms ? "Jika tidak, anda boleh eksport atau padam data anda di Saya" : "If not, you can still export or delete your data"} value={ok} onChange={setOk} /></View>
+      <View style={{ marginTop: 20 }}><Toggle last label={ms ? "Saya telah membaca dan bersetuju" : "I have read and agree"} hint={ms ? "Jika tidak, anda boleh eksport atau padam data anda di bawah" : "If not, you can export or delete your data below"} value={ok} onChange={setOk} /></View>
       <Button style={{ marginTop: 14 }} kind="ghost" title={ms ? "Eksport data saya" : "Export my data"} onPress={() => void app.exportAll()} />
+      {del ? (
+        <Row style={{ marginTop: 10 }}>
+          <Button flex={1} kind="alt" title={ms ? "Simpan data saya" : "Keep my data"} onPress={() => setDel(false)} />
+          <Button flex={1} kind="danger" title={ms ? "Ya, padam semua" : "Yes, delete it all"} onPress={() => void app.wipe()} />
+        </Row>
+      ) : <Button style={{ marginTop: 10 }} kind="ghost" title={ms ? "Padam semua" : "Delete everything"} onPress={() => setDel(true)} />}
       <LegalReader kind={open} onClose={() => setOpen(null)} />
     </Screen>
   );

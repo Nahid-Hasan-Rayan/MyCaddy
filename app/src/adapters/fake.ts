@@ -14,6 +14,9 @@ export class MemoryStore implements Store {
   async events(roundId: string) {
     return [...this.ev.values()].filter((e) => e.roundId === roundId).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
   }
+  async allEvents() {
+    return [...this.ev.values()].sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
+  }
   async get<T>(key: string) {
     const v = this.kv.get(key);
     return v === undefined ? null : (JSON.parse(v) as T);

@@ -59,7 +59,7 @@ export function DemoGuide({ open, onClose, onGo }: { open: boolean; onClose: () 
     {
       title: "Talk to the caddy",
       say: 'Opens a conversation. Say "how far?", then "what club?", then "and the 3 wood?". Say "I got a four", then "yes". Say "show the scorecard", "next hole", or "thanks" to finish. It answers out loud and keeps listening.',
-      action: { label: "Start talking", run: () => hub.setOpen(true) },
+      action: { label: "Start talking", run: () => (app.settings.voice.stayOn ? hub.setLive(true) : hub.setOpen(true)) },
     },
     {
       title: "Who said that?",

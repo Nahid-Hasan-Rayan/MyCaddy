@@ -32,6 +32,21 @@ interface Hub {
   // NHR: words heard hands-free that should start the conversation already answered
   seed: { text: string; n: number } | null;
   openWith(text: string): void;
+  // NHR: the microphone session: live stays true until the golfer switches it off, whatever screen is on show
+  live: boolean;
+  setLive(v: boolean): void;
+  wake(text: string): void;
+  // NHR: hold pauses listening while another screen needs the microphone
+  hold: boolean;
+  setHold(v: boolean): void;
+  status: SessionStatus;
+  setStatus(s: SessionStatus): void;
+}
+
+// NHR: what the microphone session is doing, for the bar at the bottom of the screen
+export interface SessionStatus {
+  phase: "idle" | "listening" | "thinking" | "speaking" | "unavailable";
+  line: string;
 }
 
 const Ctx = createContext<Hub | null>(null);
@@ -72,6 +87,9 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const counter = useRef(0);
   const [view, setView] = useState<ViewRequest | null>(null);
   const [open, setOpen] = useState(false);
+  const [live, setLive] = useState(false);
+  const [hold, setHold] = useState(false);
+  const [status, setStatus] = useState<SessionStatus>({ phase: "idle", line: "" });
   const [seed, setSeed] = useState<{ text: string; n: number } | null>(null);
 
   const register = useCallback((h: Handlers, priority = 1) => {
@@ -101,9 +119,14 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const requestView = useCallback((tab: Tab, v?: View) => setView((x) => ({ tab, view: v, n: (x?.n ?? 0) + 1 })), []);
   const openWith = useCallback((text: string) => {
     setSeed((x) => ({ text, n: (x?.n ?? 0) + 1 }));
+    setLive(true);
     setOpen(true);
   }, []);
+  const wake = useCallback((text: string) => {
+    setSeed((x) => ({ text, n: (x?.n ?? 0) + 1 }));
+    setLive(true);
+  }, []);
 
-  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith }), [register, run, has, view, requestView, open, seed, openWith]);
+  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith, live, setLive, wake, hold, setHold, status, setStatus }), [register, run, has, view, requestView, open, seed, openWith, live, wake, hold, status]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

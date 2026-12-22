@@ -6,6 +6,8 @@ import { guard } from "../engine";
 // NHR: net port; the only way the app makes an HTTP request
 export interface Net {
   post(url: string, body: unknown, timeoutMs: number): Promise<unknown>;
+  // NHR: used only for the forecast and the encyclopedia, when online answers are on
+  get?(url: string, timeoutMs: number): Promise<unknown>;
 }
 
 // NHR: wording result type; local means the phone's own phrase bank was used

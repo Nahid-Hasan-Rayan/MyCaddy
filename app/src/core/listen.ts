@@ -15,6 +15,8 @@ export type Unavailable = "no_permission" | "no_offline_pack" | "no_service";
 // NHR: listening options: record keeps a short sound file on the phone for voice ID, deleted after use
 export interface ListenOptions {
   record?: boolean;
+  // NHR: keep one listening session open through silence; no start and stop sound, and less battery than restarting
+  continuous?: boolean;
 }
 
 // NHR: recognizer port; speech is turned into text on the phone only, never sent to a server

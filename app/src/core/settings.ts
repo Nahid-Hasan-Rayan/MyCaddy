@@ -35,14 +35,18 @@ export const Settings = z.object({
   demoGps: z.boolean().default(false),
   // NHR: sample golfer for demos; stored apart from the golfer's own data and never mixed with it
   demoData: z.boolean().default(false),
-  // NHR: voice: keep listening after each answer, hands-free with the caddy's name, speaking speed, voice ID
-  voice: z.object({ conversation: z.boolean().default(true), handsFree: z.boolean().default(false), rate: z.number().min(0.6).max(1.4).default(1), voiceId: z.boolean().default(false) }).prefault({}),
+  // NHR: voice: stay on after one tap until switched off, keep listening after each answer, hands-free with the caddy's name, speaking speed, voice ID
+  voice: z.object({ conversation: z.boolean().default(true), stayOn: z.boolean().default(true), handsFree: z.boolean().default(false), rate: z.number().min(0.6).max(1.4).default(1), voiceId: z.boolean().default(false) }).prefault({}),
   // NHR: demo walk: where movement comes from, and how many real metres reach the green (0 is real size)
   walk: z.enum(["steps", "gps", "slider"]).default("steps"),
   walkSpace: z.number().min(0).max(500).default(12),
   distanceAllowed: z.boolean().default(true),
   // NHR: optional online wording, off by default; never used in Competition
   onlineWording: z.boolean().default(false),
+  // NHR: forecast, look-ups and open conversation from the internet; about also sends likes and goals, never a name
+  online: z.object({ answers: z.boolean().default(false), about: z.boolean().default(false) }).prefault({}),
+  // NHR: keep what the golfer tells the caddy, encrypted on this phone
+  memory: z.boolean().default(true),
   stated: z.record(z.string(), z.number().min(30).max(350)).default(DEFAULT_STATED),
   consent: z.object({ core: z.boolean().default(false), lobby: z.boolean().default(false), at: z.number().nullable().default(null) }).prefault({}),
   // NHR: which terms and privacy notice versions the golfer accepted, and when; null means never

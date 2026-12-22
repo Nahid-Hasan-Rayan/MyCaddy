@@ -1,6 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // recognizer.ts: on-device speech recognition; refuses to fall back to a network recogniser
 import { ExpoSpeechRecognitionModule as Mic } from "expo-speech-recognition";
+import { Platform } from "react-native";
 import type { Recognizer } from "../core/listen";
 
 const LOCALE = { en: "en-GB", ms: "ms-MY" } as const;
@@ -48,7 +49,8 @@ export const recognizer: Recognizer = {
       lang: LOCALE[lang],
       interimResults: true,
       maxAlternatives: 5,
-      continuous: false,
+      // NHR: open-ended listening needs Android 13; older phones listen one phrase at a time
+      continuous: !record && !!opts?.continuous && (Platform.OS !== "android" || Number(Platform.Version) >= 33),
       requiresOnDeviceRecognition: true,
       addsPunctuation: false,
       contextualStrings: hints.slice(0, 40),

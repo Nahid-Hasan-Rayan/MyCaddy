@@ -20,6 +20,8 @@ import { Safety } from "./screens/Safety";
 import { DemoGuide } from "./screens/DemoGuide";
 import { Conversation } from "./screens/Conversation";
 import { VoiceGlobal } from "./screens/VoiceGlobal";
+import { MicBar } from "./screens/MicBar";
+import { MemoryView } from "./screens/MemoryView";
 import { VoiceSetup } from "./screens/VoiceSetup";
 import { VoiceHubProvider, useVoiceHub } from "./voiceHub";
 
@@ -55,7 +57,10 @@ function Shell() {
   const [tab, setTab] = useState<Tab>("play");
   const [safety, setSafety] = useState(false);
   const [voiceSetup, setVoiceSetup] = useState(false);
+  const [memory, setMemory] = useState(false);
   const hub = useVoiceHub();
+  // NHR: one tap turns the microphone on and the next turns it off; with "stay on" off, a tap opens the conversation
+  const tapMic = () => (!app.settings.voice.stayOn ? hub.setOpen(true) : hub.setLive(!hub.live));
   const { bottom } = useSafeAreaInsets();
   if (!app.ready) return <View style={[styles.fill, { backgroundColor: p.bg, alignItems: "center", justifyContent: "center" }]}><ActivityIndicator color={p.accent} /></View>;
   const name = shownName(app.settings);
@@ -74,8 +79,8 @@ function Shell() {
               <Mark size={26} ink={p.accent} flag={p.pin} />
               <T weight="700" numberOfLines={1} style={{ flex: 1 }}>{app.round && !app.round.ended ? app.course.pack.name.split(" Golf")[0]! : name === "You" ? "MyCaddy" : `Hello, ${name}`}</T>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={app.settings.voice.handsFree ? `Talk to ${app.settings.caddyName}. Hands-free: say ${app.settings.caddyName}` : `Talk to ${app.settings.caddyName}`} onPress={() => hub.setOpen(true)} style={({ pressed }) => [styles.round, { backgroundColor: pressed ? p.line : app.settings.voice.handsFree ? p.accent : p.surface2 }]}>
-              <Icon name="mic" size={20} color={app.settings.voice.handsFree ? p.onAccent : p.ink} width={2.3} />
+            <Pressable accessibilityRole="button" accessibilityLabel={hub.live ? "Turn the microphone off" : app.settings.voice.handsFree ? `Talk to ${app.settings.caddyName}. Hands-free: say ${app.settings.caddyName}` : `Talk to ${app.settings.caddyName}`} onPress={tapMic} style={({ pressed }) => [styles.round, { backgroundColor: pressed ? p.line : hub.live ? p.accent : p.surface2 }]}>
+              <Icon name="mic" size={20} color={hub.live ? p.onAccent : p.ink} width={2.3} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Safety centre" onPress={() => setSafety(true)} style={({ pressed }) => [styles.shield, { backgroundColor: pressed ? p.line : p.surface2 }]}>
               <Icon name="shield" size={19} color={p.ink} width={2.2} />
@@ -89,6 +94,7 @@ function Shell() {
             {tab === "caddy" && <Caddy />}
             {tab === "me" && <Me />}
           </View>
+          <MicBar />
           <SafeAreaView edges={["bottom"]} style={[styles.tabs, { borderTopColor: p.line, backgroundColor: p.surface }]}>
             {(Object.keys(LABEL) as Tab[]).map((t) => {
               const on = t === tab;
@@ -104,7 +110,7 @@ function Shell() {
         </>
       )}
       <Safety open={safety} onClose={() => setSafety(false)} />
-      {app.settings.onboarded ? <><Conversation /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
+      {app.settings.onboarded ? <><Conversation /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} openMemory={() => setMemory(true)} closeTop={() => { const was = safety || voiceSetup || memory; setSafety(false); setVoiceSetup(false); setMemory(false); return was; }} /><MemoryView open={memory} onClose={() => setMemory(false)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
       {app.settings.onboarded ? <DemoGuide open={app.guide} onClose={() => app.setGuide(false)} onGo={setTab} /> : null}
       <Modal visible={!!app.alert} transparent animationType="fade" onRequestClose={app.dismiss}>
         <View style={styles.center}>

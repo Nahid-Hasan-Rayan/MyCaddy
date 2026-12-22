@@ -73,9 +73,21 @@
   },
   {
     "tag": "A53",
+    "title": "@A53 an online answer with a distance or a club is not spoken",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 246
+  },
+  {
+    "tag": "A53",
     "title": "@A53 the phone checks numbers again and keeps its own phrase if one was invented",
     "file": "app/test/wording.test.ts",
     "line": 27
+  },
+  {
+    "tag": "A53",
+    "title": "@A53 a distance, club, slope or storm reassurance is refused",
+    "file": "engine/test/chat.test.ts",
+    "line": 7
   },
   {
     "tag": "A53",
@@ -112,6 +124,12 @@
     "title": "@A53 a tolerance lets rounded values pass",
     "file": "engine/test/guard.test.ts",
     "line": 42
+  },
+  {
+    "tag": "A53",
+    "title": "@A53 a club, a distance or storm reassurance is refused",
+    "file": "server/ai-proxy/test/chat.test.ts",
+    "line": 28
   },
   {
     "tag": "A53",
@@ -523,6 +541,36 @@
   },
   {
     "tag": "C5",
+    "title": "@C5 talk between players is left alone unless it is for the caddy",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 34
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 deleting everything is never done by voice alone, and forgetting asks first",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 87
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 secrets, health and beliefs are never kept and never offered to the internet",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 148
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 are off by default and need a spoken yes that says what is sent",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 205
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 a question leaves without names, and never in Competition",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 237
+  },
+  {
+    "tag": "C5",
     "title": "@C5 enrolment keeps only models, and every recording file is deleted",
     "file": "app/test/voiceId.test.ts",
     "line": 41
@@ -550,6 +598,24 @@
     "title": "@C5 only the allowlisted facts are sent",
     "file": "app/test/wording.test.ts",
     "line": 37
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 contact details, long numbers, positions and players' names are removed",
+    "file": "engine/test/chat.test.ts",
+    "line": 14
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 personal details are removed again on the server",
+    "file": "server/ai-proxy/test/chat.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 the golfer's words cannot replace the instructions",
+    "file": "server/ai-proxy/test/chat.test.ts",
+    "line": 49
   },
   {
     "tag": "C5",
@@ -619,19 +685,37 @@
   },
   {
     "tag": "C6",
+    "title": "@C6 no small talk or Rules answer gives a club or a distance to the green",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 181
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 in Competition golf notes and open answers are blocked, forecast and small talk are not",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 257
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 the receipt counts a whole long round, also after the app was closed",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 264
+  },
+  {
+    "tag": "C6",
     "title": "@C6 competition never leaks advice, insight or debrief",
     "file": "engine/test/rules.audit.test.ts",
     "line": 10
   },
   {
     "tag": "C6",
-    "title": "@C6 devices banned blocks everything except safety and scoring",
+    "title": "@C6 devices banned blocks everything except safety, scoring and talk with no golf in it",
     "file": "engine/test/rules.audit.test.ts",
     "line": 19
   },
   {
     "tag": "C6",
-    "title": "@C6 safety and scoring are allowed in every mode and flag",
+    "title": "@C6 safety, scoring and small talk are allowed in every mode and flag",
     "file": "engine/test/rules.audit.test.ts",
     "line": 28
   },
@@ -664,6 +748,12 @@
     "title": "@C6 competition and blocked advice give nothing",
     "file": "engine/test/strategy.test.ts",
     "line": 25
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 a Competition request is refused before any model call",
+    "file": "server/ai-proxy/test/chat.test.ts",
+    "line": 23
   },
   {
     "tag": "C6",
@@ -766,6 +856,18 @@
     "title": "@C7 rejects virtual hazards that are not labelled as simulated",
     "file": "tools/pack/pack.test.ts",
     "line": 97
+  },
+  {
+    "tag": "C8",
+    "title": "@C8 one address is limited each minute, and the day has a budget",
+    "file": "server/ai-proxy/test/chat.test.ts",
+    "line": 36
+  },
+  {
+    "tag": "C8",
+    "title": "@C8 the endpoint refuses large and broken bodies",
+    "file": "server/ai-proxy/test/chat.test.ts",
+    "line": 55
   },
   {
     "tag": "C8",
@@ -954,6 +1056,24 @@
     "line": 87
   },
   {
+    "tag": "M07",
+    "title": "@M07 safety words still win over everything new",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 94
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 someone in danger gets help first, and nothing goes online",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 184
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 the forecast is checked, called a forecast, and warns about storms",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 213
+  },
+  {
     "tag": "M08",
     "title": "@M08 an impossible shot length is refused",
     "file": "app/test/core.test.ts",
@@ -994,6 +1114,12 @@
     "title": "@M09 nothing secret or live is saved",
     "file": "app/test/lobby.test.ts",
     "line": 73
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 forgetting removes notes, facts and past conversation, and a broken record starts clean",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 156
   },
   {
     "tag": "M10",
@@ -2305,6 +2431,54 @@
   },
   {
     "tag": "S02",
+    "title": "@S02 stays on by default, also for settings saved before this version",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 silence never ends it, and its own voice is not taken as an answer",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 42
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 only a clear request turns the microphone off; thanks does not",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 50
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 starts rounds, scrolls, closes and opens every screen",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 57
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 changes settings from everyday words",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 69
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 ordinary sentences with a number are not taken as scores",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 99
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 answers small talk, the time and the Rules, in both languages",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 173
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the help list covers the new things to say",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 280
+  },
+  {
+    "tag": "S02",
     "title": "@S02 a spoken request is matched to the right golfer, and the clip is deleted",
     "file": "app/test/voiceId.test.ts",
     "line": 53
@@ -2394,6 +2568,30 @@
     "line": 33
   },
   {
+    "tag": "S04",
+    "title": "@S04 keeps notes and finds them again by meaning words",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 109
+  },
+  {
+    "tag": "S04",
+    "title": "@S04 learns facts, and a new one replaces the old",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 119
+  },
+  {
+    "tag": "S04",
+    "title": "@S04 greets by name and offers what this golfer asks for most",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 131
+  },
+  {
+    "tag": "S04",
+    "title": "@S04 learns the golfer's own words, taught at once or after the same pair twice",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 137
+  },
+  {
     "tag": "S05",
     "title": "@S05 understands the same requests in Malay",
     "file": "app/test/assistant.test.ts",
@@ -2413,6 +2611,12 @@
   },
   {
     "tag": "S09",
+    "title": "@S09 a look-up reads the first sentences and says nothing when unsure",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 227
+  },
+  {
+    "tag": "S09",
     "title": "@S09 is off by default and never asked in Competition",
     "file": "app/test/wording.test.ts",
     "line": 16
@@ -2428,6 +2632,24 @@
     "title": "@S09 a bad reply, an error or plain http keep the phone's phrase",
     "file": "app/test/wording.test.ts",
     "line": 31
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 ordinary conversation passes",
+    "file": "engine/test/chat.test.ts",
+    "line": 11
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 answers in plain spoken words and asks providers not to keep the request",
+    "file": "server/ai-proxy/test/chat.test.ts",
+    "line": 16
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 no key, a failed call or an endless reply gives no answer rather than a bad one",
+    "file": "server/ai-proxy/test/chat.test.ts",
+    "line": 41
   },
   {
     "tag": "S09",
