@@ -4,3 +4,4 @@ export * from "./scoreEvent";
 export * from "./relay";
 export * from "./proxy";
 export * from "./pack";
+export * from "./chat";

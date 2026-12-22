@@ -1,5 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // kit.tsx: the shared building blocks; 48 dp touch targets, scaled text, theme colours
+import { useSpokenScroll } from "./spokenScroll";
 import React, { createContext, useContext, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -49,9 +50,10 @@ export const Small = ({ children, color, center, style }: { children: ReactNode;
 // NHR: screen component; bleed is drawn edge to edge, dock stays in view above the footer buttons
 export function Screen({ children, bleed, dock, footer }: { children: ReactNode; bleed?: ReactNode; dock?: ReactNode; footer?: ReactNode }) {
   const { p } = useLook();
+  const scroll = useSpokenScroll(true);
   return (
     <View style={{ flex: 1, backgroundColor: p.bg }}>
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView {...scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {bleed}
         <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xl }}>{children}</View>
       </ScrollView>
@@ -194,12 +196,13 @@ export const Row = ({ children, gap = space.sm, style }: { children: ReactNode; 
 export function Sheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
   const { p } = useLook();
   const { bottom } = useSafeAreaInsets();
+  const scroll = useSpokenScroll(open);
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
       <View style={[styles.sheet, { backgroundColor: p.bg, paddingBottom: space.lg + bottom }]}>
         <View style={[styles.grab, { backgroundColor: p.line }]} />
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+        <ScrollView {...scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
       </View>
     </Modal>
   );

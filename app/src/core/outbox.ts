@@ -48,6 +48,21 @@ export interface Line {
 const NEVER_HELD: MessageType[] = ["safety_alert", "scoring"];
 const INSIGHTS: MessageType[] = ["tee_insight", "twin_insight", "strategy"];
 
+// NHR: running totals for the whole round, saved with it, so the rules receipt survives a restart and a long round
+export interface RoundTally {
+  roundId: string;
+  sent: number;
+  blocked: number;
+  held: number;
+  guarded: number;
+  blockedTypes: string[];
+  modes: string[];
+}
+// NHR: totals at the start of a round
+export const newTally = (roundId: string): RoundTally => ({ roundId, sent: 0, blocked: 0, held: 0, guarded: 0, blockedTypes: [], modes: [] });
+
+const add = (list: string[], x: string) => (list.includes(x) ? list : [...list, x].sort());
+
 // NHR: decide, record, then speak; screens never speak on their own
 export class Outbox {
   log: LogLine[] = [];
@@ -56,12 +71,18 @@ export class Outbox {
   mute = false;
   held: Message[] = [];
   lastWhy: string[] = [];
+  tally: RoundTally | null = null;
+  onTally: ((t: RoundTally) => void) | null = null;
 
   constructor(private speaker: Speaker, private clock: Clock) {}
 
   private note(m: Message, mode: string, result: Result, why: string) {
     this.log.unshift({ ts: this.clock.now(), type: m.type, mode, result, why });
     this.log.length = Math.min(this.log.length, 60);
+    if (!this.tally) return;
+    const t = this.tally;
+    this.tally = { ...t, [result]: t[result] + 1, modes: add(t.modes, mode), blockedTypes: result === "blocked" ? add(t.blockedTypes, m.type) : t.blockedTypes };
+    this.onTally?.(this.tally);
   }
 
   say(who: Line["who"], text: string, type: string) {

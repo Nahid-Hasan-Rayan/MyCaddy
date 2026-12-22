@@ -2,6 +2,10 @@
 // VoiceGlobal.tsx: voice commands that belong to the whole app: tabs, modes, quiet, safety, speech speed, ending a round
 import { lockedMode } from "../core/lobby";
 import type { Tab } from "../core/dialog";
+import { cellKey } from "../core/round";
+import { holeLength, playOrder } from "../core/course";
+import { show } from "../core/settings";
+import { spokenScroll } from "../ui/spokenScroll";
 import { useApp } from "../state";
 import { RETRY, useVoiceHandlers, useVoiceHub } from "../voiceHub";
 
@@ -9,7 +13,7 @@ const TAB_WORD: Record<Tab, [string, string]> = { play: ["Play", "Main"], improv
 const VIEW_WORD: Record<string, [string, string]> = { hole: ["The hole", "Lubang"], scorecard: ["Scorecard", "Kad skor"], bag: ["Your bag", "Beg anda"], practice: ["Practice", "Latihan"], tees: ["Best club off each tee", "Kayu terbaik dari tee"], recall: ["Recall questions", "Soalan ingatan"], plan: ["Shot plan", "Pelan pukulan"] };
 
 // NHR: registers the app-wide handlers at the lowest priority, so a screen that can answer always does first
-export function VoiceGlobal({ setTab, openSafety, openVoiceSetup }: { setTab: (t: Tab) => void; openSafety: () => void; openVoiceSetup: () => void }) {
+export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, closeTop }: { setTab: (t: Tab) => void; openSafety: () => void; openVoiceSetup: () => void; openMemory: () => void; closeTop: () => boolean }) {
   const app = useApp();
   const hub = useVoiceHub();
   const s = app.settings;
@@ -37,8 +41,62 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup }: { setTab: (t
       if (c.what === "safety") return (openSafety(), ms ? "Pusat keselamatan." : "Safety centre.");
       if (c.what === "guide") return (app.setGuide(true), ms ? "Panduan demo kelas." : "Classroom demo guide.");
       if (c.what === "voice") return (openVoiceSetup(), ms ? "Tetapan ID suara." : "Voice ID setup.");
-      setTab("play");
+      if (c.what === "memory") return (openMemory(), ms ? "Ini yang saya ingat." : "Here is what I remember.");
+      setTab(c.what === "terms" || c.what === "privacy" ? "me" : "play");
       return RETRY;
+    },
+    startRound: async (c) => {
+      const t = new Date();
+      await app.startRound({ tee: s.tee, holes: c.holes, start: c.start, format: "stroke", handicapRound: c.handicapRound, teeTime: t.toTimeString().slice(0, 5), others: c.others });
+      setTab("play");
+      hub.requestView("play", "hole");
+      const who = c.others.length ? (ms ? ` dengan ${c.others.join(", ")}` : ` with ${c.others.join(" and ")}`) : "";
+      return ms ? `Pusingan ${c.holes} lubang dimulakan${who}, dari tee ${s.tee}. Selamat bermain.` : `${c.holes} holes${who}, from the ${s.tee} tees. ${c.handicapRound ? "It counts for your handicap, so distances only. " : ""}Play well.`;
+    },
+    set: async (c) => {
+      const patch = c.change.patch(s);
+      if (locked && patch.mode && patch.mode !== "competition") return ms ? "Pusingan ini dikunci kepada Pertandingan." : "This round is locked to Competition.";
+      if (c.change.demoData !== undefined) await app.setDemoData(c.change.demoData);
+      else await app.update(patch);
+      return c.change.say[(patch.lang ?? s.lang) === "ms" ? 1 : 0];
+    },
+    tally: () => {
+      if (!app.round) return roundFirst;
+      let strokes = 0, par = 0, n = 0;
+      for (const h of playOrder(app.round.holes, app.round.start)) {
+        const x = app.cards.get(cellKey("p1", h))?.strokes;
+        if (x == null) continue;
+        strokes += x;
+        par += app.course.cards.find((k) => k.hole === h)?.par ?? 4;
+        n++;
+      }
+      if (!n) return ms ? "Belum ada skor. Beritahu saya bila selesai lubang ini." : "No scores yet. Tell me when you finish the hole.";
+      const d = strokes - par;
+      const word = d === 0 ? (ms ? "sama dengan par" : "level par") : ms ? `${Math.abs(d)} ${d > 0 ? "lebih" : "bawah"} par` : `${Math.abs(d)} ${d > 0 ? "over" : "under"} par`;
+      return ms ? `${strokes} pukulan selepas ${n} lubang, ${word}.` : `${strokes} after ${n} ${n === 1 ? "hole" : "holes"}, ${word}.`;
+    },
+    where: () => {
+      if (!inRound) return ms ? 'Tiada pusingan sekarang. Kata "mula pusingan" bila sedia.' : 'You are not in a round. Say "start a round" when you are ready.';
+      const r = app.round!;
+      const k = app.course.cards.find((x) => x.hole === r.current);
+      const len = holeLength(app.course.pack.holes.find((x) => x.n === r.current)!, r.tee);
+      // NHR: the length on the scorecard is a distance, so a round where devices are banned does not hear it
+      const long = len && s.distanceAllowed ? (ms ? `, ${show(len, s.units)} ${s.units === "yd" ? "ela" : "meter"} pada kad` : `, ${show(len, s.units)} ${s.units === "yd" ? "yards" : "metres"} on the card`) : "";
+      return ms ? `Lubang ${r.current}, par ${k?.par ?? 4}, indeks ${k?.strokeIndex ?? r.current}${long}.` : `Hole ${r.current}, par ${k?.par ?? 4}, stroke index ${k?.strokeIndex ?? r.current}${long}.`;
+    },
+    scroll: (c) => (spokenScroll(c.to) ? null : ms ? "Itu sahaja di halaman ini." : "That's as far as this page goes."),
+    close: () => {
+      if (app.alert) return (app.dismiss(), null);
+      const was = closeTop();
+      if (app.guide) return (app.setGuide(false), null);
+      if (was || hub.open) return null;
+      setTab("play");
+      return null;
+    },
+    export: () => (setTab("me"), void app.exportAll(), ms ? "Pilih di mana hendak simpan salinan anda." : "Choose where to save your copy."),
+    wipe: () => {
+      setTab("me");
+      return ms ? "Untuk keselamatan, padam semua perlu ditekan dengan tangan. Butangnya di bawah Data anda." : "To be safe, deleting everything needs your finger, not just a voice. The button is under Your data.";
     },
     quiet: () => (app.setQuiet(true), ms ? "Baik, saya senyap. Amaran keselamatan masih berbunyi." : "Okay, I'll be quiet. Safety alerts still sound."),
     resume: () => (app.setQuiet(false), ms ? "Saya bercakap semula." : "I'm talking again."),

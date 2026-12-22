@@ -42,7 +42,17 @@ export function Play() {
   const groupSheet = <Group open={group} onClose={() => setGroup(false)} />;
   const groupLabel = app.lobby.state.phase === "in" ? `Group, ${app.lobby.state.members.length}` : "Group";
   useViewRequest("play", (v) => setView(v === "scorecard" ? "card" : "hole"));
-  useVoiceHandlers({ open: (c) => (c.what === "group" ? (setGroup(true), app.settings.lang === "ms" ? "Membuka kumpulan." : "Opening the group.") : undefined) });
+  const ms = app.settings.lang === "ms";
+  useVoiceHandlers({
+    open: (c) => {
+      if (c.what === "group") return (setGroup(true), ms ? "Membuka kumpulan." : "Opening the group.");
+      if (c.what !== "debrief") return undefined;
+      if (!app.round?.ended) return ms ? "Ringkasan ada selepas pusingan tamat." : "The debrief comes after a round ends.";
+      setView("debrief");
+      return ms ? "Ringkasan pusingan terakhir." : "Your last round's debrief.";
+    },
+    close: () => (group ? (setGroup(false), null) : undefined),
+  });
   if (!app.round || app.round.ended) return app.round?.ended && view === "debrief" ? <Debrief onNew={() => setView("hole")} /> : <><Start onStarted={() => setView("hole")} lastEnded={!!app.round?.ended} onDebrief={() => setView("debrief")} onGroup={() => setGroup(true)} groupLabel={groupLabel} />{groupSheet}</>;
   return (
     <View style={{ flex: 1 }}>
@@ -333,11 +343,11 @@ function Hole() {
       ) : banned ? (
         <>
           <Button flex={1} title={`Score hole ${hole.n}`} onPress={() => setScoring(true)} />
-          <IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} />
+          <IconButton tone="filled" name="mic" label={hub.live ? "Turn the microphone off" : "Talk to the caddy"} onPress={() => (s.voice.stayOn ? hub.setLive(!hub.live) : hub.setOpen(true))} />
         </>
       ) : (
         <>
-          <IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} />
+          <IconButton tone="filled" name="mic" label={hub.live ? "Turn the microphone off" : "Talk to the caddy"} onPress={() => (s.voice.stayOn ? hub.setLive(!hub.live) : hub.setOpen(true))} />
           <Button flex={1.5} title="What club?" onPress={() => void ask()} />
           <Button flex={1} kind="alt" title="Log shot" label="Log a shot from here" onPress={() => rd && model ? setShot({ club: model.club, from: rd.at, tee: haversine(rd.at, hole.tee ?? rd.at) < 30 }) : app.flash(noFix)} />
         </>

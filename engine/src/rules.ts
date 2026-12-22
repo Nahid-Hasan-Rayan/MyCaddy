@@ -21,6 +21,10 @@ export const MESSAGE_TYPES = [
   "pace",
   "safety_alert",
   "scoring",
+  "small_talk",
+  "weather",
+  "golf_note",
+  "open_chat",
 ] as const;
 // NHR: message type type
 export type MessageType = (typeof MESSAGE_TYPES)[number];
@@ -70,10 +74,18 @@ export const MATRIX: Record<MessageType, Row> = {
   pace: row("yes", "yes", "yes", "yes", "yes", "no"),
   safety_alert: row("yes", "yes", "yes", "yes", "yes", "yes"),
   scoring: row("yes", "yes", "yes", "yes", "yes", "yes"),
+  // NHR: talk with no playing information in it: greetings, the time, Rules facts, the golfer's own likes
+  small_talk: row("yes", "yes", "yes", "yes", "yes", "yes"),
+  // NHR: a published forecast is allowed by Rule 4.3a(2); wind is never measured on the course
+  weather: row("yes", "yes", "yes", "yes", "yes", "no"),
+  // NHR: the golfer's own golf notes; stricter than the Rules need, so nothing in them can act as advice
+  golf_note: row("yes", "yes", "yes", "yes", "no", "no"),
+  // NHR: open answers from the internet cannot be checked, so none are given in Competition
+  open_chat: row("yes", "yes", "yes", "yes", "no", "no"),
 };
 
 // NHR: always on
-export const ALWAYS_ON: MessageType[] = ["safety_alert", "scoring"];
+export const ALWAYS_ON: MessageType[] = ["safety_alert", "scoring", "small_talk"];
 // NHR: learn with why
 export const LEARN_WITH_WHY: MessageType[] = ["club_advice"];
 

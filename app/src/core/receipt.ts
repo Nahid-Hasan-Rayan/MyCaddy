@@ -1,6 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // receipt.ts: a rules receipt, a plain record of what the caddy said and held back, to show a Committee
-import type { LogLine } from "./outbox";
+import type { LogLine, RoundTally } from "./outbox";
 
 // NHR: what the receipt needs to know about the round
 export interface ReceiptInfo {
@@ -37,8 +37,8 @@ export function receiptCounts(log: LogLine[], since: number): ReceiptCounts {
 }
 
 // NHR: the receipt as text; it states only what the log shows and says plainly what it cannot prove
-export function rulesReceipt(log: LogLine[], info: ReceiptInfo): string {
-  const c = receiptCounts(log, info.startedAt);
+export function rulesReceipt(log: LogLine[], info: ReceiptInfo, tally?: RoundTally | null): string {
+  const c: ReceiptCounts = tally ?? receiptCounts(log, info.startedAt);
   const fmt = (t: number) => new Date(t).toISOString().replace("T", " ").slice(0, 16) + " UTC";
   const setting = info.mode === "competition" ? (info.distanceAllowed ? "Competition: distance only (Rule 4.3a)" : "Competition: scoring only (distance devices banned by Local Rule)") : `${info.mode}: not set to Competition`;
   return [
@@ -55,7 +55,9 @@ export function rulesReceipt(log: LogLine[], info: ReceiptInfo): string {
     `Stopped for an unchecked number: ${c.guarded}`,
     "",
     "Never available in any mode: slope or elevation, \"plays like\" distances, wind measurement, heart rate or any body data.",
-    "This receipt comes from the app's own log on this phone, which keeps the latest 60 decisions. It is a record, not a certification.",
+    tally
+      ? "These are totals for the whole round, kept by the app on this phone. It is a record, not a certification."
+      : "This receipt comes from the app's own log on this phone, which keeps the latest 60 decisions since the app was opened. It is a record, not a certification.",
     `MyCaddy ${info.version}, by Nahid Hasan Rayan (NHR)`,
   ].join("\n");
 }

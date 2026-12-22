@@ -42,6 +42,8 @@ export interface Store {
   open(): Promise<void>;
   append(e: StoredEvent): Promise<void>;
   events(roundId: string): Promise<StoredEvent[]>;
+  // NHR: every score ever stored, for export
+  allEvents(): Promise<StoredEvent[]>;
   get<T>(key: string): Promise<T | null>;
   set<T>(key: string, value: T): Promise<void>;
   wipe(): Promise<void>;

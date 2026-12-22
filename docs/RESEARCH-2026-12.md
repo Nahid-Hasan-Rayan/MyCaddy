@@ -46,10 +46,6 @@ Author: Nahid Hasan Rayan (NHR). Re-check every source before citing it in a gra
 | 4 | Rules receipt signed with a per-install key | Makes the receipt tamper-evident | 1 session |
 | 5 | Home-screen widget with the next tee time and weather reminder | Daily use | Design only before the freeze |
 
-## 6. Not found
-
-No public company called BSCT Technologies in golf or sports software was found. The name is treated as the course case-study client, with David Thomas as the stakeholder. Confirm details with him.
-
 ## Sources
 
 - Arccos app listing and 2026 app update pages (arccosgolf.com, apps.apple.com)

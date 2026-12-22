@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { useApp } from "../state";
+import { useVoiceHub } from "../voiceHub";
 import { Button, Card, H2, H3, Row, Sheet, Small, T, Toggle, useField, useLook } from "../ui/kit";
 import { radius } from "../ui/theme";
 import { whyText } from "../core/listen";
@@ -19,6 +20,7 @@ const READ_CHECK = 0.3;
 // NHR: voice setup sheet
 export function VoiceSetup({ open, onClose }: { open: boolean; onClose: () => void }) {
   const app = useApp();
+  const hub = useVoiceHub();
   const { p } = useLook();
   const field = useField();
   const s = app.settings;
@@ -35,6 +37,12 @@ export function VoiceSetup({ open, onClose }: { open: boolean; onClose: () => vo
   const stop = useRef<(() => void) | null>(null);
   const canRecord = !!app.mic?.canRecord?.() && app.voiceId.available;
   const names = app.round && !app.round.ended ? app.round.players.map((x) => (x.me ? shownName(s) : x.name)).filter((x) => x !== "You") : [];
+
+  // NHR: enrolment needs the microphone, so the conversation rests while this screen is open
+  useEffect(() => {
+    hub.setHold(open);
+    return () => hub.setHold(false);
+  }, [open]);
 
   useEffect(() => {
     if (!open) {

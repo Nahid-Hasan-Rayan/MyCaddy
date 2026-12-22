@@ -8,7 +8,7 @@ const flagSet = [{ distanceAllowed: true }, { distanceAllowed: false }];
 
 describe("policy audit", () => {
   it("@C6 competition never leaks advice, insight or debrief", () => {
-    const blocked = ["club_advice", "hazard_warning", "tee_insight", "twin_insight", "debrief", "strategy", "layup"] as const;
+    const blocked = ["club_advice", "hazard_warning", "tee_insight", "twin_insight", "debrief", "strategy", "layup", "golf_note", "open_chat"] as const;
     let leaks = 0;
     for (const t of blocked)
       for (const f of flagSet)
@@ -16,7 +16,7 @@ describe("policy audit", () => {
     expect(leaks).toBe(0);
   });
 
-  it("@C6 devices banned blocks everything except safety and scoring", () => {
+  it("@C6 devices banned blocks everything except safety, scoring and talk with no golf in it", () => {
     let leaks = 0;
     for (const t of MESSAGE_TYPES) {
       if (ALWAYS_ON.includes(t)) continue;
@@ -25,7 +25,7 @@ describe("policy audit", () => {
     expect(leaks).toBe(0);
   });
 
-  it("@C6 safety and scoring are allowed in every mode and flag", () => {
+  it("@C6 safety, scoring and small talk are allowed in every mode and flag", () => {
     for (const t of ALWAYS_ON)
       for (const m of MODES)
         for (const f of flagSet)

@@ -25,6 +25,7 @@ var MyCaddyEngine = (() => {
   __export(index_exports, {
     ALWAYS_ON: () => ALWAYS_ON,
     BANNED_INPUTS: () => BANNED_INPUTS,
+    CHAT_MAX: () => CHAT_MAX,
     CORRELATION_S: () => CORRELATION_S,
     CROSS_PER_MS: () => CROSS_PER_MS,
     DRIFT_SD: () => DRIFT_SD,
@@ -69,6 +70,7 @@ var MyCaddyEngine = (() => {
     beta: () => beta,
     canSpeak: () => canSpeak,
     centroidOf: () => centroidOf,
+    chatProblem: () => chatProblem,
     column: () => column,
     conflicts: () => conflicts,
     courseHandicap: () => courseHandicap,
@@ -114,6 +116,7 @@ var MyCaddyEngine = (() => {
     ratios: () => ratios,
     rayHits: () => rayHits,
     recordTee: () => recordTee,
+    redact: () => redact,
     resolveScores: () => resolveScores,
     review: () => review,
     seeded: () => seeded,
@@ -153,7 +156,11 @@ var MyCaddyEngine = (() => {
     "routine",
     "pace",
     "safety_alert",
-    "scoring"
+    "scoring",
+    "small_talk",
+    "weather",
+    "golf_note",
+    "open_chat"
   ];
   var row = (play, learn, relax, practice, competition, banned) => ({
     play,
@@ -178,9 +185,17 @@ var MyCaddyEngine = (() => {
     routine: row("yes", "yes", "yes", "yes", "yes", "no"),
     pace: row("yes", "yes", "yes", "yes", "yes", "no"),
     safety_alert: row("yes", "yes", "yes", "yes", "yes", "yes"),
-    scoring: row("yes", "yes", "yes", "yes", "yes", "yes")
+    scoring: row("yes", "yes", "yes", "yes", "yes", "yes"),
+    // NHR: talk with no playing information in it: greetings, the time, Rules facts, the golfer's own likes
+    small_talk: row("yes", "yes", "yes", "yes", "yes", "yes"),
+    // NHR: a published forecast is allowed by Rule 4.3a(2); wind is never measured on the course
+    weather: row("yes", "yes", "yes", "yes", "yes", "no"),
+    // NHR: the golfer's own golf notes; stricter than the Rules need, so nothing in them can act as advice
+    golf_note: row("yes", "yes", "yes", "yes", "no", "no"),
+    // NHR: open answers from the internet cannot be checked, so none are given in Competition
+    open_chat: row("yes", "yes", "yes", "yes", "no", "no")
   };
-  var ALWAYS_ON = ["safety_alert", "scoring"];
+  var ALWAYS_ON = ["safety_alert", "scoring", "small_talk"];
   var LEARN_WITH_WHY = ["club_advice"];
   var BANNED_INPUTS = ["elevation", "slope", "plays_like", "heart_rate", "mental_state"];
   function isBannedInput(name) {
@@ -909,6 +924,35 @@ var MyCaddyEngine = (() => {
     const expected = (n * m + HANDICAP_WEIGHT * h) / (n + HANDICAP_WEIGHT);
     const half = 1.645 * Math.sqrt(sd * sd + sd * sd / n);
     return { expected: Math.round(expected), low: Math.round(expected - half), high: Math.round(expected + half), rounds: n, basis: "history" };
+  }
+
+  // engine/src/chat.ts
+  var CHAT_MAX = 420;
+  var CLUB = "(?:driver|\\d{1,2}[- ]?(?:iron|wood|hybrid)|(?:three|four|five|six|seven|eight|nine)[- ](?:iron|wood)|hybrid|rescue|(?:pitching|sand|gap|lob) wedge|wedge|putter|pw|sw)";
+  var RULES = [
+    ["distance", /\b\d+(?:\.\d+)?\s*(?:m|metres?|meters?|yards?|yds?|yd|meter|ela)\b/i],
+    ["distance", /\b(?:hundred|ninety|eighty|seventy|sixty|fifty|forty|thirty|twenty|ten)\s+(?:metres?|meters?|yards?)\b/i],
+    ["club", new RegExp(`\\b(?:take|hit|use|try|grab|pull|play|choose|go with|guna|cuba|ambil)\\b[^.?!]{0,24}\\b${CLUB}\\b`, "i")],
+    ["club", new RegExp(`\\b(?:one|1|two|2) (?:more|less|extra) club\\b`, "i")],
+    ["slope", /\b(?:plays? like|uphill|downhill|elevation|slope)\b/i],
+    ["storm", /\b(?:safe|fine|okay|ok|selamat)\b[^.?!]{0,30}\b(?:lightning|thunder|storm|kilat|guruh|ribut)\b|\b(?:lightning|thunder|storm|kilat|guruh)\b[^.?!]{0,40}\b(?:safe|fine|okay|ok|selamat)\b/i],
+    ["link", /https?:\/\/|www\./i]
+  ];
+  function chatProblem(text) {
+    const t = text.trim();
+    if (!t) return "empty";
+    if (t.length > CHAT_MAX) return "long";
+    for (const [why, re] of RULES) if (re.test(t)) return why;
+    return null;
+  }
+  function redact(text, names = []) {
+    let t = text.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[removed]").replace(/https?:\/\/\S+/gi, "[removed]").replace(/-?\d{1,3}\.\d{3,}/g, "[removed]").replace(/\+?\d(?:[\s()-]?\d){6,}/g, "[removed]");
+    for (const n of names) {
+      const w = n.trim();
+      if (w.length < 2 || /^you$/i.test(w)) continue;
+      t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "giu"), "a friend");
+    }
+    return t.replace(/\s+/g, " ").trim();
   }
   return __toCommonJS(index_exports);
 })();

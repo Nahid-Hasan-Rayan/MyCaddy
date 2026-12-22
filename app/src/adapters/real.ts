@@ -70,7 +70,14 @@ export class SqliteStore implements Store {
   }
 
   async events(roundId: string): Promise<StoredEvent[]> {
-    const rows = await this.conn.getAllAsync<Row>("SELECT * FROM events WHERE round_id = ? ORDER BY ts, id", [roundId]);
+    return this.shape(await this.conn.getAllAsync<Row>("SELECT * FROM events WHERE round_id = ? ORDER BY ts, id", [roundId]));
+  }
+
+  async allEvents(): Promise<StoredEvent[]> {
+    return this.shape(await this.conn.getAllAsync<Row>("SELECT * FROM events ORDER BY ts, id"));
+  }
+
+  private shape(rows: Row[]): StoredEvent[] {
     return rows.map((r) => ({
       id: r.id, roundId: r.round_id, playerId: r.player_id, hole: r.hole, strokes: r.strokes, ts: r.ts, kind: r.kind,
       ...(r.supersedes ? { supersedes: r.supersedes } : {}), ...(r.resolves ? { resolves: JSON.parse(r.resolves) as string[] } : {}),

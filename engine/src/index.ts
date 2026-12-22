@@ -17,3 +17,4 @@ export * from "./practice";
 export * from "./simulate";
 export * from "./safety";
 export * from "./estimate";
+export * from "./chat";

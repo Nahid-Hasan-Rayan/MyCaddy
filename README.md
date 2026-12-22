@@ -230,6 +230,14 @@ flowchart LR
 - **Speech never leaves the phone.** Without an offline speech pack the caddy refuses rather than sending audio online, and typing always works. English and Malay.
 - Each command is carried out by the screen that owns it through a small registry (`app/src/voiceHub.tsx`), so advice still passes the same rules gate as a tap. The dialog itself is pure and tested turn by turn (`app/src/core/dialog.ts`, 16 conversation tests).
 
+**New in v0.12.0**
+
+- **One tap, and the microphone stays on**, on every screen, until "mic off" or the Off button. A bar shows it is on. Talk between players is dropped unless it is for the caddy.
+- **Every screen and most settings by voice**: start a round, scroll, close, terms, privacy, memory, debrief, units, language, text size, look, tees, handicap. Deleting everything, voice ID consent and group codes still need a finger.
+- **Memory**: "remember I parked at B2", "I like badminton", "when I say rocket I mean what club". Encrypted, visible, deletable line by line. Health details, beliefs and passwords are not kept.
+- **Conversation**: small talk, the time and Rules facts with no signal. Forecast, look-ups and open talk online, off by default and blocked in Competition except the forecast (Rule 4.3a(2)).
+- Research behind it, and which earbuds, watches and glasses work: [docs/CADDY-TALK.md](docs/CADDY-TALK.md).
+
 ### 7b. Voice ID: who said that?
 
 Optional. Each golfer agrees for their own voice, then reads five short sentences: **normal, fast, slow, loud, and one in their own words**. After that, "I got a five" goes to whoever said it, still after a read-back. A name said aloud always beats the voice match, and a match under 60% is not used.

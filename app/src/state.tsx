@@ -6,7 +6,7 @@ import { missTendency, recordTee, newCard, review, type Card as RecallCard, type
 import { loadCourse, playOrder, type Course } from "./core/course";
 import { readSettings, shownName, type Settings } from "./core/settings";
 import { scorecard, scoreEvent, resolveEvent, cellKey, type Cell, type Round, type Player, type Format } from "./core/round";
-import { Outbox, type Context as OutCtx, type Message } from "./core/outbox";
+import { newTally, Outbox, type Context as OutCtx, type Message, type RoundTally } from "./core/outbox";
 import { FixWindow, type PinSpot } from "./core/distance";
 import { clubModel, type ClubModel, type Shot } from "./core/twin";
 import { PHRASES } from "./core/phrases";
@@ -20,6 +20,8 @@ import { DEMO_PLAYERS, demoHistory, partnerScore } from "./core/demoData";
 import { heatBand, heatIndexC, holesOfDaylight, lightning, stormKm } from "./engine";
 import { VoiceId } from "./voiceId";
 import { word } from "./core/wording";
+import { emptyMemory, readMemory, type Memory } from "./core/memory";
+import { askOnline, fetchForecast, FORECAST_MS, lookUp, type Forecast } from "./core/online";
 
 const ENDPOINTS = require("../../contracts/endpoints.json") as { proxy: string };
 // NHR: the proxy counts as set up only once a real https address replaces the placeholder
@@ -124,6 +126,14 @@ interface Api {
   demoScene(kind: "storm" | "heat" | "sunset" | "battery"): void;
   shareText(text: string): Promise<void>;
   wipe(): Promise<void>;
+  // NHR: what the golfer has told the caddy; learn changes it and saves it in one step
+  memory: Memory;
+  learn(change: (m: Memory) => Memory): void;
+  // NHR: the online services; each returns null or a reason when it is off, unreachable or refused
+  chatReady: boolean;
+  forecast(): Promise<Forecast | null>;
+  lookUp(q: string): ReturnType<typeof lookUp>;
+  chat(text: string, history: { who: "me" | "caddy"; text: string }[], about: string[]): ReturnType<typeof askOnline>;
 }
 
 const Ctx = createContext<Api | null>(null);
@@ -147,6 +157,9 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const [alert, setAlert] = useState<Alert | null>(null);
   const [toast, setToast] = useState("");
   const [guide, setGuide] = useState(false);
+  const [memory, setMemory] = useState<Memory>(emptyMemory());
+  const memoryRef = useRef<Memory>(memory);
+  const lastForecast = useRef<Forecast | null>(null);
   const [storm, setStormState] = useState<Storm>({ flashAt: null, lastThunder: null, siren: false });
   const stormRef = useRef<Storm>(storm);
   const setStorm = (next: Storm) => {
@@ -176,11 +189,16 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
         setSettings(st);
         dataKey.current = st.demoData ? "demo-data" : "data";
         setData({ ...EMPTY, ...((await ports.store.get<Persisted>(dataKey.current)) ?? {}) });
+        memoryRef.current = readMemory(await ports.store.get("memory"));
+        setMemory(memoryRef.current);
         const r = await ports.store.get<Round>("round");
         if (r && !r.ended) {
           setRound(r);
           setEvents(await ports.store.events(r.id));
+          const t = await ports.store.get<RoundTally>("rules-tally");
+          outbox.tally = t?.roundId === r.id ? t : newTally(r.id);
         }
+        outbox.onTally = (t) => void ports.store.set("rules-tally", t).catch(() => {});
       } catch (e) {
         setAlert({ title: "Storage problem", text: `Your data could not be opened (${String(e)}). Nothing has been deleted.` });
       } finally {
@@ -315,6 +333,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     const r: Round = { id: randomUUID(), courseId: course.pack.id, tee: o.tee, holes: o.holes, start: o.start, format: o.format, handicapRound: o.handicapRound, startedAt: ports.clock.now(), teeTime: o.teeTime, players, current: o.start, ended: false };
     setEvents([]);
     outbox.transcript = [];
+    outbox.tally = newTally(r.id);
     await saveRound(r);
     if (settings.alerts.wildlife) send({ type: "pace", text: PHRASES[settings.lang].wildlife, facts: [] });
     arrive(r.current, r);
@@ -527,8 +546,9 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [ports, settings, update]);
 
   const exportAll = useCallback(async () => {
-    const allEvents = round ? await ports.store.events(round.id) : [];
-    await ports.share.json("mycaddy-export.json", { version: 1, exportedAt: new Date(ports.clock.now()).toISOString(), demo: settings.demoData, settings: { ...settings, identity: { ...settings.identity } }, round, events: allEvents, clubStats: Object.fromEntries(models.map((m) => [m.club, { mean: Math.round(m.mean), sd: Math.round(m.sd), count: m.count }])), data });
+    const allEvents = await ports.store.allEvents();
+    const voices = (await voiceId.load()).profiles;
+    await ports.share.json("mycaddy-export.json", { version: 1, exportedAt: new Date(ports.clock.now()).toISOString(), demo: settings.demoData, settings: { ...settings, identity: { ...settings.identity } }, round, events: allEvents, clubStats: Object.fromEntries(models.map((m) => [m.club, { mean: Math.round(m.mean), sd: Math.round(m.sd), count: m.count }])), data, memory: memoryRef.current, voiceId: voices });
   }, [round, ports, settings, models, data]);
 
   const wipe = useCallback(async () => {
@@ -542,6 +562,10 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     dataKey.current = "data";
     outbox.transcript = [];
     outbox.log = [];
+    outbox.tally = null;
+    memoryRef.current = emptyMemory();
+    setMemory(memoryRef.current);
+    lastForecast.current = null;
     bump();
   }, [ports, lobby]);
 
@@ -554,7 +578,36 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     return { ...m, text: `${m.names[0]}. ${w.text}`, why: [...(m.why ?? []), "Worded online. Only the club and these numbers were sent, never your name, position or scores."] };
   }, [settings, round, ports]);
 
+  const learn = useCallback((change: (m: Memory) => Memory) => {
+    const next = change(memoryRef.current);
+    if (next === memoryRef.current) return;
+    memoryRef.current = next;
+    setMemory(next);
+    void ports.store.set("memory", next).catch(() => flash("That could not be saved"));
+  }, [ports, flash]);
+
+  // NHR: one forecast for the course is kept for a short while, so asking again costs nothing
+  const forecast = useCallback(async () => {
+    if (!settings.online.answers || !ports.net) return null;
+    const now = ports.clock.now();
+    if (lastForecast.current && now - lastForecast.current.at < FORECAST_MS) return lastForecast.current;
+    const g = course.pack.holes[0]!.green[0]!;
+    const f = await fetchForecast(ports.net, g, now);
+    if (f) lastForecast.current = f;
+    return f;
+  }, [ports, settings.online.answers, course]);
+
+  // NHR: names that must never go online: the golfer's own and everyone in the round
+  const privateNames = () => [settings.identity.real, settings.identity.alias, ...memoryRef.current.facts.filter((f) => f.kind === "name").map((f) => f.value), ...(round?.players.map((p) => p.name) ?? [])].filter(Boolean);
+  const rulesMode = () => (round?.handicapRound || lockedMode(lobby.state) === "competition" ? ("competition" as const) : settings.mode);
+  const search = useCallback(async (q: string) => (settings.online.answers && ports.net && rulesMode() !== "competition" ? lookUp(ports.net, q, settings.lang, privateNames()) : null), [ports, settings, round, lobby.state]);
+  const chat = useCallback(async (text: string, history: { who: "me" | "caddy"; text: string }[], about: string[]) => {
+    if (!settings.online.answers || !PROXY_READY || !ports.net) return { ok: false as const, why: "off" as const };
+    return askOnline(ports.net, { url: ENDPOINTS.proxy.replace(/\/word$/, "/chat"), mode: rulesMode(), lang: settings.lang, text, history, about: settings.online.about ? about : [], names: privateNames() });
+  }, [ports, settings, round, lobby.state]);
+
   const api: Api = {
+    memory, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
