@@ -9,6 +9,9 @@ import { ThemePicker } from "../ui/ThemePicker";
 import { Mark } from "../ui/icons";
 import { shownName } from "../core/settings";
 import appJson from "../../app.json";
+import { LegalReader } from "./Legal";
+import { MAKER, type LegalKind } from "../core/legal";
+import { rulesReceipt } from "../core/receipt";
 
 // NHR: me screen
 export function Me() {
@@ -18,6 +21,7 @@ export function Me() {
   const field = useField();
   const s = app.settings;
   const [del, setDel] = useState(false);
+  const [read, setRead] = useState<LegalKind | null>(null);
   const name = shownName(s);
   return (
     <Screen>
@@ -56,6 +60,8 @@ export function Me() {
         </Row>
         <Item last label="Distances in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
       </Group>
+      {app.round ? <Button style={{ marginTop: 12 }} kind="alt" icon="shield" title="Share rules receipt" label="Share a record of what the caddy said and held back this round" onPress={() => void app.shareText(rulesReceipt(app.outbox.log, { course: app.course.pack.name, startedAt: app.round!.startedAt, mode: s.mode === "competition" || app.round!.handicapRound ? "competition" : s.mode, distanceAllowed: s.distanceAllowed, version: appJson.expo.version, now: Date.now() }))} /> : null}
+      {app.round ? <Small style={{ marginTop: 6 }}>For a Committee or playing partner: what was given and what the Rules held back.</Small> : null}
       <Group title="Alerts">
         <Toggle label="Lightning, heat and daylight" hint="Always on" value disabled onChange={() => {}} />
         <Toggle label="Pace of play" value={s.alerts.pace} onChange={(v) => void app.update({ alerts: { ...s.alerts, pace: v } })} />
@@ -75,10 +81,16 @@ export function Me() {
       <T muted>Nothing leaves this phone in a solo round. There is no account and no analytics. Your location measures distances and is never stored.</T>
       <Button style={{ marginTop: 14 }} kind="alt" title="Export my data" onPress={() => void app.exportAll()} />
       <Button style={{ marginTop: 10 }} kind="ghost" title="Delete everything" onPress={() => setDel(true)} />
+      <Row gap={10} style={{ marginTop: 10 }}>
+        <Button flex={1} kind="ghost" title="Terms of Use" onPress={() => setRead("terms")} />
+        <Button flex={1} kind="ghost" title="Privacy Notice" onPress={() => setRead("privacy")} />
+      </Row>
+      {s.legal.at ? <Small style={{ marginTop: 6 }}>{`Accepted terms ${s.legal.terms} and privacy notice ${s.legal.privacy} on ${new Date(s.legal.at).toLocaleDateString()}`}</Small> : null}
       <Row gap={12} style={{ marginTop: 28, alignItems: "flex-start" }}>
         <Mark size={34} ink={p.accent} flag={p.pin} />
-        <View style={{ flex: 1 }}><T size={14} weight="700">{`MyCaddy ${appJson.expo.version}`}</T><Small>Course map © OpenStreetMap contributors (ODbL). Ditches traced by BSCT from imagery. Not certified for competition use.</Small></View>
+        <View style={{ flex: 1 }}><T size={14} weight="700">{`MyCaddy ${appJson.expo.version}`}</T><Small>{`Made by ${MAKER}. © 2026 Nahid Hasan Rayan. Course map © OpenStreetMap contributors (ODbL). Ditches traced by BSCT from imagery. Not certified for competition use.`}</Small></View>
       </Row>
+      <LegalReader kind={read} onClose={() => setRead(null)} />
       <Sheet open={del} onClose={() => setDel(false)}>
         <H2>Delete everything?</H2>
         <T style={{ marginTop: 10 }}>Your scores, shots, bag, practice, recall cards and settings are removed, along with the encryption key. This cannot be undone.</T>

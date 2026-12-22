@@ -1,0 +1,67 @@
+// NHR - Nahid Hasan Rayan
+// Legal.tsx: read the terms and privacy notice in English or Malay, and accept a new version
+import React, { useState } from "react";
+import { Modal, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useApp } from "../state";
+import { Button, H1, H3, IconButton, Row, Screen, Small, T, Toggle, Track, useLook } from "../ui/kit";
+import { acceptNow, legalDoc, legalText, type LegalKind, type LegalLang } from "../core/legal";
+
+// NHR: the document body, shared by the reader and the gate
+function Body({ kind, lang }: { kind: LegalKind; lang: LegalLang }) {
+  const d = legalDoc(kind, lang);
+  return (
+    <>
+      <H1>{d.title}</H1>
+      <Small>{lang === "ms" ? `Versi ${d.version}` : `Version ${d.version}`}</Small>
+      <T style={{ marginTop: 12 }}>{d.intro}</T>
+      {d.sections.map((s) => (
+        <View key={s.h}>
+          <H3>{s.h}</H3>
+          {s.p.map((x, i) => <T key={i} muted style={{ marginBottom: 8 }}>{x}</T>)}
+        </View>
+      ))}
+    </>
+  );
+}
+
+// NHR: full-screen reader opened from onboarding or Me
+export function LegalReader({ kind, onClose }: { kind: LegalKind | null; onClose: () => void }) {
+  const app = useApp();
+  const { p } = useLook();
+  const { top, bottom } = useSafeAreaInsets();
+  const [lang, setLang] = useState<LegalLang>(app.settings.lang);
+  return (
+    <Modal visible={kind !== null} animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: p.bg, paddingTop: top }}>
+        <Row style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+          <IconButton name="back" label="Close" onPress={onClose} />
+          <View style={{ flex: 1 }}><Track label="Language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={lang} onChange={setLang} /></View>
+        </Row>
+        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: bottom + 32 }}>
+          {kind ? <Body kind={kind} lang={lang} /> : null}
+          {kind ? <Button style={{ marginTop: 20 }} kind="alt" icon="send" title={lang === "ms" ? "Kongsi salinan" : "Share a copy"} onPress={() => void app.shareText(legalText(kind, lang))} /> : null}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+// NHR: shown when the terms or notice changed since the golfer last agreed; the app waits until they do
+export function LegalGate() {
+  const app = useApp();
+  const [ok, setOk] = useState(false);
+  const [open, setOpen] = useState<LegalKind | null>(null);
+  const ms = app.settings.lang === "ms";
+  return (
+    <Screen footer={<Button flex={1} title={ms ? "Saya setuju" : "I agree"} disabled={!ok} onPress={() => void app.update({ legal: acceptNow(Date.now()) }).then(() => app.flash(ms ? "Terima kasih" : "Thank you"))} />}>
+      <H1>{ms ? "Terma kami telah dikemas kini" : "Our terms have changed"}</H1>
+      <T muted style={{ marginTop: 8 }}>{ms ? "Sila baca versi baharu. Data anda tidak berubah dan masih di telefon ini." : "Please read the new version. Your data has not changed and is still on this phone."}</T>
+      <Button style={{ marginTop: 18 }} kind="alt" title={ms ? "Baca Terma Penggunaan" : "Read the Terms of Use"} onPress={() => setOpen("terms")} />
+      <Button style={{ marginTop: 10 }} kind="alt" title={ms ? "Baca Notis Privasi" : "Read the Privacy Notice"} onPress={() => setOpen("privacy")} />
+      <View style={{ marginTop: 20 }}><Toggle last label={ms ? "Saya telah membaca dan bersetuju" : "I have read and agree"} hint={ms ? "Jika tidak, anda boleh eksport atau padam data anda di Saya" : "If not, you can still export or delete your data"} value={ok} onChange={setOk} /></View>
+      <Button style={{ marginTop: 14 }} kind="ghost" title={ms ? "Eksport data saya" : "Export my data"} onPress={() => void app.exportAll()} />
+      <LegalReader kind={open} onClose={() => setOpen(null)} />
+    </Screen>
+  );
+}

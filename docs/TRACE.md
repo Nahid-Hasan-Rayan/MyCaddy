@@ -2,30 +2,47 @@
 
 | Tag | Tests | Files |
 |---|---|---|
+| A18 | 1 | app/test/core.test.ts |
 | A24 | 1 | engine/test/handicap.test.ts |
-| A31 | 2 | tools/pack/layout.test.ts |
-| A32 | 4 | engine/test/gps.test.ts, tools/pack/layout.test.ts |
-| A53 | 9 | engine/test/guard.test.ts, tools/fuzz/fuzz.test.ts |
+| A28 | 1 | app/test/core.test.ts |
+| A31 | 3 | app/test/core.test.ts, tools/pack/layout.test.ts |
+| A32 | 5 | app/test/core.test.ts, engine/test/gps.test.ts, tools/pack/layout.test.ts |
+| A53 | 12 | app/test/core.test.ts, app/test/wording.test.ts, engine/test/guard.test.ts, server/ai-proxy/test/word.test.ts, tools/fuzz/fuzz.test.ts |
 | A62 | 3 | engine/test/safety.test.ts |
 | A65 | 2 | engine/test/safety.test.ts |
-| A92 | 6 | engine/test/handicap.test.ts, tools/pack/layout.test.ts |
+| A92 | 7 | app/test/core.test.ts, engine/test/handicap.test.ts, tools/pack/layout.test.ts |
 | A93 | 1 | engine/test/handicap.test.ts |
 | A94 | 1 | engine/test/handicap.test.ts |
-| A97 | 17 | engine/test/rng.test.ts, engine/test/scoring.test.ts |
+| A97 | 18 | app/test/core.test.ts, engine/test/rng.test.ts, engine/test/scoring.test.ts |
 | A102 | 3 | engine/test/estimate.test.ts |
 | A106 | 4 | engine/test/simulate.test.ts |
 | A107 | 9 | engine/test/practice.test.ts, engine/test/recall.test.ts |
-| A108 | 4 | engine/test/strategy.test.ts |
-| C6 | 8 | engine/test/rules.audit.test.ts, engine/test/rules.test.ts, engine/test/simulate.test.ts, engine/test/strategy.test.ts |
-| C7 | 15 | tools/pack/layout.test.ts, tools/pack/pack.test.ts |
+| A108 | 6 | app/test/core.test.ts, app/test/smart.test.ts, engine/test/strategy.test.ts |
+| C5 | 16 | app/test/legal.test.ts, app/test/listen.test.ts, app/test/lobby.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts, app/test/wording.test.ts, server/ai-proxy/test/word.test.ts |
+| C6 | 19 | app/test/assistant.test.ts, app/test/core.test.ts, app/test/legal.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts, app/test/smart.test.ts, engine/test/rules.audit.test.ts, engine/test/rules.test.ts, engine/test/simulate.test.ts, engine/test/strategy.test.ts, server/ai-proxy/test/word.test.ts |
+| C7 | 16 | app/test/core.test.ts, tools/pack/layout.test.ts, tools/pack/pack.test.ts |
 | C8 | 3 | tools/quality/probe.test.ts |
-| F3 | 2 | server/relay/test/lobby.e2e.test.ts, server/relay/test/relay.test.ts |
-| F5 | 1 | engine/test/handicap.test.ts |
-| F7 | 1 | engine/test/gps.test.ts |
+| F3 | 4 | app/test/lobby.e2e.test.ts, server/relay/test/lobby.e2e.test.ts, server/relay/test/relay.test.ts |
+| F5 | 2 | app/test/core.test.ts, engine/test/handicap.test.ts |
+| F7 | 2 | app/test/core.test.ts, engine/test/gps.test.ts |
+| F9 | 1 | app/test/core.test.ts |
+| M02 | 2 | app/test/core.test.ts |
+| M03 | 5 | app/test/core.test.ts, app/test/lobby.test.ts |
+| M05 | 4 | app/test/core.test.ts, app/test/fieldWalk.test.ts |
+| M06 | 4 | app/test/core.test.ts |
+| M07 | 4 | app/test/dialog.test.ts, app/test/smart.test.ts |
+| M08 | 6 | app/test/core.test.ts, app/test/demoData.test.ts |
+| M09 | 1 | app/test/lobby.test.ts |
+| M10 | 20 | app/test/demoData.test.ts, app/test/fieldWalk.test.ts |
 | Q3 | 3 | server/relay/test/lobby.e2e.test.ts, server/relay/test/relay.test.ts |
 | Q6 | 5 | engine/test/safety.test.ts |
-| Q7 | 16 | engine/test/gps.test.ts, engine/test/green.test.ts, tools/evidence/gps.test.ts, tools/pack/layout.test.ts |
-| R1 | 49 | contracts/test/contracts.test.ts, server/relay/test/address.test.ts, server/relay/test/lobby.e2e.test.ts, server/relay/test/relay.test.ts, server/relay/test/security.test.ts |
+| Q7 | 17 | app/test/core.test.ts, engine/test/gps.test.ts, engine/test/green.test.ts, tools/evidence/gps.test.ts, tools/pack/layout.test.ts |
+| R1 | 52 | contracts/test/contracts.test.ts, server/relay/test/address.test.ts, server/relay/test/lobby.e2e.test.ts, server/relay/test/relay.test.ts, server/relay/test/security.test.ts |
 | R2 | 8 | engine/test/rules.test.ts |
 | R3 | 44 | engine/test/green.test.ts, engine/test/hazards.test.ts, tools/courses/facts.test.ts, tools/evidence/hazard-cases.test.ts, tools/evidence/sensitivity.test.ts, tools/osm/coverage.test.ts, tools/pack/pack.test.ts |
-| R4 | 28 | engine/test/load.test.ts, engine/test/priors.test.ts, engine/test/twin.test.ts, tools/evidence/twin-eval.test.ts |
+| R4 | 30 | app/test/smart.test.ts, engine/test/load.test.ts, engine/test/priors.test.ts, engine/test/twin.test.ts, tools/evidence/twin-eval.test.ts |
+| S01 | 14 | app/test/demoData.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts |
+| S02 | 37 | app/test/assistant.test.ts, app/test/core.test.ts, app/test/dialog.test.ts, app/test/listen.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts |
+| S04 | 3 | app/test/smart.test.ts |
+| S05 | 3 | app/test/assistant.test.ts, app/test/dialog.test.ts, server/ai-proxy/test/word.test.ts |
+| S09 | 9 | app/test/wording.test.ts, server/ai-proxy/test/word.test.ts |

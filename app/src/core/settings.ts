@@ -45,6 +45,8 @@ export const Settings = z.object({
   onlineWording: z.boolean().default(false),
   stated: z.record(z.string(), z.number().min(30).max(350)).default(DEFAULT_STATED),
   consent: z.object({ core: z.boolean().default(false), lobby: z.boolean().default(false), at: z.number().nullable().default(null) }).prefault({}),
+  // NHR: which terms and privacy notice versions the golfer accepted, and when; null means never
+  legal: z.object({ terms: z.string().nullable().default(null), privacy: z.string().nullable().default(null), at: z.number().nullable().default(null) }).prefault({}),
   identity: z.object({ real: z.string().max(24).default(""), alias: z.string().max(24).default(""), useAlias: z.boolean().default(true), team: z.string().max(30).default("") }).prefault({}),
 });
 // NHR: settings type
