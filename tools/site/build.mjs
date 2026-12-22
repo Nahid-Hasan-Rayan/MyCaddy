@@ -13,11 +13,11 @@ await build({
   target: "es2020",
   minify: false,
   legalComments: "none",
-  banner: { js: "// Built from engine/src by tools/site/build.mjs. Do not edit by hand." },
+  banner: { js: "// NHR - Nahid Hasan Rayan\n// engine.js: built from engine/src by tools/site/build.mjs, do not edit by hand" },
 });
 
 // NHR: hole 1 of the course pack, for the walk and risk pages
 const pack = JSON.parse(readFileSync("packs/bukit-jalil.json", "utf8"));
 const holes = pack.holes.map((h) => ({ n: h.n, par: h.par, line: h.line, green: h.green, hazards: h.hazards, source: h.source }));
-writeFileSync("docs/site/course.js", `// Built from packs/bukit-jalil.json by tools/site/build.mjs. Do not edit by hand.\nwindow.MyCaddyCourse = ${JSON.stringify({ name: pack.name, holes })};\n`);
+writeFileSync("docs/site/course.js", `// NHR - Nahid Hasan Rayan\n// course.js: built from packs/bukit-jalil.json by tools/site/build.mjs, do not edit by hand\nwindow.MyCaddyCourse = ${JSON.stringify({ name: pack.name, holes })};\n`);
 console.log("site built");

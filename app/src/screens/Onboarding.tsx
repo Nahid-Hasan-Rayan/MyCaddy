@@ -9,6 +9,8 @@ import { Icon, Mark, type IconName } from "../ui/icons";
 import { CLUBS, show } from "../core/settings";
 import { PHRASES } from "../core/phrases";
 import { CourseMap } from "./CourseMap";
+import { LegalReader } from "./Legal";
+import { acceptNow, type LegalKind } from "../core/legal";
 
 type Step = "welcome" | "consent" | "setup" | "bag";
 const STEPS: Step[] = ["consent", "setup", "bag"];
@@ -39,6 +41,8 @@ export function Onboarding() {
   const [step, setStep] = useState<Step>("welcome");
   const started = useRef(Date.now());
   const [core, setCore] = useState(s.consent.core);
+  const [agree, setAgree] = useState(false);
+  const [read, setRead] = useState<LegalKind | null>(null);
 
   if (step === "welcome")
     return (
@@ -52,13 +56,21 @@ export function Onboarding() {
 
   if (step === "consent")
     return (
-      <Screen footer={<Button title="Continue" disabled={!core} onPress={() => setStep("setup")} flex={1} />}>
+      <Screen footer={<Button title="Continue" disabled={!core || !agree} onPress={() => setStep("setup")} flex={1} />}>
         <Progress step={step} onBack={() => setStep("welcome")} />
         <H1>Your golf stays on your phone</H1>
         <Promise_ icon="shield" title="Stored here, encrypted" text="Scores, shots, practice and settings. Export or delete them any time." />
         <Promise_ icon="play" title="Location measures distance" text="Only while a round is open. Never stored, never sent." />
         <Promise_ icon="mic" title="It listens only when you ask" text="Tap the microphone, or switch on hands-free. Speech becomes text on this phone. Voice ID is optional, and keeps numbers, never recordings." />
-        <View style={{ backgroundColor: p.surface, borderRadius: 14, paddingHorizontal: 14, marginTop: 28 }}><Toggle last label="Keep my golf data on this phone" hint="Needed to save your scores" value={core} onChange={setCore} /></View>
+        <View style={{ backgroundColor: p.surface, borderRadius: 14, paddingHorizontal: 14, marginTop: 28 }}>
+          <Toggle label="Keep my golf data on this phone" hint="Needed to save your scores" value={core} onChange={setCore} />
+          <Toggle last label="I agree to the Terms of Use and Privacy Notice" hint="I am 18 or older, or I have a parent's or guardian's permission" value={agree} onChange={setAgree} />
+        </View>
+        <Row gap={10} style={{ marginTop: 12 }}>
+          <Button flex={1} kind="ghost" title="Terms of Use" onPress={() => setRead("terms")} />
+          <Button flex={1} kind="ghost" title="Privacy Notice" onPress={() => setRead("privacy")} />
+        </Row>
+        <LegalReader kind={read} onClose={() => setRead(null)} />
       </Screen>
     );
 
@@ -80,7 +92,7 @@ export function Onboarding() {
 
   const secs = Math.round((Date.now() - started.current) / 1000);
   return (
-    <Screen footer={<Button title={`Start with ${s.caddyName}`} flex={1} onPress={() => void app.update({ onboarded: true, consent: { core: true, lobby: false, at: Date.now() } }).then(() => app.flash(`Ready. Setup took ${secs} seconds.`))} />}>
+    <Screen footer={<Button title={`Start with ${s.caddyName}`} flex={1} onPress={() => void app.update({ onboarded: true, consent: { core: true, lobby: false, at: Date.now() }, legal: acceptNow(Date.now()) }).then(() => app.flash(`Ready. Setup took ${secs} seconds.`))} />}>
       <Progress step={step} onBack={() => setStep("setup")} />
       <H1>How far do you hit?</H1>
       <T muted>A rough guess is fine. Your real distances take over as you log shots.</T>

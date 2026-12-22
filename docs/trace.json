@@ -1,9 +1,27 @@
 [
   {
+    "tag": "A18",
+    "title": "@A18 a round can start on 10 and wrap",
+    "file": "app/test/core.test.ts",
+    "line": 33
+  },
+  {
     "tag": "A24",
     "title": "@A24 net double bogey on a par 4, SI 5, handicap 10",
     "file": "engine/test/handicap.test.ts",
     "line": 30
+  },
+  {
+    "tag": "A28",
+    "title": "@A28 pin front and back sit either side of the middle; a marked pin is used exactly",
+    "file": "app/test/core.test.ts",
+    "line": 129
+  },
+  {
+    "tag": "A31",
+    "title": "@A31 the pack loads with 18 cards, par 72 and three tees",
+    "file": "app/test/core.test.ts",
+    "line": 24
   },
   {
     "tag": "A31",
@@ -16,6 +34,12 @@
     "title": "@A31 mapped water matches the club scorecard on every hole",
     "file": "tools/pack/layout.test.ts",
     "line": 23
+  },
+  {
+    "tag": "A32",
+    "title": "@A32 a hole with no map gives no distances",
+    "file": "app/test/core.test.ts",
+    "line": 141
   },
   {
     "tag": "A32",
@@ -40,6 +64,18 @@
     "title": "@A32 a hole the card says is wet but the map shows dry is reported",
     "file": "tools/pack/layout.test.ts",
     "line": 49
+  },
+  {
+    "tag": "A53",
+    "title": "@A53 an invented number never reaches the golfer",
+    "file": "app/test/core.test.ts",
+    "line": 88
+  },
+  {
+    "tag": "A53",
+    "title": "@A53 the phone checks numbers again and keeps its own phrase if one was invented",
+    "file": "app/test/wording.test.ts",
+    "line": 27
   },
   {
     "tag": "A53",
@@ -76,6 +112,12 @@
     "title": "@A53 a tolerance lets rounded values pass",
     "file": "engine/test/guard.test.ts",
     "line": 42
+  },
+  {
+    "tag": "A53",
+    "title": "@A53 an invented number falls back to fixed wording",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 28
   },
   {
     "tag": "A53",
@@ -127,6 +169,12 @@
   },
   {
     "tag": "A92",
+    "title": "@A92 playing handicap uses the tee's slope and rating",
+    "file": "app/test/core.test.ts",
+    "line": 29
+  },
+  {
+    "tag": "A92",
     "title": "@A92 handicap 18 gets one stroke on every hole",
     "file": "engine/test/handicap.test.ts",
     "line": 9
@@ -172,6 +220,12 @@
     "title": "@A94 match play uses net scores",
     "file": "engine/test/handicap.test.ts",
     "line": 40
+  },
+  {
+    "tag": "A97",
+    "title": "@A97 the same events in any order give the same card",
+    "file": "app/test/core.test.ts",
+    "line": 57
   },
   {
     "tag": "A97",
@@ -373,6 +427,18 @@
   },
   {
     "tag": "A108",
+    "title": "@A108 strategy is steady for a hole and day, blocked in competition",
+    "file": "app/test/core.test.ts",
+    "line": 254
+  },
+  {
+    "tag": "A108",
+    "title": "@A108 Play mode shows which tee clubs have never been tried on a hole",
+    "file": "app/test/smart.test.ts",
+    "line": 62
+  },
+  {
+    "tag": "A108",
     "title": "@A108 no suggestion before a club has enough plays",
     "file": "engine/test/strategy.test.ts",
     "line": 10
@@ -394,6 +460,162 @@
     "title": "@A108 par or better is a win, the interval holds the mean",
     "file": "engine/test/strategy.test.ts",
     "line": 29
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 a new golfer has accepted nothing and must accept",
+    "file": "app/test/legal.test.ts",
+    "line": 10
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 accepting records both versions and the time",
+    "file": "app/test/legal.test.ts",
+    "line": 15
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 an older accepted version asks again",
+    "file": "app/test/legal.test.ts",
+    "line": 20
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 an older stored settings record without the field still loads",
+    "file": "app/test/legal.test.ts",
+    "line": 24
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 both documents exist in English and Malay with the same sections",
+    "file": "app/test/legal.test.ts",
+    "line": 29
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 the privacy notice names the law, sensitive data, children, transfers, rights and contact",
+    "file": "app/test/legal.test.ts",
+    "line": 38
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 the terms keep consumer rights and Malaysian law, and defer to the siren",
+    "file": "app/test/legal.test.ts",
+    "line": 44
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 the maker is named and no tool or model is named anywhere",
+    "file": "app/test/legal.test.ts",
+    "line": 48
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 every refusal says typing still works",
+    "file": "app/test/listen.test.ts",
+    "line": 36
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 the invite carries only the code and link",
+    "file": "app/test/lobby.test.ts",
+    "line": 23
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 enrolment keeps only models, and every recording file is deleted",
+    "file": "app/test/voiceId.test.ts",
+    "line": 41
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 voices persist, can be deleted one by one, and a phone keeps at most four",
+    "file": "app/test/voiceId.test.ts",
+    "line": 71
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 re-enrolling a name replaces the old voice rather than adding a second",
+    "file": "app/test/voiceId.test.ts",
+    "line": 83
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 only a small numeric model is kept, never the sound",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 105
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 only the allowlisted facts are sent",
+    "file": "app/test/wording.test.ts",
+    "line": 37
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 only the allowlisted facts reach the model, and providers are asked not to keep them",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 41
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 hazard distances are raw numbers that pass the guard, and Competition still allows them",
+    "file": "app/test/assistant.test.ts",
+    "line": 63
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 competition blocks advice, safety always gets through quiet",
+    "file": "app/test/core.test.ts",
+    "line": 82
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 devices banned blocks distances even when asked",
+    "file": "app/test/core.test.ts",
+    "line": 93
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 counts only decisions made since the round started",
+    "file": "app/test/legal.test.ts",
+    "line": 64
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 the receipt states the setting, the counts and its own limits",
+    "file": "app/test/legal.test.ts",
+    "line": 68
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 devices banned is reported as scoring only",
+    "file": "app/test/legal.test.ts",
+    "line": 75
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 the organiser's competition lock reaches every phone",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 203
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 the organiser's competition lock forces Competition mode",
+    "file": "app/test/lobby.test.ts",
+    "line": 55
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 in Competition the load score is inactive because the gate already blocks advice",
+    "file": "app/test/smart.test.ts",
+    "line": 37
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 the engine refuses to simulate during a round",
+    "file": "app/test/smart.test.ts",
+    "line": 93
   },
   {
     "tag": "C6",
@@ -442,6 +664,18 @@
     "title": "@C6 competition and blocked advice give nothing",
     "file": "engine/test/strategy.test.ts",
     "line": 25
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 a Competition request is refused before any model call",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 34
+  },
+  {
+    "tag": "C7",
+    "title": "@C7 a broken pack is rejected whole",
+    "file": "app/test/core.test.ts",
+    "line": 34
   },
   {
     "tag": "C7",
@@ -553,6 +787,18 @@
   },
   {
     "tag": "F3",
+    "title": "@F3 a phone that drops out keeps scoring and catches up when it returns",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 164
+  },
+  {
+    "tag": "F3",
+    "title": "@F3 a relay restart loses nothing: the organiser rebuilds and players rejoin",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 182
+  },
+  {
+    "tag": "F3",
     "title": "@Q3 @F3 four phones, one drop and rejoin, one relay restart, 0 lost events",
     "file": "server/relay/test/lobby.e2e.test.ts",
     "line": 9
@@ -561,7 +807,13 @@
     "tag": "F3",
     "title": "@Q3 @F3 a restarted relay rebuilds the lobby from the organiser snapshot",
     "file": "server/relay/test/relay.test.ts",
-    "line": 173
+    "line": 193
+  },
+  {
+    "tag": "F5",
+    "title": "@F5 impossible scores are refused",
+    "file": "app/test/core.test.ts",
+    "line": 76
   },
   {
     "tag": "F5",
@@ -571,9 +823,297 @@
   },
   {
     "tag": "F7",
+    "title": "@F7 a weak fix is flagged and widens the give or take",
+    "file": "app/test/core.test.ts",
+    "line": 115
+  },
+  {
+    "tag": "F7",
     "title": "@F7 a weak fix is flagged",
     "file": "engine/test/gps.test.ts",
     "line": 23
+  },
+  {
+    "tag": "F9",
+    "title": "@F9 two phones disagree: both kept until the group chooses",
+    "file": "app/test/core.test.ts",
+    "line": 65
+  },
+  {
+    "tag": "M02",
+    "title": "@M02 a corrupt record falls back to safe defaults",
+    "file": "app/test/core.test.ts",
+    "line": 38
+  },
+  {
+    "tag": "M02",
+    "title": "@M02 the chosen name is the one shown, and a missing one is never swapped for the other",
+    "file": "app/test/core.test.ts",
+    "line": 197
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 a correction keeps history and not recorded is never zero",
+    "file": "app/test/core.test.ts",
+    "line": 46
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 score buttons use the golf name for the hole's par",
+    "file": "app/test/core.test.ts",
+    "line": 192
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 20 kill-and-restart cycles lose no score",
+    "file": "app/test/core.test.ts",
+    "line": 268
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 not recorded, pick-ups and local guests stay on the phone",
+    "file": "app/test/lobby.test.ts",
+    "line": 101
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 a correction keeps what it replaces",
+    "file": "app/test/lobby.test.ts",
+    "line": 107
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 hole 1 from the tee reads front < middle < back, near the card",
+    "file": "app/test/core.test.ts",
+    "line": 105
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 10 km from the hole gives no reading, so no distance or club advice",
+    "file": "app/test/core.test.ts",
+    "line": 157
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 every tee is on its own hole, and no GPS is not the same as off the hole",
+    "file": "app/test/core.test.ts",
+    "line": 162
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 the distance shown matches the hole, with no guessing off the hole",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 57
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 advice disappears once the golfer has walked on",
+    "file": "app/test/core.test.ts",
+    "line": 186
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 the twin moves toward real shots and the pick follows the distance",
+    "file": "app/test/core.test.ts",
+    "line": 235
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 advice passes the guard and carries its why",
+    "file": "app/test/core.test.ts",
+    "line": 241
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 lay up only when the green is out of reach",
+    "file": "app/test/core.test.ts",
+    "line": 260
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 safety by voice: flash, thunder, siren, feeling unwell",
+    "file": "app/test/dialog.test.ts",
+    "line": 127
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 every simulated ball is counted once and the shares add up to one",
+    "file": "app/test/smart.test.ts",
+    "line": 75
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 the same seed gives the same plan, so the demo is repeatable",
+    "file": "app/test/smart.test.ts",
+    "line": 83
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 a wider club sprays more balls away from the clear landing area",
+    "file": "app/test/smart.test.ts",
+    "line": 87
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 an impossible shot length is refused",
+    "file": "app/test/core.test.ts",
+    "line": 167
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 the caddie card never calls an estimate a logged shot",
+    "file": "app/test/core.test.ts",
+    "line": 175
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 every club has enough shots to count as reliable, all in the past",
+    "file": "app/test/demoData.test.ts",
+    "line": 21
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 only the chosen club shows a drift note",
+    "file": "app/test/demoData.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 tee insight speaks on holes 1 and 5 and stays silent elsewhere",
+    "file": "app/test/demoData.test.ts",
+    "line": 37
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 the tee learner has enough plays on hole 1 to name a proven club",
+    "file": "app/test/demoData.test.ts",
+    "line": 45
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 nothing secret or live is saved",
+    "file": "app/test/lobby.test.ts",
+    "line": 73
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 the same seed gives the same golfer, a different seed a different one",
+    "file": "app/test/demoData.test.ts",
+    "line": 12
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 practice, recall and past rounds are filled in",
+    "file": "app/test/demoData.test.ts",
+    "line": 51
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 the walk starts on the tee of the real hole",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 24
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 walking forward in a room brings the pin closer, step by step",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 32
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 the room is scaled so about 17 steps reach the green",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 45
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 you cannot walk behind the tee or far past the green",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 68
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 GPS: the first fix is the start and jitter under 4 m does not set a direction",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 77
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 GPS: walking any way across a field moves along the hole, and sideways moves off the line",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 87
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 real size keeps one metre as one metre",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 101
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 start here sends you back to the tee of the same hole",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 109
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 on every hole of the course the walk gives a reading from tee to green",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 117
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 points along the line follow the hole's own bends",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 139
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 the way the phone faces at the start points at the green",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 149
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 turning right and walking moves you right of the line, not closer to the green",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 160
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 turning round and walking takes you back towards the tee",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 174
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 the turn buttons steer the walk on a phone with no compass",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 186
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 you cannot wander far off the hole sideways",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 198
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 compass smoothing turns the short way across north",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 209
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 GPS with a compass needs no lock-in walk: the start heading is the line of play",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 215
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 the map arrow points the way the golfer faces",
+    "file": "app/test/fieldWalk.test.ts",
+    "line": 229
   },
   {
     "tag": "Q3",
@@ -585,13 +1125,13 @@
     "tag": "Q3",
     "title": "@Q3 @F3 a restarted relay rebuilds the lobby from the organiser snapshot",
     "file": "server/relay/test/relay.test.ts",
-    "line": 173
+    "line": 193
   },
   {
     "tag": "Q3",
     "title": "@Q3 resuming a lobby that still exists merges events instead of rebuilding",
     "file": "server/relay/test/relay.test.ts",
-    "line": 190
+    "line": 210
   },
   {
     "tag": "Q6",
@@ -622,6 +1162,12 @@
     "title": "@Q6 ten seconds is about 3.4 km; nonsense is refused",
     "file": "engine/test/safety.test.ts",
     "line": 14
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 walking away resets the averaging window",
+    "file": "app/test/core.test.ts",
+    "line": 123
   },
   {
     "tag": "Q7",
@@ -847,87 +1393,99 @@
   },
   {
     "tag": "R1",
-    "title": "@R1 create returns a code, invite link and organiser token",
+    "title": "@R1 a player cannot send another player's score",
     "file": "server/relay/test/relay.test.ts",
     "line": 38
   },
   {
     "tag": "R1",
+    "title": "@R1 the organiser may keep the card for everyone",
+    "file": "server/relay/test/relay.test.ts",
+    "line": 48
+  },
+  {
+    "tag": "R1",
+    "title": "@R1 create returns a code, invite link and organiser token",
+    "file": "server/relay/test/relay.test.ts",
+    "line": 58
+  },
+  {
+    "tag": "R1",
     "title": "@R1 join needs approval and the organiser sees the name",
     "file": "server/relay/test/relay.test.ts",
-    "line": 46
+    "line": 66
   },
   {
     "tag": "R1",
     "title": "@R1 a denied player is removed",
     "file": "server/relay/test/relay.test.ts",
-    "line": 60
+    "line": 80
   },
   {
     "tag": "R1",
     "title": "@R1 a fifth person is refused: cap of 4 players",
     "file": "server/relay/test/relay.test.ts",
-    "line": 70
+    "line": 90
   },
   {
     "tag": "R1",
     "title": "@R1 joins are limited to 10 a minute per address",
     "file": "server/relay/test/relay.test.ts",
-    "line": 78
+    "line": 98
   },
   {
     "tag": "R1",
     "title": "@R1 unknown codes and unbound sockets are refused",
     "file": "server/relay/test/relay.test.ts",
-    "line": 95
+    "line": 115
   },
   {
     "tag": "R1",
     "title": "@R1 events are forwarded once, never echoed, and deduped by id",
     "file": "server/relay/test/relay.test.ts",
-    "line": 106
+    "line": 126
   },
   {
     "tag": "R1",
     "title": "@R1 only the organiser can approve or lock",
     "file": "server/relay/test/relay.test.ts",
-    "line": 117
+    "line": 137
   },
   {
     "tag": "R1",
     "title": "@R1 the same device rejoins without approval and gets every event",
     "file": "server/relay/test/relay.test.ts",
-    "line": 132
+    "line": 152
   },
   {
     "tag": "R1",
     "title": "@R1 a quiet player shows as away after a minute",
     "file": "server/relay/test/relay.test.ts",
-    "line": 146
+    "line": 166
   },
   {
     "tag": "R1",
     "title": "@R1 a wrong token, a wrong secret or a wrong code is refused",
     "file": "server/relay/test/relay.test.ts",
-    "line": 199
+    "line": 219
   },
   {
     "tag": "R1",
     "title": "@R1 an expired snapshot is refused",
     "file": "server/relay/test/relay.test.ts",
-    "line": 213
+    "line": 233
   },
   {
     "tag": "R1",
     "title": "@R1 lobbies expire after 12 hours and are deleted after 24",
     "file": "server/relay/test/relay.test.ts",
-    "line": 223
+    "line": 243
   },
   {
     "tag": "R1",
     "title": "@R1 a whole-relay event cap stops memory growth and frees on sweep",
     "file": "server/relay/test/relay.test.ts",
-    "line": 241
+    "line": 261
   },
   {
     "tag": "R1",
@@ -979,39 +1537,45 @@
   },
   {
     "tag": "R1",
-    "title": "@R1 a browser origin is refused unless it is on the list",
+    "title": "@R1 the phone app's origin, the relay's own address, is allowed",
     "file": "server/relay/test/security.test.ts",
     "line": 120
   },
   {
     "tag": "R1",
+    "title": "@R1 a browser origin is refused unless it is on the list",
+    "file": "server/relay/test/security.test.ts",
+    "line": 128
+  },
+  {
+    "tag": "R1",
     "title": "@R1 an address is limited to a number of open connections",
     "file": "server/relay/test/security.test.ts",
-    "line": 132
+    "line": 140
   },
   {
     "tag": "R1",
     "title": "@R1 a socket that never joins or creates a lobby is closed",
     "file": "server/relay/test/security.test.ts",
-    "line": 144
+    "line": 152
   },
   {
     "tag": "R1",
     "title": "@R1 a message over the size limit closes the socket",
     "file": "server/relay/test/security.test.ts",
-    "line": 154
+    "line": 162
   },
   {
     "tag": "R1",
     "title": "@R1 health reports counts only, never names or scores",
     "file": "server/relay/test/security.test.ts",
-    "line": 167
+    "line": 175
   },
   {
     "tag": "R1",
     "title": "@R1 the largest allowed message full of empty objects is rejected quickly",
     "file": "server/relay/test/security.test.ts",
-    "line": 181
+    "line": 189
   },
   {
     "tag": "R2",
@@ -1327,6 +1891,18 @@
   },
   {
     "tag": "R4",
+    "title": "@R4 a clear change after 20 earlier shots is flagged with its size",
+    "file": "app/test/smart.test.ts",
+    "line": 48
+  },
+  {
+    "tag": "R4",
+    "title": "@R4 too few shots or practice shots alone flag nothing",
+    "file": "app/test/smart.test.ts",
+    "line": 55
+  },
+  {
+    "tag": "R4",
     "title": "@R4 calm round scores zero",
     "file": "engine/test/load.test.ts",
     "line": 9
@@ -1441,45 +2017,45 @@
   },
   {
     "tag": "R4",
-    "title": "@R4 stays quiet under three visits",
+    "title": "@R4 stays quiet under eight visits, even when every one missed the same way",
     "file": "engine/test/twin.test.ts",
-    "line": 62
+    "line": 65
   },
   {
     "tag": "R4",
-    "title": "@R4 speaks after three visits with a clear majority",
+    "title": "@R4 speaks from eight visits with a clear majority",
     "file": "engine/test/twin.test.ts",
-    "line": 66
+    "line": 70
   },
   {
     "tag": "R4",
     "title": "@R4 half of the visits is not a clear majority",
     "file": "engine/test/twin.test.ts",
-    "line": 71
+    "line": 75
   },
   {
     "tag": "R4",
     "title": "@R4 no clear majority means no tendency",
     "file": "engine/test/twin.test.ts",
-    "line": 76
+    "line": 80
   },
   {
     "tag": "R4",
-    "title": "@R4 needs enough shots",
-    "file": "engine/test/twin.test.ts",
-    "line": 85
-  },
-  {
-    "tag": "R4",
-    "title": "@R4 flags a clear shift in the last five shots",
+    "title": "@R4 needs twenty earlier shots before judging",
     "file": "engine/test/twin.test.ts",
     "line": 89
   },
   {
     "tag": "R4",
+    "title": "@R4 flags a clear shift in the last five shots",
+    "file": "engine/test/twin.test.ts",
+    "line": 94
+  },
+  {
+    "tag": "R4",
     "title": "@R4 normal variation is not drift",
     "file": "engine/test/twin.test.ts",
-    "line": 95
+    "line": 100
   },
   {
     "tag": "R4",
@@ -1492,5 +2068,401 @@
     "title": "@R4 the spread error falls too",
     "file": "tools/evidence/twin-eval.test.ts",
     "line": 16
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 simulated partners score believably and the same way each time",
+    "file": "app/test/demoData.test.ts",
+    "line": 59
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 four phones share one card and a fifth is refused",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 136
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the organiser can turn a player away",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 152
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a player's client never sends another player's score",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 212
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 reads a bare code, a spaced code and an invite link",
+    "file": "app/test/lobby.test.ts",
+    "line": 11
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 refuses codes with confusable letters or the wrong length",
+    "file": "app/test/lobby.test.ts",
+    "line": 17
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a player waits, then is let in",
+    "file": "app/test/lobby.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the organiser sees requests, approves one and keeps its device for a rebuild",
+    "file": "app/test/lobby.test.ts",
+    "line": 39
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 three connection states come from the relay",
+    "file": "app/test/lobby.test.ts",
+    "line": 50
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 errors end or pause the lobby in plain words",
+    "file": "app/test/lobby.test.ts",
+    "line": 61
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 my score goes out under my lobby id and comes back as mine",
+    "file": "app/test/lobby.test.ts",
+    "line": 83
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 other players arrive under a lobby prefix",
+    "file": "app/test/lobby.test.ts",
+    "line": 89
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a player never sends someone else's score; the organiser may",
+    "file": "app/test/lobby.test.ts",
+    "line": 95
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the rebuild snapshot holds approved players and the newest 200 events",
+    "file": "app/test/lobby.test.ts",
+    "line": 112
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 understands the common requests in English",
+    "file": "app/test/assistant.test.ts",
+    "line": 22
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a score is recognised but only read back, never saved here",
+    "file": "app/test/assistant.test.ts",
+    "line": 43
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a request with a number in it is never taken as a score",
+    "file": "app/test/assistant.test.ts",
+    "line": 51
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 unknown names and nonsense are not saved and say why",
+    "file": "app/test/assistant.test.ts",
+    "line": 56
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 Malay and English numbers, self words and names",
+    "file": "app/test/core.test.ts",
+    "line": 217
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 unclear speech is never saved",
+    "file": "app/test/core.test.ts",
+    "line": 223
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 requests become commands, and the caddy's name in front is ignored",
+    "file": "app/test/dialog.test.ts",
+    "line": 26
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a follow-up about another club keeps the topic",
+    "file": "app/test/dialog.test.ts",
+    "line": 34
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a score is read back and saved only after a yes",
+    "file": "app/test/dialog.test.ts",
+    "line": 42
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 no cancels, and a new number corrects the read-back before saving",
+    "file": "app/test/dialog.test.ts",
+    "line": 50
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 golf words become strokes from the hole's par",
+    "file": "app/test/dialog.test.ts",
+    "line": 59
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 with several golfers and no voice match, a bare number asks who it is for",
+    "file": "app/test/dialog.test.ts",
+    "line": 68
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a trusted voice match decides who said the score; a weak one does not",
+    "file": "app/test/dialog.test.ts",
+    "line": 76
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a name said aloud always beats the voice match",
+    "file": "app/test/dialog.test.ts",
+    "line": 86
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 unknown names are never saved",
+    "file": "app/test/dialog.test.ts",
+    "line": 91
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a request with a number in it is never taken as a score",
+    "file": "app/test/dialog.test.ts",
+    "line": 98
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the whole app can be driven by voice",
+    "file": "app/test/dialog.test.ts",
+    "line": 104
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 ending a round asks first; repeat says the last answer again",
+    "file": "app/test/dialog.test.ts",
+    "line": 137
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 thanks ends the conversation and clears its memory",
+    "file": "app/test/dialog.test.ts",
+    "line": 145
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the help list covers voice, navigation, safety and the demo",
+    "file": "app/test/dialog.test.ts",
+    "line": 161
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the top guess is trusted when it parses",
+    "file": "app/test/listen.test.ts",
+    "line": 14
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a lower guess can still be used but is always read back as unsure",
+    "file": "app/test/listen.test.ts",
+    "line": 18
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 Malay works and me means the phone's owner",
+    "file": "app/test/listen.test.ts",
+    "line": 22
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 nothing usable gives the first reason and saves nothing",
+    "file": "app/test/listen.test.ts",
+    "line": 26
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 names and number words are passed to the recogniser as hints",
+    "file": "app/test/listen.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a spoken request is matched to the right golfer, and the clip is deleted",
+    "file": "app/test/voiceId.test.ts",
+    "line": 53
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 with no voices enrolled nothing is measured and the clip is still deleted",
+    "file": "app/test/voiceId.test.ts",
+    "line": 63
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 without a way to read recordings, voice ID says it is unavailable",
+    "file": "app/test/voiceId.test.ts",
+    "line": 91
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 WAV files round-trip, including stereo mixed to mono",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 22
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the spectrum of a 1 kHz tone peaks at 1 kHz",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 MFCCs match the python_speech_features reference",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 38
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 pitch is found for a voiced frame and not for silence",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 52
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 each golfer is recognised in every speaking style; a wrong name is rare, unsure is allowed",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 60
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a correct match is confident; most strangers are reported as unknown",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 76
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a very short clip gives no name at all",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 89
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 enrolment takes that are silent, noisy or clipped are sent back with a reason",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 96
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 training refuses when there is not enough speech",
+    "file": "app/test/voiceprint.test.ts",
+    "line": 114
+  },
+  {
+    "tag": "S04",
+    "title": "@S04 a calm golfer gets full answers, and says so",
+    "file": "app/test/smart.test.ts",
+    "line": 18
+  },
+  {
+    "tag": "S04",
+    "title": "@S04 closed answers, quiet requests, quick pace and a fresh shot make it brief or silent",
+    "file": "app/test/smart.test.ts",
+    "line": 24
+  },
+  {
+    "tag": "S04",
+    "title": "@S04 old signals fade: answers closed an hour ago do not count",
+    "file": "app/test/smart.test.ts",
+    "line": 33
+  },
+  {
+    "tag": "S05",
+    "title": "@S05 understands the same requests in Malay",
+    "file": "app/test/assistant.test.ts",
+    "line": 35
+  },
+  {
+    "tag": "S05",
+    "title": "@S05 the main requests work in Malay",
+    "file": "app/test/dialog.test.ts",
+    "line": 151
+  },
+  {
+    "tag": "S05",
+    "title": "@S05 fixed wording exists in Malay for every kind",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 70
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 is off by default and never asked in Competition",
+    "file": "app/test/wording.test.ts",
+    "line": 16
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 uses honest online wording",
+    "file": "app/test/wording.test.ts",
+    "line": 23
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 a bad reply, an error or plain http keep the phone's phrase",
+    "file": "app/test/wording.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 uses the model's sentence when every number comes from the facts",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 23
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 the daily budget is kept and then fixed wording is used",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 48
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 a repeat is answered from the cache",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 55
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 no key, a failed call or a slow model all give fixed wording",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 63
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 rejects oversized and malformed bodies",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 80
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 without a key it still answers, with fixed wording",
+    "file": "server/ai-proxy/test/word.test.ts",
+    "line": 85
   }
 ]

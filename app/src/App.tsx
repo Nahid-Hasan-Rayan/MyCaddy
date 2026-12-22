@@ -10,6 +10,8 @@ import { Button, T, ThemeProvider, useLook } from "./ui/kit";
 import { Icon, Mark } from "./ui/icons";
 import { shownName } from "./core/settings";
 import { Onboarding } from "./screens/Onboarding";
+import { LegalGate } from "./screens/Legal";
+import { needsAcceptance } from "./core/legal";
 import { Play } from "./screens/Play";
 import { Improve } from "./screens/Improve";
 import { Caddy } from "./screens/Caddy";
@@ -63,6 +65,8 @@ function Shell() {
       <StatusBar style={p.dark ? "light" : "dark"} />
       {!app.settings.onboarded ? (
         <SafeAreaView edges={["bottom"]} style={styles.fill}><Onboarding /></SafeAreaView>
+      ) : needsAcceptance(app.settings.legal) ? (
+        <SafeAreaView edges={["bottom"]} style={styles.fill}><LegalGate /></SafeAreaView>
       ) : (
         <>
           <View style={styles.header}>
