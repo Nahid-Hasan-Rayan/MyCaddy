@@ -2,7 +2,6 @@
 // Play.tsx: start a round, the yardage-book hole view, and the debrief
 import React, { useMemo, useState } from "react";
 import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
-import Slider from "./Slider";
 import { useApp } from "../state";
 import { Button, Card, Fold, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
 import { Icon } from "../ui/icons";
@@ -19,6 +18,7 @@ import { band, centroidOf, estimateScore, haversine, summarise, type LatLng } fr
 import { HoleMap } from "./HoleMap";
 import { CourseMap } from "./CourseMap";
 import { Scorecard, ScoreSheet } from "./Scorecard";
+import { DemoWalk } from "./DemoWalk";
 
 type View_ = "hole" | "card" | "debrief";
 
@@ -250,13 +250,7 @@ function Hole() {
           <Row><Button kind="alt" title="Set pin" label="Mark the pin at this point" onPress={() => { app.setPin(tap!); setTap(null); app.flash("Pin marked. Distances now go to your pin."); }} /><IconButton tone="filled" name="close" label="Clear the point" onPress={() => setTap(null)} /></Row>
         </Row>
       ) : null}
-      {app.demo.on ? (
-        <Card style={{ marginTop: 0, marginBottom: 14 }}>
-          <T weight="700">Demo walk</T>
-          <Slider value={app.demo.gps.progress} onChange={(v) => { app.demo.gps.progress = v; app.fixes.reset(); }} />
-          <Toggle last label="Under trees" hint="Weakens the simulated GPS" value={app.demo.gps.trees} onChange={(v) => { app.demo.gps.trees = v; app.fixes.reset(); }} />
-        </Card>
-      ) : null}
+      {app.demo.on ? <DemoWalk /> : null}
       {!banned ? (
         <Card onPress={() => setScoring(true)} label={`Score hole ${hole.n}`} style={{ marginTop: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <View><T weight="700">Your score</T><Small>{mine?.strokes ? scoreName(mine.strokes, hole.par) : mine ? "Not recorded" : "Tap when you finish the hole"}</Small></View>

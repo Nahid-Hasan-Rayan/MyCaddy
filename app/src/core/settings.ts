@@ -33,6 +33,9 @@ export const Settings = z.object({
   saver: z.boolean().default(false),
   routine: z.boolean().default(true),
   demoGps: z.boolean().default(false),
+  // NHR: demo walk: where movement comes from, and how many real metres reach the green (0 is real size)
+  walk: z.enum(["steps", "gps", "slider"]).default("steps"),
+  walkSpace: z.number().min(0).max(500).default(12),
   distanceAllowed: z.boolean().default(true),
   stated: z.record(z.string(), z.number().min(30).max(350)).default(DEFAULT_STATED),
   consent: z.object({ core: z.boolean().default(false), lobby: z.boolean().default(false), at: z.number().nullable().default(null) }).prefault({}),

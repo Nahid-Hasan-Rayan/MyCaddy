@@ -12,6 +12,7 @@ import { clubModel, type ClubModel, type Shot } from "./core/twin";
 import { PHRASES } from "./core/phrases";
 import type { Fix, Ports, StoredEvent } from "./ports";
 import { WalkGps } from "./adapters/fake";
+import { FieldGps } from "./adapters/fieldGps";
 
 const PACK = require("../../packs/bukit-jalil.json") as unknown;
 
@@ -59,7 +60,7 @@ interface Api {
   outbox: Outbox;
   version: number;
   quiet: boolean;
-  demo: { on: boolean; gps: WalkGps };
+  demo: { on: boolean; gps: WalkGps; field: FieldGps; source: Settings["walk"] };
   fixes: FixWindow;
   pin: PinSpot;
   alert: Alert | null;
@@ -110,6 +111,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const outbox = useRef(new Outbox(ports.speaker, ports.clock)).current;
   const fixes = useRef(new FixWindow()).current;
   const walk = useRef(new WalkGps()).current;
+  const field = useRef(new FieldGps(ports.gps, ports.steps)).current;
   const quietReq = useRef(0);
   const bump = () => setVersion((v) => v + 1);
 
@@ -136,7 +138,10 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   // NHR: GPS runs only during a round; demo mode walks the hole instead
   useEffect(() => {
     if (!round || round.ended) return;
-    const src = settings.demoGps || ports.simulated ? walk : ports.gps;
+    const demoOn = settings.demoGps || !!ports.simulated;
+    field.source = settings.walk;
+    field.walk.setSpace(settings.walkSpace);
+    const src = !demoOn ? ports.gps : settings.walk === "slider" || (ports.simulated && settings.walk === "gps") ? walk : field;
     let stop = () => {};
     let live = true;
     src.permission().then((ok) => {
@@ -150,12 +155,20 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       live = false;
       stop();
     };
-  }, [round?.id, round?.ended, settings.demoGps, ports]);
+  }, [round?.id, round?.ended, settings.demoGps, settings.walk, ports]);
+
+  // NHR: the walk scale can change mid-hole without restarting the walk
+  useEffect(() => {
+    field.walk.setSpace(settings.walkSpace);
+  }, [settings.walkSpace]);
 
   useEffect(() => {
     if (!round) return;
     const h = course.pack.holes.find((x) => x.n === round.current);
-    if (h?.line) walk.setLine(h.line);
+    if (h?.line) {
+      walk.setLine(h.line);
+      field.setHole(h.line);
+    }
     fixes.reset();
     setPin("middle");
   }, [round?.current]);
@@ -329,7 +342,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [ports]);
 
   const api: Api = {
-    ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk }, fixes, pin, alert, toast,
+    ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
     dismiss: () => setAlert(null), flash, outCtx, exportAll, wipe, shareText: (t: string) => ports.share.text(t),
   };
