@@ -57,7 +57,7 @@ export function Onboarding() {
         <H1>Your golf stays on your phone</H1>
         <Promise_ icon="shield" title="Stored here, encrypted" text="Scores, shots, practice and settings. Export or delete them any time." />
         <Promise_ icon="play" title="Location measures distance" text="Only while a round is open. Never stored, never sent." />
-        <Promise_ icon="sound" title="The caddy talks, it never records" text="MyCaddy does not use the microphone." />
+        <Promise_ icon="mic" title="It listens only when you ask" text="Tap the microphone, or switch on hands-free. Speech becomes text on this phone. Voice ID is optional, and keeps numbers, never recordings." />
         <View style={{ backgroundColor: p.surface, borderRadius: 14, paddingHorizontal: 14, marginTop: 28 }}><Toggle last label="Keep my golf data on this phone" hint="Needed to save your scores" value={core} onChange={setCore} /></View>
       </Screen>
     );

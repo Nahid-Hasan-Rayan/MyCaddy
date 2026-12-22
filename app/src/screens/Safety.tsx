@@ -37,7 +37,7 @@ export function Safety({ open, onClose }: { open: boolean; onClose: () => void }
         {flashAt === null ? (
           <Button style={{ marginTop: 14 }} icon="bolt" title="I saw a flash" onPress={app.sawFlash} />
         ) : (
-          <Button style={{ marginTop: 14 }} kind="danger" title="I heard thunder" onPress={app.heardThunder} />
+          <Button style={{ marginTop: 14 }} kind="danger" title="I heard thunder" onPress={() => app.heardThunder()} />
         )}
         <Row style={{ marginTop: 10 }}>
           <Button flex={1} kind="alt" title="Club siren sounded" onPress={app.sirenSounded} />

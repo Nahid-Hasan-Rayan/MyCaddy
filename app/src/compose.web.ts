@@ -4,15 +4,19 @@ import type { Ports, Speaker } from "./ports";
 import { MemoryStore, WalkGps } from "./adapters/fake";
 
 const webSpeaker: Speaker = {
-  say(text, lang) {
+  say(text, lang, done) {
     try {
       const s = (globalThis as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
-      if (!s) return;
+      if (!s) return done?.();
       s.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang === "ms" ? "ms-MY" : "en-GB";
+      u.onend = () => done?.();
+      u.onerror = () => done?.();
       s.speak(u);
-    } catch {}
+    } catch {
+      done?.();
+    }
   },
   stop() {},
 };
