@@ -1,10 +1,10 @@
 // NHR - Nahid Hasan Rayan
 // Safety.tsx: lightning flash-to-bang, club siren, heat index, daylight and emergency numbers
-import React, { useState } from "react";
+import React from "react";
 import { Linking, View } from "react-native";
 import { useApp } from "../state";
 import { Button, Card, H1, H3, Num, Row, Sheet, Small, T, Track, useLook } from "../ui/kit";
-import { heatBand, heatIndexC, holesOfDaylight, lightning, stormKm } from "../engine";
+import { heatBand, heatIndexC, holesOfDaylight, lightning } from "../engine";
 import { PHRASES } from "../core/phrases";
 import { playOrder } from "../core/course";
 
@@ -15,11 +15,10 @@ export function Safety({ open, onClose }: { open: boolean; onClose: () => void }
   const app = useApp();
   const { p } = useLook();
   const ph = PHRASES[app.settings.lang];
-  const [flashAt, setFlashAt] = useState<number | null>(null);
-  const [lastThunder, setLastThunder] = useState<number | null>(null);
-  const [siren, setSiren] = useState(false);
-  const [temp, setTemp] = useState(0);
-  const [rh, setRh] = useState(0);
+  const { flashAt, lastThunder, siren } = app.storm;
+  const { temp, rh } = app.heat;
+  const setTemp = (v: number) => app.setHeat(v, rh);
+  const setRh = (v: number) => app.setHeat(temp, v);
   const now = Date.now();
   const sinceMin = lastThunder ? (now - lastThunder) / 60000 : null;
   const state = lightning(null, sinceMin, siren);
@@ -36,21 +35,13 @@ export function Safety({ open, onClose }: { open: boolean; onClose: () => void }
       <Card tone={state.stop ? "warn" : undefined} style={{ marginTop: 14 }}>
         {siren ? <T size={21} color={p.danger} weight="700">Siren sounded. Stop play. Go to the clubhouse or a closed car. Not under trees, not in a hut beside trees.</T> : state.stop ? <T size={21} color={p.danger} weight="700">{`Thunder close by. Wait ${Math.ceil(state.waitMin)} more minutes after the last thunder.`}</T> : <><T size={21} weight="700">Lightning</T><T muted>{flashAt === null ? "See a flash? Tap, then tap again when you hear thunder." : "Counting. Tap when you hear thunder."}</T></>}
         {flashAt === null ? (
-          <Button style={{ marginTop: 14 }} icon="bolt" title="I saw a flash" onPress={() => setFlashAt(Date.now())} />
+          <Button style={{ marginTop: 14 }} icon="bolt" title="I saw a flash" onPress={app.sawFlash} />
         ) : (
-          <Button style={{ marginTop: 14 }} kind="danger" title="I heard thunder" onPress={() => {
-            const secs = (Date.now() - flashAt) / 1000;
-            setFlashAt(null);
-            const l = lightning(secs, null, siren);
-            if (l.stop) {
-              setLastThunder(Date.now());
-              app.raise({ title: "Storm within 10 km", text: `${Math.round(secs)} seconds from flash to thunder, about ${stormKm(secs).toFixed(1)} km away. ${ph.lightning}` }, ph.lightning);
-            } else app.flash(`${Math.round(secs)} seconds, about ${stormKm(secs).toFixed(0)} km away. Time the next one.`);
-          }} />
+          <Button style={{ marginTop: 14 }} kind="danger" title="I heard thunder" onPress={app.heardThunder} />
         )}
         <Row style={{ marginTop: 10 }}>
-          <Button flex={1} kind="alt" title="Club siren sounded" onPress={() => { setSiren(true); app.raise({ title: "Club siren", text: ph.siren }, ph.siren); }} />
-          {siren ? <Button flex={1} kind="alt" title="All clear given" onPress={() => { setSiren(false); setLastThunder(null); }} /> : null}
+          <Button flex={1} kind="alt" title="Club siren sounded" onPress={app.sirenSounded} />
+          {siren || lastThunder ? <Button flex={1} kind="alt" title="All clear given" onPress={app.allClear} /> : null}
         </Row>
         <Small style={{ marginTop: 10 }}>Thunder within 30 seconds of the flash means stop. The club siren always wins.</Small>
       </Card>
@@ -67,6 +58,20 @@ export function Safety({ open, onClose }: { open: boolean; onClose: () => void }
       {band !== "normal" ? <Button style={{ marginTop: 12 }} kind="alt" title="Warn me out loud" onPress={() => app.raise({ title: "Heat", text: ph.heat(BAND_LABEL[band]) }, ph.heat(BAND_LABEL[band]))} /> : null}
       <H3>Daylight</H3>
       <T muted>{daylight < 1 ? "No daylight left for another hole today." : app.round && !app.round.ended ? `Light for about ${daylight} more holes at 14 minutes each. You have ${holesLeft} to play.` : `Light for about ${daylight} more holes today.`}</T>
+      {app.demo.on || app.settings.demoData ? (
+        <Card style={{ marginTop: 20 }}>
+          <T weight="700">Practise a scene</T>
+          <Small>Simulated for a demo. Nothing here is a real reading.</Small>
+          <Row style={{ marginTop: 10 }}>
+            <Button flex={1} kind="alt" icon="bolt" title="Storm" label="Simulated storm: flash, then thunder 8 seconds later" onPress={() => app.demoScene("storm")} />
+            <Button flex={1} kind="alt" title="Heat" label="Simulated heat: 34 degrees and 75 percent humidity" onPress={() => app.demoScene("heat")} />
+          </Row>
+          <Row style={{ marginTop: 10 }}>
+            <Button flex={1} kind="alt" title="Sunset" label="Simulated late tee time at 6:40 pm" onPress={() => app.demoScene("sunset")} />
+            <Button flex={1} kind="alt" title="Low battery" label="Simulated battery at 15 percent" onPress={() => app.demoScene("battery")} />
+          </Row>
+        </Card>
+      ) : null}
       <Button style={{ marginTop: 24 }} kind="alt" title="Close" onPress={onClose} />
     </Sheet>
   );
