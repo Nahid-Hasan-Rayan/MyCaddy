@@ -6,8 +6,8 @@ import { useApp } from "../state";
 import { Button, H1, H2, IconButton, Num, Row, Screen, Sheet, Small, T, useField, useLook } from "../ui/kit";
 import { radius } from "../ui/theme";
 import { cardNote } from "../core/caddy";
-import { helpText, understand } from "../core/assistant";
 import { show } from "../core/settings";
+import { useVoiceHub } from "../voiceHub";
 
 const LABEL: Record<string, string> = { club_advice: "club", layup: "lay up", distance: "distance", pace: "reminder", routine: "routine", tee_insight: "insight", safety_alert: "safety", scoring: "note", request: "you" };
 
@@ -19,25 +19,21 @@ export function Caddy() {
   const [why, setWhy] = useState(false);
   const [card, setCard] = useState(false);
   const [text, setText] = useState("");
+  const hub = useVoiceHub();
   const lines = app.outbox.transcript.slice(-12);
   const ms = app.settings.caddieLang === "ms";
   const ms0 = app.settings.lang === "ms";
   const talk = app.outCtx().talk;
   const mode = app.round?.handicapRound ? "Handicap round, no advice" : app.settings.mode === "competition" ? "Competition, no advice" : app.quiet ? "Quiet. Safety alerts still sound" : talk === "brief" ? "Keeping it brief" : talk === "silent" ? "Speaks only when asked" : "Ready when you ask";
+  // NHR: typed words go to the same conversation as speech, so typing and talking behave alike
   const command = (raw = text) => {
     const t = raw.trim();
     if (!t) return;
-    app.outbox.say("me", t, "request");
-    const it = understand(t, app.round?.players ?? []);
-    if (it.kind === "quiet") app.setQuiet(true);
-    else if (it.kind === "resume") app.setQuiet(false);
-    else if (it.kind === "why") setWhy(true);
-    else if (["club", "distance", "hazards", "layup", "next", "previous", "score"].includes(it.kind)) app.outbox.say("system", app.round && !app.round.ended ? (ms0 ? "Tanya di skrin lubang, dengan butang mikrofon." : "Ask on the hole screen with the microphone button, where I can see your position.") : ms0 ? "Mulakan pusingan dahulu." : "Start a round first.", "scoring");
-    else app.outbox.say("system", helpText(app.settings.lang), "scoring");
     setText("");
+    hub.openWith(t);
   };
   return (
-    <Screen footer={<><TextInput accessibilityLabel="Type to the caddy" placeholder="quiet, resume, why or help" placeholderTextColor={field.placeholderTextColor} value={text} onChangeText={setText} onSubmitEditing={() => command()} style={[field.style, { flex: 1 }]} /><IconButton tone="filled" name="send" label="Send" onPress={() => command()} /></>}>
+    <Screen footer={<><TextInput accessibilityLabel="Type to the caddy" placeholder="how far, scorecard, I got a four" placeholderTextColor={field.placeholderTextColor} value={text} onChangeText={setText} onSubmitEditing={() => command()} style={[field.style, { flex: 1 }]} /><IconButton tone="filled" name="send" label="Send" onPress={() => command()} /><IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} /></>}>
       <H1>{app.settings.caddyName}</H1>
       <T muted>{mode}</T>
       {(() => {

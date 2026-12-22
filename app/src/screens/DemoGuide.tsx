@@ -8,6 +8,7 @@ import { Icon } from "../ui/icons";
 import { radius } from "../ui/theme";
 import { PHRASES } from "../core/phrases";
 import { stormKm } from "../engine";
+import { useVoiceHub } from "../voiceHub";
 
 type Tab = "play" | "improve" | "caddy" | "me";
 
@@ -23,6 +24,7 @@ export function DemoGuide({ open, onClose, onGo }: { open: boolean; onClose: () 
   const { p } = useLook();
   const [done, setDone] = useState<Set<number>>(new Set());
   const ph = PHRASES[app.settings.lang];
+  const hub = useVoiceHub();
   const waterHole = app.course.pack.holes.find((h) => h.hazards.some((z) => z.type === "water"))?.n ?? 1;
 
   const steps: Step[] = [
@@ -40,7 +42,13 @@ export function DemoGuide({ open, onClose, onGo }: { open: boolean; onClose: () 
         },
       },
     },
+    {
+      title: "A golfer with history",
+      say: "Loads the sample golfer: 260 logged shots, tee patterns on holes 1 and 5, a drifting 7-iron, practice and recall. Your own data is kept apart and comes back when you switch it off.",
+      action: { label: "Load demo data", run: () => app.setDemoData(true) },
+    },
     { title: "Walk to the green", say: "Walk forward. The yardage drops with each step and the give-or-take band shows on the map. No phone signal or course needed. If the step counter is off, tap Step or turn on Auto walk." },
+    { title: "Turn and walk", say: 'Turn to your right and keep walking. The arrow on the map turns with you and you drift right of the fairway, towards trouble. Turn back and tap "Face green" to line up again.' },
     { title: "Honest numbers", say: 'Tap "What club?", then "Why?". Every number shows where it came from: GPS fixes, map error and your club twin.', action: { label: "Open the hole", tab: "play", run: () => undefined } },
     { title: "Weak GPS", say: 'Turn on "Under trees" in the demo card. The give-or-take widens and "Weak GPS" shows. The caddy never guesses.' },
     {
@@ -48,7 +56,16 @@ export function DemoGuide({ open, onClose, onGo }: { open: boolean; onClose: () 
       say: `Jumps to hole ${waterHole}, which has water. Pick a club and the risk of finding the water shows as a percentage and a band.`,
       action: { label: `Go to hole ${waterHole}`, tab: "play", run: () => app.goHole(waterHole) },
     },
-    { title: "Voice caddy", say: 'Tap the microphone and say "how far", "what club", "hazards" or "me five". A score is always read back before it is saved. Typing works too.' },
+    {
+      title: "Talk to the caddy",
+      say: 'Opens a conversation. Say "how far?", then "what club?", then "and the 3 wood?". Say "I got a four", then "yes". Say "show the scorecard", "next hole", or "thanks" to finish. It answers out loud and keeps listening.',
+      action: { label: "Start talking", run: () => hub.setOpen(true) },
+    },
+    {
+      title: "Who said that?",
+      say: 'Voice ID: each golfer reads five short sentences, in normal, fast, slow and loud voices. Then "I got a five" is saved for whoever said it, after a read-back. The voice is kept as numbers in the encrypted store and can be deleted at any time.',
+      action: { label: "Open voice ID", run: async () => void (await hub.run({ do: "open", what: "voice" })) },
+    },
     {
       title: "Safety beats quiet",
       say: "Makes the caddy quiet, then simulates a storm 5 km away. The lightning warning still sounds, because safety is never muted.",
