@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-372%20passing-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-419%20passing-0a5a45">
   <img alt="Mutation score" src="https://img.shields.io/badge/mutation-54%2F54-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
@@ -208,9 +208,42 @@ flowchart LR
 
 A load score from 0 to 100 uses **behaviour only**: answers closed within 4 seconds, quiet requests, holes played in the last 15 minutes and time since the last shot. Under 30 gives full answers, 30 to 60 brief, above 60 only when asked. Safety alerts always sound. The **Caddy** tab shows the score and the reasons behind it. In Competition the gate already blocks advice, so the score is switched off.
 
-### 7. The voice caddy
+### 7. Talk to the caddy
 
-Hold the microphone and say "how far", "what club", "hazards", "lay up", "why", "next hole" or "quiet", in English or Malay. Speech is recognised **on the phone only**. If no offline speech pack is installed, the app refuses rather than sending audio online, and typing always works. A spoken score such as "Ayham four" is **always read back** before it is saved, and easily misheard Malay numbers are marked unsure. Requests win over scores, so "what club for 7 iron" is never saved as a 7.
+Tap the microphone in the header on any screen, or switch on **hands-free** and say the caddy's name. The caddy answers out loud, shows every line as text, and keeps listening until you say "thanks" or stay silent twice.
+
+```mermaid
+flowchart LR
+  M[Microphone] -->|on-device speech to text| D[Dialog: one command per turn]
+  V[Voice ID: who spoke] -. optional .-> D
+  D -->|score| C{Read back, wait for yes}
+  D -->|request| H[Screen that owns it]
+  H --> G[Rules gate and number guard]
+  G --> S[Spoken and written reply]
+  C --> S
+  S -->|keep listening| M
+```
+
+- **Whole app by voice**: distances, club advice, hazards, lay-up, why; scorecard, bag, practice, tee clubs, recall, settings; next hole, hole 5, pin position; log a shot, "my ball is here"; modes, talk level, speaking speed; flash, thunder, siren, "I feel unwell"; demo walk controls.
+- **Follow-ups keep context**: "what club?", then "and the 3 wood?". "Say that again" repeats the last answer. "End the round" asks first.
+- **Scores in everyday words**: "I got a four", "Ayham bogey", "par". Every score is **read back and saved only after a yes**; "make it six" corrects it first. A bare number with several golfers and no voice match gets "who is that for?". Requests win over scores, so "what club for 150" is never saved as a score.
+- **Speech never leaves the phone.** Without an offline speech pack the caddy refuses rather than sending audio online, and typing always works. English and Malay.
+- Each command is carried out by the screen that owns it through a small registry (`app/src/voiceHub.tsx`), so advice still passes the same rules gate as a tap. The dialog itself is pure and tested turn by turn (`app/src/core/dialog.ts`, 16 conversation tests).
+
+### 7b. Voice ID: who said that?
+
+Optional. Each golfer agrees for their own voice, then reads five short sentences: **normal, fast, slow, loud, and one in their own words**. After that, "I got a five" goes to whoever said it, still after a read-back. A name said aloud always beats the voice match, and a match under 60% is not used.
+
+| Step | Method |
+|---|---|
+| Sound | 16 kHz PCM kept by the on-device recogniser (Android 13+), read once and **deleted at once** |
+| Features | 25 ms frames, pre-emphasis, 26 mel filters, 12 MFCCs with deltas, mean-normalised per clip; speech frames only |
+| Pitch | centre-clipped autocorrelation with an octave check |
+| Model | 8-component diagonal Gaussian mixture per golfer, trained with added noise copies (multi-condition) |
+| Decision | each golfer's share against a broad background model, tempered by clip length; a clip that fits its best match far worse than that golfer's own enrolment is "unknown" |
+| Kept | numbers only (under 12 KB per golfer) in the encrypted store; up to 4 golfers; delete any time |
+
+Checked against a reference: the MFCCs match `python_speech_features` within 0.05 on every coefficient. On **synthetic voices** (a source-filter model with four test speakers, four styles, clean and noisy), 26 of 32 clips were named correctly, 3 wrongly and 3 as unsure. These are lab figures, not real golfers; the **Test it** screen measures real voices on the phone. Voice is biometric data, which Malaysia's amended Personal Data Protection Act treats as sensitive personal data needing explicit consent, so voice ID is off until each golfer agrees, and it is never used for advice or to judge mood or health.
 
 ### 8. Group rounds that lose nothing
 
@@ -242,7 +275,9 @@ Hardening, all tested: six-character codes without confusable letters, organiser
 
 ### 9. The classroom demo
 
-The demo walk maps a real walk onto the real hole. With $L$ the hole length and $S$ the space available (12 m for a classroom), each real metre becomes $L/S$ metres on the hole. Movement can come from the **step counter** (works indoors), **GPS** on a field (the first few metres set the direction, and sideways movement moves off the line), or **buttons**. Everything after that, including distances, margin, hazards, advice and the rules gate, is the normal engine. The **Classroom demo guide** walks through 15 scenes, each set up with one tap.
+The demo walk maps a real walk onto the real hole. With $L$ the hole length and $S$ the space available (12 m for a classroom), each real metre becomes $L/S$ metres on the hole. Movement comes from the **step counter** (works indoors), **GPS** on a field, or **buttons**. The **compass** steers: the way the phone faces at the start points at the green, so turning in the room turns you on the hole, and an arrow on the map shows where you face. Turn buttons cover a phone without a compass. Wherever you are, the demo puts you on the course. Everything after that, including distances, margin, hazards, advice and the rules gate, is the normal engine.
+
+**Demo data** loads a seeded sample golfer, so every feature has something to show: 260 logged shots, tee patterns on holes 1 and 5, a drifting 7-iron, tee-club history, practice, recall and simulated playing partners who card a score after yours. It is stored apart from the golfer's own data and switched off with one tap. **Practise a scene** in the safety centre simulates a storm (flash, then thunder 8 seconds later), heat, a late tee time and low battery, each labelled as simulated. The **Classroom demo guide** walks through 18 scenes, each set up with one tap.
 
 ---
 
@@ -250,7 +285,12 @@ The demo walk maps a real walk onto the real hole. With $L$ the hole length and 
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 372 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 419 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| A conversation never saves a score without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts` |
+| Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
+| Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
+| No voice recording is kept | every enrolment and identification clip deleted after measuring | 0 left | `app/test/voiceId.test.ts` |
+| Compass walk turns with the golfer | turning right moves you off the line, turning round walks you back | all pass | `app/test/fieldWalk.test.ts` |
 | Tests catch real mistakes | 54 planted bugs (mutation testing) | 54 caught | `npm run quality:mutate` |
 | No invented numbers | 500 fuzzed model replies through the number guard | 0 got through | `tools/fuzz` |
 | No message leaks past the rules | every message type × mode × device flag | 0 leaks | `engine/test/rules.audit.test.ts` |
@@ -277,8 +317,10 @@ Simulated results are labelled as simulated everywhere. No result from real golf
 | Broken or tampered course pack | zod validation rejects a bad pack whole. Packs can be signed with Ed25519 (`tools/pack`), and checking the signature in the app is on the roadmap |
 | Wording proxy abuse | allow-listed facts only, Competition refused by schema, budget and cache, number guard on the server and again on the phone |
 | Leftover exports | delete-all removes the export file, the lobby token and the device id |
+| Voice recordings | read once for voice ID and deleted at once; only numeric models are kept, in the encrypted store, never exported |
+| Someone else's voice | voice ID needs each golfer's own agreement, matches under 60% are ignored, and every score is read back |
 
-Permissions: fine location while in use, microphone only while the button is held, activity recognition for the demo step counter. Background location and contacts are blocked in the manifest.
+Permissions: fine location while in use (also used for the compass in the demo walk), microphone only while a conversation is open or hands-free is switched on with the app on screen, activity recognition for the demo step counter. Background location and contacts are blocked in the manifest.
 
 ---
 
@@ -333,6 +375,8 @@ npx expo start --web                          # browser preview with the demo wa
 - **Simulated learning results.** The twin, learner and drift figures come from simulated golfers with stated assumptions.
 - **Course data.** The map and the scorecard differ on holes 1, 14 and 17. Hazards were traced from imagery.
 - **Malay wording** has not yet had a native speaker's review.
+- **Voice ID is tested on synthetic voices only.** Telling apart two similar voices, and spotting a stranger, are the weak points; the read-back is the safety net. Real accuracy needs consented recordings from golfers.
+- **Hands-free listening** uses more battery, and some Android phones play a short tone each time listening restarts.
 
 ---
 
