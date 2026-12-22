@@ -118,7 +118,7 @@ interface Api {
   heat: { temp: number; rh: number };
   setHeat(temp: number, rh: number): void;
   sawFlash(): string;
-  heardThunder(): string;
+  heardThunder(simulated?: boolean): string;
   sirenSounded(): string;
   allClear(): void;
   demoScene(kind: "storm" | "heat" | "sunset" | "battery"): void;
@@ -354,7 +354,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     if (settings.demoData && playerId === "p1" && strokes != null && !cards.get(cellKey(playerId, hole))) {
       const par = course.cards.find((c) => c.hole === hole)?.par ?? 4;
       for (const [i, pl] of round.players.entries()) {
-        if (pl.me || !(DEMO_PLAYERS as readonly string[]).includes(pl.name) || cards.get(cellKey(pl.id, hole))) continue;
+        if (pl.me || pl.id.startsWith("lobby-") || cards.get(cellKey(pl.id, hole))) continue;
         const d = { ...scoreEvent({ round, playerId: pl.id, hole, strokes: partnerScore(par, i, hole), source: "tap" }, undefined, randomUUID(), ports.clock.now()), editor: "demo partner" };
         await ports.store.append(d);
         added.push(d);
@@ -436,7 +436,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     return text;
   }, [ports, flash, settings.lang]);
 
-  const heardThunder = useCallback(() => {
+  const heardThunder = useCallback((simulated = false) => {
     const x = stormRef.current;
     if (x.flashAt === null) return settings.lang === "ms" ? 'Kata "saya nampak kilat" dahulu, kemudian "guruh".' : 'Say "I saw a flash" first, then "thunder" when you hear it.';
     const secs = (ports.clock.now() - x.flashAt) / 1000;
@@ -445,7 +445,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     if (l.stop) {
       setStorm({ ...x, flashAt: null, lastThunder: ports.clock.now() });
       const text = `${Math.round(secs)} seconds from flash to thunder, about ${stormKm(secs).toFixed(1)} km away. ${ph.lightning}`;
-      raise({ title: "Storm within 10 km", text }, ph.lightning);
+      raise({ title: simulated ? "Storm within 10 km (simulated)" : "Storm within 10 km", text }, ph.lightning);
       return text;
     }
     setStorm({ ...x, flashAt: null });
@@ -472,7 +472,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       if (stormTimer.current) clearTimeout(stormTimer.current);
       sawFlash();
       flash("Simulated flash. Thunder follows in 8 seconds.");
-      stormTimer.current = setTimeout(() => heardThunder(), 8000);
+      stormTimer.current = setTimeout(() => heardThunder(true), 8000);
     } else if (kind === "heat") {
       setHeatState({ temp: 34, rh: 75 });
       const hi = heatIndexC(34, 75);
@@ -496,7 +496,15 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       return;
     }
     ports.speaker.rate = settings.voice.rate;
-    ports.speaker.say(text, settings.lang, done);
+    // NHR: done runs once, when speech ends or after a generous time limit if the phone never says it ended
+    let once = false;
+    const end = () => {
+      if (once) return;
+      once = true;
+      done?.();
+    };
+    setTimeout(end, Math.max(2500, text.length * 95) / settings.voice.rate);
+    ports.speaker.say(text, settings.lang, end);
   }, [settings.speak, settings.lang, settings.voice.rate, ports]);
 
   const stopSpeaking = useCallback(() => ports.speaker.stop(), [ports]);

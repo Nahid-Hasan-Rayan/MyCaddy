@@ -1,7 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // Conversation.tsx: talk with the caddy from any screen; it listens, answers out loud, and keeps listening until thanked
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, TextInput, View } from "react-native";
+import { AppState, Pressable, TextInput, View } from "react-native";
 import { useApp } from "../state";
 import { Button, H2, IconButton, Row, Sheet, Small, T, Toggle, useField, useLook } from "../ui/kit";
 import { Icon } from "../ui/icons";
@@ -270,9 +270,9 @@ export function Conversation() {
   return (
     <Sheet open={hub.open} onClose={() => hub.setOpen(false)}>
       <Row gap={14}>
-        <View accessibilityLabel={title} style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: phase === "listening" ? p.accent : p.surface2 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={phase === "listening" ? title : "Listen again"} onPress={() => { app.stopSpeaking(); live.current = true; misses.current = 0; void listen(); }} style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: phase === "listening" ? p.accent : p.surface2 }}>
           <Icon name={phase === "speaking" ? "sound" : "mic"} size={30} color={phase === "listening" ? p.onAccent : p.ink} width={2.4} />
-        </View>
+        </Pressable>
         <View style={{ flex: 1 }}>
           <H2>{title}</H2>
           <Small>{why || (phase === "listening" ? (ms ? 'Cuba "berapa jauh" atau "saya dapat empat"' : 'Try "how far?" or "I got a four"') : ms ? "Suara diproses di telefon ini sahaja." : "Speech stays on this phone.")}</Small>
@@ -298,7 +298,6 @@ export function Conversation() {
       <Row style={{ marginTop: 14 }}>
         <TextInput accessibilityLabel="Type to the caddy" placeholder={ms ? "berapa jauh, kayu apa, saya lima" : "how far, what club, I got a four"} placeholderTextColor={field.placeholderTextColor} value={typed} onChangeText={setTyped} onSubmitEditing={send} style={[field.style, { flex: 1 }]} />
         <IconButton tone="filled" name="send" label="Send" onPress={send} />
-        <IconButton tone="filled" name="mic" label="Listen again" onPress={() => { live.current = true; misses.current = 0; void listen(); }} />
       </Row>
       <Toggle label={ms ? "Terus mendengar" : "Keep listening"} hint={ms ? 'Selepas setiap jawapan. Kata "terima kasih" untuk tamat.' : 'After each answer. Say "thanks" to finish.'} value={s.voice.conversation} onChange={(v) => void app.update({ voice: { ...s.voice, conversation: v } })} />
       <Row style={{ marginTop: 6 }}>
