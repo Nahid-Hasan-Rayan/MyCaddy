@@ -9,7 +9,8 @@ import { radius } from "../ui/theme";
 import { playOrder, playingHandicap, holeLength } from "../core/course";
 import { cellKey, scoreName } from "../core/round";
 import { adviceExpired, isOffHole, readHole, pinPoint, shotProblem, viaPoint, type Reading } from "../core/distance";
-import { clubAdvice, distancesMessage, layupMessage, teeStrategy } from "../core/caddy";
+import { clubAdvice, distancesMessage, hazardsMessage, layupMessage, teeStrategy } from "../core/caddy";
+import { helpText, readBack, understand } from "../core/assistant";
 import { tendency } from "../core/twin";
 import type { Message } from "../core/outbox";
 import { PHRASES } from "../core/phrases";
@@ -19,6 +20,7 @@ import { HoleMap } from "./HoleMap";
 import { CourseMap } from "./CourseMap";
 import { Scorecard, ScoreSheet } from "./Scorecard";
 import { DemoWalk } from "./DemoWalk";
+import { Listen } from "./Listen";
 
 type View_ = "hole" | "card" | "debrief";
 
@@ -139,6 +141,8 @@ function Hole() {
   const [said, setSaid] = useState<{ club: string | null; text: string; why: string[]; at: LatLng | null; within: number } | null>(null);
   const [why, setWhy] = useState(false);
   const [scoring, setScoring] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [confirm, setConfirm] = useState<{ pid: string; name: string; strokes: number; low: boolean } | null>(null);
   const model = useMemo(() => {
     const pre = app.fixes.position();
     const pickFrom = pre ? haversine(pre.at, centroidOf(hole.green)) : 0;
@@ -185,6 +189,38 @@ function Hole() {
     if (bad) return app.flash(bad === "short" ? "Walk to your ball first" : "Too far for one shot, so it was not saved");
     setMiss({ club: shot.club, d, tee: shot.tee });
     setShot(null);
+  };
+  // NHR: one handler for spoken and typed requests; every answer still passes the rules gate
+  const command = (text: string) => {
+    app.outbox.say("me", text, "request");
+    const it = understand(text, r.players);
+    switch (it.kind) {
+      case "club": return banned ? tell({ type: "club_advice", text: "", facts: [], asked: true }) : ask();
+      case "distance": return rd ? tell(distancesMessage(rd, s)) : app.flash(noFix);
+      case "hazards": {
+        if (!rd) return app.flash(noFix);
+        const m = hazardsMessage(rd, s);
+        return m ? tell(m) : tell({ type: "scoring", text: s.lang === "ms" ? "Tiada bahaya dalam jarak." : "No hazards in range.", facts: [] });
+      }
+      case "layup": {
+        if (!rd) return app.flash(noFix);
+        const m = layupMessage(rd, app.models, s);
+        return m ? tell(m) : app.flash("You can reach the green from here");
+      }
+      case "why": return said?.why.length ? setWhy(true) : app.flash("Ask for a club first, then ask why");
+      case "quiet": app.setQuiet(true); return app.flash(`${s.caddyName} is quiet. Safety alerts still sound.`);
+      case "resume": app.setQuiet(false); return app.flash(`${s.caddyName} is talking again`);
+      case "next": return go(1);
+      case "previous": return go(-1);
+      case "help": return app.outbox.say("system", helpText(s.lang), "scoring");
+      case "score": {
+        const who = r.players.find((x) => x.id === it.parsed.playerId)!;
+        return setConfirm({ pid: who.id, name: who.me ? (s.lang === "ms" ? "Anda" : "You") : who.name, strokes: it.parsed.strokes, low: it.parsed.confidence === "low" });
+      }
+      default:
+        app.outbox.say("system", `${it.scoreProblem === "no_player" ? (s.lang === "ms" ? "Saya tidak kenal nama itu." : "I do not know that name.") : it.scoreProblem === "out_of_range" ? (s.lang === "ms" ? "Skor itu di luar julat." : "That score is out of range.") : s.lang === "ms" ? "Saya tidak faham." : "I did not understand."} ${helpText(s.lang)}`, "scoring");
+        return app.flash(s.lang === "ms" ? "Tidak faham. Lihat Kedi untuk contoh." : "Not understood. See the Caddy tab for examples.");
+    }
   };
   // NHR: an old distance must never sit beside a new one
   const fresh = said && !(said.at && rd && adviceExpired(said.at, rd.at, said.within)) ? said : null;
@@ -234,9 +270,13 @@ function Hole() {
           <Button flex={1} kind="alt" title="Cancel" onPress={() => setShot(null)} />
         </>
       ) : banned ? (
-        <Button flex={1} title={`Score hole ${hole.n}`} onPress={() => setScoring(true)} />
+        <>
+          <Button flex={1} title={`Score hole ${hole.n}`} onPress={() => setScoring(true)} />
+          <IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => setListening(true)} />
+        </>
       ) : (
         <>
+          <IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => setListening(true)} />
           <Button flex={1.5} title="What club?" onPress={ask} />
           <Button flex={1} kind="alt" title="Log shot" label="Log a shot from here" onPress={() => rd && model ? setShot({ club: model.club, from: rd.at, tee: haversine(rd.at, hole.tee ?? rd.at) < 30 }) : app.flash(noFix)} />
         </>
@@ -285,6 +325,21 @@ function Hole() {
       ) : null}
       {(hole.checks ?? []).length ? <Small style={{ marginTop: 18 }}>Some map details on this hole still need checking on the course. Trust what you see first.</Small> : null}
       <ScoreSheet cell={scoring ? { pid: "p1", hole: hole.n } : null} onClose={() => setScoring(false)} />
+      <Listen open={listening} onClose={() => setListening(false)} onText={command} players={r.players} />
+      <Sheet open={!!confirm} onClose={() => setConfirm(null)}>
+        <H2>{confirm ? readBack(confirm.name, confirm.strokes, hole.n, s.lang) : ""}</H2>
+        {confirm?.low ? <Small style={{ marginTop: 8 }}>{s.lang === "ms" ? "Nombor itu mudah tersalah dengar. Semak sebelum simpan." : "That number is easy to mishear. Check it before saving."}</Small> : null}
+        <Row style={{ marginTop: 18 }}>
+          <Button flex={1} title="Save" onPress={async () => {
+            if (!confirm) return;
+            await app.score(confirm.pid, hole.n, confirm.strokes, { source: "voice" });
+            app.outbox.say("caddy", s.lang === "ms" ? `Disimpan. ${confirm.name}, ${confirm.strokes}.` : `Saved. ${confirm.name}, ${confirm.strokes}.`, "scoring");
+            app.flash(`Saved ${confirm.strokes} for ${confirm.name}`);
+            setConfirm(null);
+          }} />
+          <Button flex={1} kind="alt" title="Cancel" onPress={() => setConfirm(null)} />
+        </Row>
+      </Sheet>
       <Sheet open={why} onClose={() => setWhy(false)}>
         <H2>Why?</H2>
         {(said?.why ?? []).map((w, i) => <T key={i} style={{ marginTop: 12 }}>{w}</T>)}
