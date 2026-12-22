@@ -1,0 +1,99 @@
+// NHR - Nahid Hasan Rayan
+// voiceHub.tsx: lets each screen answer the voice commands it owns; one place decides who carries out a command
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Command, Tab, View } from "./core/dialog";
+
+// NHR: a handler carries out one command and returns what the caddy should say back, null for nothing,
+// NHR: or undefined to pass the command on to the next screen that can take it
+export type Reply = string | null | undefined;
+export type Handler<K extends Command["do"]> = (c: Extract<Command, { do: K }>) => Reply | Promise<Reply>;
+export type Handlers = { [K in Command["do"]]?: Handler<K> };
+
+// NHR: a request from voice for a screen to show one of its views; n changes so the same view can be asked twice
+export interface ViewRequest {
+  tab: Tab;
+  view?: View;
+  n: number;
+}
+
+// NHR: a reply that asks the conversation to try again once the play screen is on show
+export const RETRY = "__retry__";
+
+interface Hub {
+  register(h: Handlers, priority?: number): () => void;
+  run(c: Command): Promise<{ text: string | null; handled: boolean }>;
+  has(kind: Command["do"]): boolean;
+  view: ViewRequest | null;
+  requestView(tab: Tab, view?: View): void;
+  open: boolean;
+  setOpen(v: boolean): void;
+}
+
+const Ctx = createContext<Hub | null>(null);
+
+// NHR: use the hub from any screen
+export const useVoiceHub = () => {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useVoiceHub outside VoiceHubProvider");
+  return v;
+};
+
+// NHR: register handlers for as long as a screen is on show; the latest values are always used
+export function useVoiceHandlers(h: Handlers, priority = 1) {
+  const hub = useVoiceHub();
+  const ref = useRef(h);
+  ref.current = h;
+  useEffect(() => {
+    const proxy: Handlers = {};
+    for (const k of Object.keys(h) as Command["do"][]) (proxy as Record<string, unknown>)[k] = (c: Command) => (ref.current as Record<string, ((x: Command) => unknown) | undefined>)[k]?.(c);
+    return hub.register(proxy, priority);
+  }, [hub, priority, Object.keys(h).sort().join(",")]);
+}
+
+// NHR: the view a screen should switch to, for screens with tabs of their own
+export function useViewRequest(tab: Tab, onView: (v: View) => void) {
+  const { view } = useVoiceHub();
+  const last = useRef(0);
+  useEffect(() => {
+    if (!view || view.tab !== tab || !view.view || view.n === last.current) return;
+    last.current = view.n;
+    onView(view.view);
+  }, [view?.n]);
+}
+
+// NHR: voice hub provider; the most recently shown screen wins when two can carry out the same command
+export function VoiceHubProvider({ children }: { children: ReactNode }) {
+  const stack = useRef<{ h: Handlers; priority: number; at: number }[]>([]);
+  const counter = useRef(0);
+  const [view, setView] = useState<ViewRequest | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const register = useCallback((h: Handlers, priority = 1) => {
+    const entry = { h, priority, at: ++counter.current };
+    stack.current = [...stack.current, entry];
+    return () => {
+      stack.current = stack.current.filter((x) => x !== entry);
+    };
+  }, []);
+
+  // NHR: higher priority first, then the most recently shown screen
+  const ordered = () => [...stack.current].sort((a, b) => b.priority - a.priority || b.at - a.at).map((x) => x.h);
+  const find = (kind: Command["do"]) => ordered().find((h) => typeof h[kind] === "function");
+
+  const run = useCallback(async (c: Command) => {
+    for (const h of ordered()) {
+      const f = h[c.do] as ((x: Command) => Reply | Promise<Reply>) | undefined;
+      if (typeof f !== "function") continue;
+      const text = await f(c);
+      if (text !== undefined) return { text, handled: true };
+    }
+    return { text: null, handled: false };
+  }, []);
+
+  const has = useCallback((kind: Command["do"]) => !!find(kind), []);
+
+  const requestView = useCallback((tab: Tab, v?: View) => setView((x) => ({ tab, view: v, n: (x?.n ?? 0) + 1 })), []);
+
+  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen }), [register, run, has, view, requestView, open]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

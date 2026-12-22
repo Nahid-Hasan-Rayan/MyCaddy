@@ -52,6 +52,8 @@ const INSIGHTS: MessageType[] = ["tee_insight", "twin_insight", "strategy"];
 export class Outbox {
   log: LogLine[] = [];
   transcript: Line[] = [];
+  // NHR: while a voice conversation answers, it speaks the reply itself so nothing is said twice
+  mute = false;
   held: Message[] = [];
   lastWhy: string[] = [];
 
@@ -91,7 +93,7 @@ export class Outbox {
     this.note(m, label, "sent", "allowed; numbers checked");
     this.say("caddy", m.text, m.type);
     if (m.why) this.lastWhy = m.why;
-    if (c.speak) this.speaker.say(m.text, c.lang);
+    if (c.speak && !this.mute) this.speaker.say(m.text, c.lang);
     return "sent";
   }
 }
