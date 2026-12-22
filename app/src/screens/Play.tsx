@@ -236,7 +236,7 @@ function Hole() {
   const mapH = Math.max(330, Math.min(440, screenH * 0.46));
   const map = banned ? null : (
     <View>
-      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={rd ? { distance: rd.pin, giveOrTake: rd.giveOrTake } : null} oval={riskOk && model ? model : null} tap={tap} onTap={setTap} plain={s.saver} />
+      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={rd ? { distance: rd.pin, giveOrTake: rd.giveOrTake } : null} oval={riskOk && model ? model : null} tap={tap} onTap={setTap} plain={s.saver} facing={app.demo.on && s.walk !== "slider" ? app.demo.field.facing() : null} />
       <View pointerEvents="none" style={{ position: "absolute", left: 18, top: 18, width: 168 }}>
         {rd ? <Yardage rd={rd} units={u} poor={PHRASES[s.lang].poorGps} /> : (
           <View style={{ width: 138 }}>

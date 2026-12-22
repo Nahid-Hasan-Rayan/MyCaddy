@@ -47,10 +47,11 @@ export interface Store {
   wipe(): Promise<void>;
 }
 
-// NHR: speech out
+// NHR: speech out; done runs when the phone has finished speaking, so the microphone never hears the caddy
 export interface Speaker {
-  say(text: string, lang: "en" | "ms"): void;
+  say(text: string, lang: "en" | "ms", done?: () => void): void;
   stop(): void;
+  rate?: number;
 }
 
 // NHR: short haptic tick on save
@@ -70,6 +71,12 @@ export interface Steps {
   watch(onTotal: (total: number) => void): () => void;
 }
 
+// NHR: phone compass; degrees from north, clockwise; accuracy 0 (poor) to 3 (good) where the phone reports it
+export interface Compass {
+  available(): Promise<boolean>;
+  watch(onHeading: (deg: number, accuracy: number) => void): () => void;
+}
+
 // NHR: ports type
 export interface Ports {
   clock: Clock;
@@ -79,6 +86,7 @@ export interface Ports {
   haptic: Haptic;
   share: Share;
   steps?: Steps;
+  compass?: Compass;
   recognizer?: Recognizer;
   net?: Net;
   simulated?: boolean;
