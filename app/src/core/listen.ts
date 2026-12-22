@@ -12,10 +12,17 @@ export interface Heard {
 // NHR: why listening cannot start, in words the golfer can act on
 export type Unavailable = "no_permission" | "no_offline_pack" | "no_service";
 
+// NHR: listening options: record keeps a short sound file on the phone for voice ID, deleted after use
+export interface ListenOptions {
+  record?: boolean;
+}
+
 // NHR: recognizer port; speech is turned into text on the phone only, never sent to a server
 export interface Recognizer {
   ready(lang: "en" | "ms"): Promise<{ ok: true } | { ok: false; why: Unavailable }>;
-  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void }): () => void;
+  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void }, opts?: ListenOptions): () => void;
+  // NHR: whether this phone can keep the sound for voice ID (Android 13 and later)
+  canRecord?(): boolean;
 }
 
 // NHR: names and number words help the recogniser pick "Ayham four" over "I am for"

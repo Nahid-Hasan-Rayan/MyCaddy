@@ -10,7 +10,6 @@ import { playOrder, playingHandicap, holeLength } from "../core/course";
 import { cellKey, scoreName } from "../core/round";
 import { adviceExpired, isOffHole, readHole, pinPoint, shotProblem, viaPoint, type Reading } from "../core/distance";
 import { clubAdvice, distancesMessage, hazardsMessage, layupMessage, teeStrategy, untestedTee } from "../core/caddy";
-import { helpText, readBack, understand } from "../core/assistant";
 import { tendency } from "../core/twin";
 import type { Message } from "../core/outbox";
 import { PHRASES } from "../core/phrases";
@@ -20,8 +19,8 @@ import { HoleMap } from "./HoleMap";
 import { CourseMap } from "./CourseMap";
 import { Scorecard, ScoreSheet } from "./Scorecard";
 import { DemoWalk } from "./DemoWalk";
-import { Listen } from "./Listen";
 import { Group } from "./Group";
+import { useViewRequest, useVoiceHandlers, useVoiceHub } from "../voiceHub";
 
 type View_ = "hole" | "card" | "debrief";
 
@@ -42,6 +41,8 @@ export function Play() {
   const [group, setGroup] = useState(false);
   const groupSheet = <Group open={group} onClose={() => setGroup(false)} />;
   const groupLabel = app.lobby.state.phase === "in" ? `Group, ${app.lobby.state.members.length}` : "Group";
+  useViewRequest("play", (v) => setView(v === "scorecard" ? "card" : "hole"));
+  useVoiceHandlers({ open: (c) => (c.what === "group" ? (setGroup(true), app.settings.lang === "ms" ? "Membuka kumpulan." : "Opening the group.") : undefined) });
   if (!app.round || app.round.ended) return app.round?.ended && view === "debrief" ? <Debrief onNew={() => setView("hole")} /> : <><Start onStarted={() => setView("hole")} lastEnded={!!app.round?.ended} onDebrief={() => setView("debrief")} onGroup={() => setGroup(true)} groupLabel={groupLabel} />{groupSheet}</>;
   return (
     <View style={{ flex: 1 }}>
@@ -148,8 +149,7 @@ function Hole() {
   const [said, setSaid] = useState<{ club: string | null; text: string; why: string[]; at: LatLng | null; within: number; shownAt: number; opened?: boolean } | null>(null);
   const [why, setWhy] = useState(false);
   const [scoring, setScoring] = useState(false);
-  const [listening, setListening] = useState(false);
-  const [confirm, setConfirm] = useState<{ pid: string; name: string; strokes: number; low: boolean } | null>(null);
+  const hub = useVoiceHub();
   const model = useMemo(() => {
     const pre = app.fixes.position();
     const pickFrom = pre ? haversine(pre.at, centroidOf(hole.green)) : 0;
@@ -185,11 +185,27 @@ function Hole() {
     setSaid({ club: res === "sent" && m.type === "club_advice" ? m.names?.[0] ?? null : null, text: res === "guarded" ? "I could not check every number in that, so I will not say it." : app.outbox.transcript[app.outbox.transcript.length - 1]?.text ?? "", why: res === "guarded" ? [] : res === "blocked" ? [...app.outbox.lastWhy] : [...(m.why ?? [])], at: rd?.at ?? null, within: rd?.giveOrTake ?? 0, shownAt: Date.now() });
     return res;
   };
-  const ask = async () => {
-    if (!rd || !model) return app.flash(rd ? "Pick a club" : noFix);
-    const m0 = clubAdvice(rd, app.models, s, model.club);
-    const m = m0 ? await app.wordOnline(m0, rd.poor) : null;
-    if (m && tell(m) === "sent" && s.routine) app.send({ type: "routine", text: PHRASES[s.lang].routine, facts: [] });
+  // NHR: what a conversation says back after a message went through the outbox
+  const spoken = (res: ReturnType<typeof app.send>) =>
+    res === "guarded" ? "I could not check every number in that, so I will not say it." : res === "held" ? (s.lang === "ms" ? "Disimpan semasa senyap." : "Held while you asked for quiet.") : app.outbox.transcript[app.outbox.transcript.length - 1]?.text ?? "";
+  // NHR: a reading for another club, so a spoken "and the 3 wood?" gets that club's own risk
+  const readFor = (name?: string) => {
+    const m = name ? app.models.find((x) => x.club === name) ?? model : model;
+    return { m, r: m === model ? rd : readHole(hole, app.fixes, app.pin, m ? { mean: m.mean, sd: m.sd, across: m.across } : null) };
+  };
+  const ask = async (name?: string): Promise<string> => {
+    const { m: cm, r: cr } = readFor(name);
+    if (!cr || !cm) {
+      app.flash(cr ? "Pick a club" : noFix);
+      return cr ? "Pick a club first." : noFix;
+    }
+    if (name) setClub(name);
+    const m0 = clubAdvice(cr, app.models, s, cm.club);
+    const m = m0 ? await app.wordOnline(m0, cr.poor) : null;
+    if (!m) return s.lang === "ms" ? "Tiada nasihat untuk pukulan ini." : "No advice for this shot.";
+    const res = tell(m);
+    if (res === "sent" && s.routine) app.send({ type: "routine", text: PHRASES[s.lang].routine, facts: [] });
+    return spoken(res);
   };
   const ball = () => {
     if (!rd || !shot) return app.flash(noFix);
@@ -199,37 +215,73 @@ function Hole() {
     setMiss({ club: shot.club, d, tee: shot.tee });
     setShot(null);
   };
-  // NHR: one handler for spoken and typed requests; every answer still passes the rules gate
-  const command = (text: string) => {
-    app.outbox.say("me", text, "request");
-    const it = understand(text, r.players);
-    switch (it.kind) {
-      case "club": return banned ? tell({ type: "club_advice", text: "", facts: [], asked: true }) : void ask();
-      case "distance": return rd ? tell(distancesMessage(rd, s)) : app.flash(noFix);
-      case "hazards": {
-        if (!rd) return app.flash(noFix);
-        const m = hazardsMessage(rd, s);
-        return m ? tell(m) : tell({ type: "scoring", text: s.lang === "ms" ? "Tiada bahaya dalam jarak." : "No hazards in range.", facts: [] });
-      }
-      case "layup": {
-        if (!rd) return app.flash(noFix);
-        const m = layupMessage(rd, app.models, s);
-        return m ? tell(m) : app.flash("You can reach the green from here");
-      }
-      case "why": return said?.why.length ? setWhy(true) : app.flash("Ask for a club first, then ask why");
-      case "quiet": app.setQuiet(true); return app.flash(`${s.caddyName} is quiet. Safety alerts still sound.`);
-      case "resume": app.setQuiet(false); return app.flash(`${s.caddyName} is talking again`);
-      case "next": return go(1);
-      case "previous": return go(-1);
-      case "help": return app.outbox.say("system", helpText(s.lang), "scoring");
-      case "score": {
-        const who = r.players.find((x) => x.id === it.parsed.playerId)!;
-        return setConfirm({ pid: who.id, name: who.me ? (s.lang === "ms" ? "Anda" : "You") : who.name, strokes: it.parsed.strokes, low: it.parsed.confidence === "low" });
-      }
-      default:
-        app.outbox.say("system", `${it.scoreProblem === "no_player" ? (s.lang === "ms" ? "Saya tidak kenal nama itu." : "I do not know that name.") : it.scoreProblem === "out_of_range" ? (s.lang === "ms" ? "Skor itu di luar julat." : "That score is out of range.") : s.lang === "ms" ? "Saya tidak faham." : "I did not understand."} ${helpText(s.lang)}`, "scoring");
-        return app.flash(s.lang === "ms" ? "Tidak faham. Lihat Kedi untuk contoh." : "Not understood. See the Caddy tab for examples.");
-    }
+  // NHR: voice commands this screen carries out; every answer still passes the rules gate
+  const ms = s.lang === "ms";
+  useVoiceHandlers({
+    club: async (c) => (banned ? spoken(tell({ type: "club_advice", text: "", facts: [], asked: true })) : ask(c.club)),
+    distance: () => (rd ? spoken(tell(distancesMessage(rd, s))) : noFix),
+    hazards: () => {
+      if (!rd) return noFix;
+      const m = hazardsMessage(rd, s);
+      return spoken(tell(m ?? { type: "scoring", text: ms ? "Tiada bahaya dalam jarak." : "No hazards in range.", facts: [] }));
+    },
+    layup: () => {
+      if (!rd) return noFix;
+      const m = layupMessage(rd, app.models, s);
+      return m ? spoken(tell(m)) : ms ? "Anda boleh sampai ke green dari sini." : "You can reach the green from here.";
+    },
+    why: () => (said?.why.length ? (setWhy(true), said.why.slice(0, 2).join(" ")) : ms ? "Tanya kayu dahulu, kemudian tanya kenapa." : "Ask for a club first, then ask why."),
+    score: async (c) => {
+      await app.score(c.playerId, hole.n, c.strokes, { source: "voice" });
+      const text = ms ? `Disimpan. ${c.name}, ${c.strokes}.` : `Saved. ${c.name}, ${c.strokes} on hole ${hole.n}.`;
+      app.outbox.say("caddy", text, "scoring");
+      app.flash(`Saved ${c.strokes} for ${c.name}`);
+      return text;
+    },
+    hole: (c) => {
+      const n = order[idx + c.step];
+      if (!n) return c.step > 0 ? (ms ? "Ini lubang terakhir." : "This is the last hole.") : ms ? "Ini lubang pertama." : "This is the first hole.";
+      go(c.step);
+      return holeIntro(n);
+    },
+    holeN: (c) => {
+      const k = order.indexOf(c.n);
+      if (k < 0) return ms ? `Lubang ${c.n} tiada dalam pusingan ini.` : `Hole ${c.n} is not in this round.`;
+      go(k - idx);
+      return holeIntro(c.n);
+    },
+    pin: (c) => {
+      app.setPin(c.spot);
+      return ms ? `Pin di ${c.spot === "front" ? "depan" : c.spot === "back" ? "belakang" : "tengah"}.` : `Pin set to the ${c.spot}.`;
+    },
+    logShot: (c) => {
+      if (!rd) return noFix;
+      const name = c.club ?? model?.club;
+      if (!name) return ms ? "Kayu apa?" : "Which club?";
+      setShot({ club: name, from: rd.at, tee: haversine(rd.at, hole.tee ?? rd.at) < 30 });
+      return ms ? `Merekod ${name}. Jalan ke bola dan kata "bola di sini".` : `Logging your ${name}. Walk to your ball, then say "my ball is here".`;
+    },
+    ballHere: () => {
+      if (!shot) return ms ? 'Kata "rekod pukulan" dahulu.' : 'Say "log shot" first.';
+      ball();
+      return ms ? "Di mana bola berhenti? Pilih di skrin." : "Where did it finish? Pick on the screen: on target, left, right, short or long.";
+    },
+    walk: (c) => {
+      if (!app.demo.on) return ms ? "Hidupkan jalan demo dalam tetapan dahulu." : "Switch on the demo walk in settings first.";
+      const f = app.demo.field;
+      if (c.action === "start") { f.walk.restart(); app.fixes.reset(); return ms ? "Mula di sini. Anda di tee." : "Start here. You are on the tee, facing the green."; }
+      if (c.action === "step" || c.action === "back") { f.walk.nudge(c.action === "step" ? 1 : -1); return ms ? "Satu langkah." : "One step."; }
+      if (c.action === "auto_on" || c.action === "auto_off") { f.auto = c.action === "auto_on"; return f.auto ? (ms ? "Berjalan." : "Walking, one step a second.") : ms ? "Berhenti." : "Stopped."; }
+      if (c.action === "trees_on" || c.action === "trees_off") { f.trees = c.action === "trees_on"; app.demo.gps.trees = f.trees; app.fixes.reset(); return f.trees ? (ms ? "Di bawah pokok. GPS lemah." : "Under trees. GPS is weaker, so the give-or-take widens.") : ms ? "Keluar dari pokok." : "Out of the trees."; }
+      if (c.action === "face") { f.walk.faceGreen(); return ms ? "Arah ini menghadap green." : "This way now points at the green."; }
+      f.walk.turnBy(c.action === "left" ? -45 : 45);
+      return ms ? `Pusing ${c.action === "left" ? "kiri" : "kanan"}.` : `Turned ${c.action}.`;
+    },
+  });
+  // NHR: what the caddy says on arriving at a hole by voice
+  const holeIntro = (n: number) => {
+    const c = app.course.cards.find((x) => x.hole === n);
+    return ms ? `Lubang ${n}, par ${c?.par ?? 4}.` : `Hole ${n}, par ${c?.par ?? 4}.`;
   };
   // NHR: an old distance must never sit beside a new one
   const fresh = said && !(said.at && rd && adviceExpired(said.at, rd.at, said.within)) ? said : null;
@@ -281,11 +333,11 @@ function Hole() {
       ) : banned ? (
         <>
           <Button flex={1} title={`Score hole ${hole.n}`} onPress={() => setScoring(true)} />
-          <IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => setListening(true)} />
+          <IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} />
         </>
       ) : (
         <>
-          <IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => setListening(true)} />
+          <IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} />
           <Button flex={1.5} title="What club?" onPress={() => void ask()} />
           <Button flex={1} kind="alt" title="Log shot" label="Log a shot from here" onPress={() => rd && model ? setShot({ club: model.club, from: rd.at, tee: haversine(rd.at, hole.tee ?? rd.at) < 30 }) : app.flash(noFix)} />
         </>
@@ -334,21 +386,6 @@ function Hole() {
       ) : null}
       {(hole.checks ?? []).length ? <Small style={{ marginTop: 18 }}>Some map details on this hole still need checking on the course. Trust what you see first.</Small> : null}
       <ScoreSheet cell={scoring ? { pid: "p1", hole: hole.n } : null} onClose={() => setScoring(false)} />
-      <Listen open={listening} onClose={() => setListening(false)} onText={command} players={r.players} />
-      <Sheet open={!!confirm} onClose={() => setConfirm(null)}>
-        <H2>{confirm ? readBack(confirm.name, confirm.strokes, hole.n, s.lang) : ""}</H2>
-        {confirm?.low ? <Small style={{ marginTop: 8 }}>{s.lang === "ms" ? "Nombor itu mudah tersalah dengar. Semak sebelum simpan." : "That number is easy to mishear. Check it before saving."}</Small> : null}
-        <Row style={{ marginTop: 18 }}>
-          <Button flex={1} title="Save" onPress={async () => {
-            if (!confirm) return;
-            await app.score(confirm.pid, hole.n, confirm.strokes, { source: "voice" });
-            app.outbox.say("caddy", s.lang === "ms" ? `Disimpan. ${confirm.name}, ${confirm.strokes}.` : `Saved. ${confirm.name}, ${confirm.strokes}.`, "scoring");
-            app.flash(`Saved ${confirm.strokes} for ${confirm.name}`);
-            setConfirm(null);
-          }} />
-          <Button flex={1} kind="alt" title="Cancel" onPress={() => setConfirm(null)} />
-        </Row>
-      </Sheet>
       <Sheet open={why} onClose={() => setWhy(false)}>
         <H2>Why?</H2>
         {(said?.why ?? []).map((w, i) => <T key={i} style={{ marginTop: 12 }}>{w}</T>)}

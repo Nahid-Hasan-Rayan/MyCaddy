@@ -10,12 +10,14 @@ import { DRILLS, armSummary, drillMet, dueCards, practicePlan, MIN_PLAYS } from 
 import { show } from "../core/settings";
 import { driftNotes, type ClubModel } from "../core/twin";
 import { Plan } from "./Plan";
+import { useViewRequest } from "../voiceHub";
 
 type Sub = "twin" | "plan" | "practice" | "strategy" | "recall";
 
 // NHR: improve screen
 export function Improve() {
   const [sub, setSub] = useState<Sub>("twin");
+  useViewRequest("improve", (v) => setSub(v === "bag" ? "twin" : v === "tees" ? "strategy" : v === "practice" ? "practice" : v === "recall" ? "recall" : v === "plan" ? "plan" : "twin"));
   return (
     <Screen>
       <Track label="Improve section" options={[["twin", "Bag"], ["plan", "Plan"], ["practice", "Practice"], ["strategy", "Tees"], ["recall", "Recall"]]} value={sub} onChange={setSub} />

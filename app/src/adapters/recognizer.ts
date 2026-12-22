@@ -26,10 +26,22 @@ export const recognizer: Recognizer = {
     return { ok: true };
   },
 
-  listen(lang, hints, on) {
+  canRecord() {
+    try {
+      return Mic.supportsRecording();
+    } catch {
+      return false;
+    }
+  },
+
+  listen(lang, hints, on, opts) {
+    const record = !!opts?.record && recognizer.canRecord!();
     const subs = [
       Mic.addListener("result", (e) => on.heard({ final: e.isFinal, alternatives: e.results.map((r) => r.transcript) })),
       Mic.addListener("error", (e) => (e.error === "aborted" ? on.ended() : on.failed(e.error))),
+      Mic.addListener("audioend", (e) => {
+        if (record && e.uri) on.audio?.(e.uri);
+      }),
       Mic.addListener("end", () => on.ended()),
     ];
     Mic.start({
@@ -40,6 +52,7 @@ export const recognizer: Recognizer = {
       requiresOnDeviceRecognition: true,
       addsPunctuation: false,
       contextualStrings: hints.slice(0, 40),
+      ...(record ? { recordingOptions: { persist: true, outputSampleRate: 16000, outputEncoding: "pcmFormatInt16" as const } } : {}),
     });
     return () => {
       Mic.abort();

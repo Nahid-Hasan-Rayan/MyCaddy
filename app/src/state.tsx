@@ -110,12 +110,14 @@ interface Api {
   noteIgnored(): void;
   exportAll(): Promise<void>;
   setDemoData(on: boolean, fresh?: boolean): Promise<void>;
+  speak(text: string, done?: () => void): void;
+  stopSpeaking(): void;
   storm: Storm;
   heat: { temp: number; rh: number };
   setHeat(temp: number, rh: number): void;
-  sawFlash(): void;
-  heardThunder(): void;
-  sirenSounded(): void;
+  sawFlash(): string;
+  heardThunder(): string;
+  sirenSounded(): string;
   allClear(): void;
   demoScene(kind: "storm" | "heat" | "sunset" | "battery"): void;
   shareText(text: string): Promise<void>;
@@ -426,28 +428,34 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   // NHR: lightning by flash-to-bang: under 30 seconds means stop; the club siren always wins
   const sawFlash = useCallback(() => {
     setStorm({ ...stormRef.current, flashAt: ports.clock.now() });
-    flash("Counting. Say or tap when you hear thunder.");
-  }, [ports, flash]);
+    const text = settings.lang === "ms" ? 'Mengira. Kata "guruh" bila anda dengar.' : 'Counting. Say "thunder" when you hear it.';
+    flash(text);
+    return text;
+  }, [ports, flash, settings.lang]);
 
   const heardThunder = useCallback(() => {
     const x = stormRef.current;
-    if (x.flashAt === null) return;
+    if (x.flashAt === null) return settings.lang === "ms" ? 'Kata "saya nampak kilat" dahulu, kemudian "guruh".' : 'Say "I saw a flash" first, then "thunder" when you hear it.';
     const secs = (ports.clock.now() - x.flashAt) / 1000;
     const l = lightning(secs, null, x.siren);
     const ph = PHRASES[settings.lang];
     if (l.stop) {
       setStorm({ ...x, flashAt: null, lastThunder: ports.clock.now() });
-      raise({ title: "Storm within 10 km", text: `${Math.round(secs)} seconds from flash to thunder, about ${stormKm(secs).toFixed(1)} km away. ${ph.lightning}` }, ph.lightning);
-    } else {
-      setStorm({ ...x, flashAt: null });
-      flash(`${Math.round(secs)} seconds, about ${stormKm(secs).toFixed(0)} km away. Time the next one.`);
+      const text = `${Math.round(secs)} seconds from flash to thunder, about ${stormKm(secs).toFixed(1)} km away. ${ph.lightning}`;
+      raise({ title: "Storm within 10 km", text }, ph.lightning);
+      return text;
     }
+    setStorm({ ...x, flashAt: null });
+    const text = `${Math.round(secs)} seconds, about ${stormKm(secs).toFixed(0)} km away. Time the next one.`;
+    flash(text);
+    return text;
   }, [ports, settings.lang, raise, flash]);
 
   const sirenSounded = useCallback(() => {
     setStorm({ ...stormRef.current, siren: true });
     const ph = PHRASES[settings.lang];
     raise({ title: "Club siren", text: ph.siren }, ph.siren);
+    return ph.siren;
   }, [settings.lang, raise]);
 
   const allClear = useCallback(() => setStorm({ flashAt: null, lastThunder: null, siren: false }), []);
@@ -477,6 +485,18 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       raise({ title: "Battery low (simulated 15%)", text: `${ph.battery} The map is drawn plainly to save power.` }, ph.battery);
     }
   }, [settings, round, ports, sawFlash, heardThunder, raise, flash, update]);
+
+  // NHR: a spoken reply in a conversation; with speech off it is only written, and done runs at once
+  const speak = useCallback((text: string, done?: () => void) => {
+    if (!settings.speak || !text) {
+      done?.();
+      return;
+    }
+    ports.speaker.rate = settings.voice.rate;
+    ports.speaker.say(text, settings.lang, done);
+  }, [settings.speak, settings.lang, settings.voice.rate, ports]);
+
+  const stopSpeaking = useCallback(() => ports.speaker.stop(), [ports]);
 
   // NHR: switch between the golfer's own history and the sample golfer; the other record is never touched
   const setDemoData = useCallback(async (on: boolean, fresh = false) => {
@@ -527,7 +547,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, version, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
