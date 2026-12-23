@@ -65,7 +65,7 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, cl
       const patch = c.change.patch(s);
       // NHR: access to notifications can only be given by hand, on the phone's own screen
       if (patch.notices) {
-        if (!app.missed.available) return ms ? "Telefon ini tidak boleh buat itu." : "This phone can't do that.";
+        if (!app.missed.available) return ms ? "Salinan aplikasi ini tidak boleh melihat panggilan atau mesej." : "This copy of the app can't see calls or messages.";
         await app.update(patch);
         if (app.missed.granted()) return ms ? "Saya akan catat panggilan dan mesej semasa anda bermain." : "I'll note calls and messages while you play.";
         app.missed.openSettings();

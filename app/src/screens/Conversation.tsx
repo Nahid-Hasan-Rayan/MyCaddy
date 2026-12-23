@@ -528,6 +528,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     },
     missed: (c) => {
       const items = app.missed.refresh();
+      if (!app.missed.available) return ms ? "Salinan aplikasi ini tidak boleh melihat panggilan atau mesej." : "This copy of the app can't see calls or messages.";
       if (!s.notices) return ms ? 'Nota panggilan dimatikan. Kata "hidupkan nota panggilan".' : 'I\'m not noting calls yet. Say "turn on call notes".';
       if (!app.missed.granted()) return ms ? "Telefon belum benarkan saya. Buka Saya, kemudian Amaran." : "Your phone hasn't allowed that yet. Open the Me tab, then Alerts.";
       return sayMissed(items, c.kind, ms);

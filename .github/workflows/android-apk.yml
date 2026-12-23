@@ -3,6 +3,11 @@
 name: android-apk
 on:
   workflow_dispatch:
+    inputs:
+      calls:
+        description: "Include call notes (install with adb only: Play Protect blocks it as a download)"
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 permissions:
@@ -27,6 +32,11 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npm ci
         working-directory: app
+      # NHR: call notes need notification access, and Play Protect blocks downloads that ask for it,
+      # so the public build leaves that code out completely
+      - name: add call notes
+        if: ${{ inputs.calls }}
+        run: mkdir -p app/modules && cp -r app/optional/nhr-calls app/modules/
       - run: CI=1 npx expo prebuild --platform android --no-install --clean
         working-directory: app
       # NHR: with the project's own key set as secrets, only builds from here can update the installed app;
@@ -57,8 +67,15 @@ jobs:
         run: |
           signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
           "$signer" verify --print-certs app/android/app/build/outputs/apk/release/app-release.apk | grep -E "DN|SHA-256" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: the public build asks for nothing that Play Protect blocks
+        if: ${{ !inputs.calls }}
+        run: |
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          "$aapt" dump xmltree --file AndroidManifest.xml app/android/app/build/outputs/apk/release/app-release.apk > manifest.txt
+          test -s manifest.txt
+          if grep -E "BIND_NOTIFICATION_LISTENER_SERVICE|BIND_ACCESSIBILITY_SERVICE|RECEIVE_SMS|READ_SMS" manifest.txt; then exit 1; fi
       - uses: actions/upload-artifact@v7
         with:
-          name: mycaddy-apk
+          name: ${{ inputs.calls && 'mycaddy-apk-calls' || 'mycaddy-apk' }}
           path: app/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

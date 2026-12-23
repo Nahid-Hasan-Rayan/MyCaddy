@@ -32,7 +32,7 @@
 | M06 | 9 | app/test/brain.test.ts, app/test/core.test.ts |
 | M07 | 12 | app/test/brain.test.ts, app/test/dialog.test.ts, app/test/oneVoice.test.ts, app/test/smart.test.ts, app/test/smartTalk.test.ts |
 | M08 | 10 | app/test/brain.test.ts, app/test/core.test.ts, app/test/demoData.test.ts, app/test/live.test.ts |
-| M09 | 9 | app/test/brain.test.ts, app/test/handsfree.test.ts, app/test/lobby.test.ts, app/test/security.test.ts, app/test/smartTalk.test.ts |
+| M09 | 10 | app/test/brain.test.ts, app/test/handsfree.test.ts, app/test/lobby.test.ts, app/test/security.test.ts, app/test/smartTalk.test.ts |
 | M10 | 21 | app/test/demoData.test.ts, app/test/fieldWalk.test.ts, app/test/live.test.ts |
 | Q3 | 3 | server/relay/test/lobby.e2e.test.ts, server/relay/test/relay.test.ts |
 | Q6 | 5 | engine/test/safety.test.ts |
