@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callToLearn } from "../src/core/calls";
 import { calledIn, knowCalls, nameHeard } from "../src/core/mishear";
 import { readSettings } from "../src/core/settings";
-import { PAUSE_MS, RENEW_MS, waitForName, type Waiting } from "../src/core/wake";
+import { FIRST_MS, PAUSE_MS, RENEW_MS, waitForName, type Waiting } from "../src/core/wake";
+import { oneSession } from "../src/core/micEvents";
+import { clearListens, everHeard, longIsDeaf, newListen, silentWhy, voiceReport, type Listen } from "../src/core/voiceLog";
 import type { Heard } from "../src/core/listen";
 
 beforeEach(() => void vi.useFakeTimers());
@@ -89,7 +91,7 @@ describe("waiting for the name", () => {
     x.fail("no-speech");
     await x.run(300);
     expect(x.p.opened).toBe(2);
-    await x.run(RENEW_MS + 200);
+    await x.run(FIRST_MS + 200);
     expect(x.p.opened).toBe(3);
   });
   it("@S02 rests while the caddy talks, and is gone once stopped", async () => {
@@ -120,4 +122,51 @@ describe("waiting for the name", () => {
     expect(x.p.open).toBe(false);
   });
   it("@C5 is off until the golfer turns it on", () => expect(readSettings({}).voice).toMatchObject({ handsFree: false, wakeAsked: false, calls: [] }));
+});
+
+describe("a phone that seems deaf", () => {
+  afterEach(clearListens);
+  const l = (over: Partial<Listen>) => Object.assign(newListen("long", 0), over);
+
+  it("@S02 a blank last result does not wipe the words heard just before it", () => {
+    const got: Heard[] = [];
+    const s = oneSession({ heard: (h) => got.push(h), ended() {}, failed() {} });
+    s.start();
+    s.heard({ alternatives: ["NHR how far"], final: false });
+    s.heard({ alternatives: [""], final: true });
+    s.heard({ alternatives: [""], final: true });
+    s.heard({ alternatives: ["thanks", ""], final: true });
+    expect(got).toEqual([{ alternatives: ["NHR how far"], final: false }, { alternatives: ["NHR how far"], final: true }, { alternatives: ["thanks"], final: true }]);
+  });
+  it("@S02 says when the microphone is really open, not when it was asked to open", () => {
+    let open = 0;
+    const s = oneSession({ heard() {}, ended() {}, failed() {}, open: () => open++ });
+    s.start();
+    expect(open).toBe(0);
+    s.ready();
+    expect(open).toBe(1);
+  });
+  it("@S02 gives a different reason for each kind of silence", () => {
+    const why = [silentWhy(null, "NHR"), silentWhy(l({ openMs: 300, loudest: 0 }), "NHR"), silentWhy(l({ openMs: 300, loudest: 7 }), "NHR"), silentWhy(l({ error: "audio-capture" }), "NHR"), silentWhy(l({ openMs: 200, error: "busy" }), "NHR"), silentWhy(l({ openMs: 200, error: "service-not-allowed" }), "NHR")];
+    expect(new Set(why).size).toBe(why.length);
+    expect(why[1]).toMatch(/Mic access/);
+    expect(why[2]).toMatch(/NHR, how far/);
+  });
+  it("@S02 tries one phrase at a time when long sessions hear sound but never a word", () => {
+    l({ openMs: 200, loudest: 8 });
+    expect(longIsDeaf()).toBe(false);
+    l({ openMs: 200, loudest: 8 });
+    expect(longIsDeaf()).toBe(true);
+    l({ openMs: 200, loudest: 8, results: 1 });
+    expect([longIsDeaf(), everHeard()]).toEqual([false, true]);
+  });
+  it("@S02 learns the name out of a whole sentence", () => {
+    expect(callToLearn("in char how far", "NHR")).toMatchObject({ ok: true, learn: "in char" });
+    expect(callToLearn("NHR, how far?", "NHR")).toMatchObject({ ok: true, learn: null });
+    expect(callToLearn("how far", "NHR").why).toMatch(/not the name/);
+  });
+  it("@M09 the voice check holds numbers, not words", () => {
+    l({ openMs: 412, loudest: 6.26, results: 2, blanks: 1, error: "no-speech" });
+    expect(voiceReport(["head"])).toBe("head\n1. long: open after 412 ms, loudest 6.3, 2 results, 1 blank, no-speech");
+  });
 });

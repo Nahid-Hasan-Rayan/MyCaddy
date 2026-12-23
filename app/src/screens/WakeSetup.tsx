@@ -9,6 +9,8 @@ import { Orb } from "../ui/motion";
 import { radius } from "../ui/theme";
 import { whyText } from "../core/listen";
 import { callToLearn } from "../core/calls";
+import { lastListen, silentWhy, voiceReport } from "../core/voiceLog";
+import appJson from "../../app.json";
 
 const TRIES = 3;
 
@@ -26,7 +28,9 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
   const name = s.caddyName;
   const [tries, setTries] = useState<{ heard: string; ok: boolean; note: string }[]>([]);
   const [live, setLive] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState<"idle" | "opening" | "open">("idle");
+  const [level, setLevel] = useState(0);
+  const gone = useRef(false);
   const [note, setNote] = useState("");
   const stop = useRef<(() => void) | null>(null);
   const slow = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -34,54 +38,85 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
   // NHR: this page needs the microphone, so the conversation rests meanwhile
   useEffect(() => {
     hub.setHold(true);
+    gone.current = false;
     return () => {
+      gone.current = true;
       clearTimeout(slow.current);
       stop.current?.();
       hub.setHold(false);
     };
   }, []);
 
-  const listen = async () => {
+  // NHR: one try: the golfer is told to speak only once the microphone is really open; the second way of listening is tried by itself
+  const listen = async (long = true, again = false): Promise<void> => {
     if (!app.mic) return setNote(whyText("no_service"));
     setNote("");
     setLive("");
-    setBusy(true);
+    setLevel(0);
+    setState("opening");
     const r = await app.mic.ready(s.lang).catch(() => ({ ok: false as const, why: "no_service" as const }));
-    if (!r.ok) return (setBusy(false), setNote(whyText(r.why)));
+    if (gone.current) return;
+    if (!r.ok) return (setState("idle"), setNote(whyText(r.why)));
     let text = "";
     let done = false;
     const end = () => {
-      if (done) return;
+      if (done || gone.current) return;
       done = true;
       clearTimeout(slow.current);
       stop.current?.();
       stop.current = null;
-      setBusy(false);
+      setState("idle");
       setLive("");
-      if (!text.trim()) return setNote("I heard nothing. Hold the phone a hand's width away and try again.");
+      if (!text.trim()) {
+        if (!again) return void setTimeout(() => !gone.current && void listen(!long, true), 500);
+        return setNote(silentWhy(lastListen(), name));
+      }
       const c = callToLearn(text, name);
       setTries((l) => [...l, { heard: text.trim(), ok: c.ok, note: c.why }]);
       if (c.learn) void app.update((x) => ({ voice: { ...x.voice, calls: [...new Set([...x.voice.calls, c.learn!])].slice(-8) } }));
     };
-    stop.current = app.mic.listen(s.lang, [name, "N H R"], {
+    const wait = (ms: number) => {
+      clearTimeout(slow.current);
+      slow.current = setTimeout(end, ms);
+    };
+    const open = () => {
+      if (done) return;
+      setState("open");
+      app.haptic();
+      wait(8000);
+    };
+    // NHR: a phone that never says its microphone is open is taken to be open after a moment
+    wait(9000);
+    const late = setTimeout(open, 2500);
+    stop.current = app.mic.listen(s.lang, [name, "N H R", `${name} how far`, "how far"], {
+      open: () => (clearTimeout(late), open()),
+      level: setLevel,
       heard: (h) => {
-        text = h.alternatives[0] ?? text;
+        clearTimeout(late);
+        text = h.alternatives[0] || text;
         setLive(text);
         if (h.final) end();
+        else wait(1800);
       },
-      ended: end,
-      failed: end,
-    });
-    slow.current = setTimeout(end, 7000);
+      ended: () => (clearTimeout(late), end()),
+      failed: () => (clearTimeout(late), end()),
+    }, { continuous: long, sure: true });
   };
 
+  const share = async () => {
+    const about = await app.mic?.about?.().catch(() => []) ?? [];
+    void app.shareText(voiceReport([`MyCaddy ${appJson.expo.version} voice check`, ...about, `Spellings heard: ${tries.map((t) => `"${t.heard}"`).join(", ") || "none"}`]));
+  };
+
+  const busy = state !== "idle";
   const good = tries.filter((t) => t.ok).length;
   return (
     <Sheet open={open} onClose={onClose}>
       <H2>{`Teach me how you say ${name}`}</H2>
-      <T muted>{`Tap Listen and say "${name}" the way you will on the course. Phones spell three letters in odd ways, so I learn the way yours writes it. Only the spelling is kept, on this phone, never the sound.`}</T>
-      <View style={{ alignItems: "center", marginTop: 26, marginBottom: 18 }}><Orb phase={busy ? "listening" : "idle"} size={84} /></View>
-      <T center weight="700" size={20}>{busy ? live || `Say "${name}"` : good >= TRIES ? "Ready" : `${good} of ${TRIES}`}</T>
+      <T muted>{`Tap Listen, wait for the buzz, then say "${name}, how far?". I learn how your phone writes the name. Only the spelling is kept, on this phone, never the sound.`}</T>
+      <View style={{ alignItems: "center", marginTop: 26, marginBottom: 18 }}><Orb phase={state === "open" ? "listening" : state === "opening" ? "thinking" : "idle"} size={84} /></View>
+      <View accessible accessibilityLabel="Sound level" style={{ height: 8, borderRadius: 4, marginBottom: 14, backgroundColor: p.surface2 }}><View style={{ height: 8, borderRadius: 4, backgroundColor: p.accent, width: `${state === "open" ? Math.max(0, Math.min(100, (level + 2) * 9)) : 0}%` }} /></View>
+      <T center weight="700" size={20}>{state === "opening" ? "Wait..." : busy ? live || `Now say "${name}, how far?"` : good >= TRIES ? "Ready" : `${good} of ${TRIES}`}</T>
       {tries.slice(-4).map((t, i) => (
         <View key={i} style={{ marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: p.surface }}>
           <T weight="600">{`Heard "${t.heard}"`}</T>
@@ -93,6 +128,7 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
         <Button flex={1} icon="mic" busy={busy} title={good >= TRIES ? "Once more" : "Listen"} kind={good >= TRIES ? "alt" : "primary"} onPress={() => void listen()} />
         <Button flex={1} kind={good >= TRIES ? "primary" : "alt"} title={good ? "Done" : "Close"} onPress={() => { if (good) void app.update((x) => ({ voice: { ...x.voice, handsFree: true, wakeAsked: true } })); onClose(); }} />
       </Row>
+      <Button style={{ marginTop: 10 }} kind="ghost" title="Share the voice check" onPress={() => void share()} />
       {s.voice.calls.length ? <Button style={{ marginTop: 10 }} kind="ghost" title="Forget what you learned" onPress={() => { setTries([]); void app.update((x) => ({ voice: { ...x.voice, calls: [] } })); }} /> : null}
     </Sheet>
   );

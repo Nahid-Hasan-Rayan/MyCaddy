@@ -13,7 +13,8 @@ import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type Speaker
 import { turns } from "../core/oneVoice";
 import { attend, calledFirst, isEcho, isRepeat, isSilence, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
 import { nameHeard } from "../core/mishear";
-import { waitForName } from "../core/wake";
+import { everHeard } from "../core/voiceLog";
+import { FIRST_MS, waitForName } from "../core/wake";
 import { sayMissed } from "../core/missed";
 import { aboutMe, searchLog, addFact, addNote, addTurn, countHabit, factText, forget, learnPair, recall, shareable, teach, TEACHABLE } from "../core/memory";
 import { keepQuestion, learnAnswer, learnPhrase, unlearnPhrase } from "../brain/learn";
@@ -323,7 +324,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         if (!ears.is(ear) || !live.current) return;
         stopListening();
         later(300);
-      }, DEAF_MS);
+      }, everHeard() ? DEAF_MS : FIRST_MS);
     };
     awake();
     const finish = async () => {

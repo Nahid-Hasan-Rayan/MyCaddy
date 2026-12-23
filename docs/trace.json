@@ -603,7 +603,7 @@
     "tag": "C5",
     "title": "@C5 is off until the golfer turns it on",
     "file": "app/test/wake.test.ts",
-    "line": 122
+    "line": 124
   },
   {
     "tag": "C5",
@@ -1318,6 +1318,12 @@
     "title": "@M09 forgetting removes notes, facts and past conversation, and a broken record starts clean",
     "file": "app/test/smartTalk.test.ts",
     "line": 156
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 the voice check holds numbers, not words",
+    "file": "app/test/wake.test.ts",
+    "line": 168
   },
   {
     "tag": "M10",
@@ -3051,55 +3057,85 @@
     "tag": "S02",
     "title": "@S02 is found in the usual spellings, with the talk before it dropped",
     "file": "app/test/wake.test.ts",
-    "line": 35
+    "line": 37
   },
   {
     "tag": "S02",
     "title": "@S02 is not found in everyday talk",
     "file": "app/test/wake.test.ts",
-    "line": 41
+    "line": 43
   },
   {
     "tag": "S02",
     "title": "@S02 a learned spelling counts from then on, and everyday words are never learned",
     "file": "app/test/wake.test.ts",
-    "line": 44
+    "line": 46
   },
   {
     "tag": "S02",
     "title": "@S02 keeps one long session open, ignores other talk, and starts on the name",
     "file": "app/test/wake.test.ts",
-    "line": 57
+    "line": 59
   },
   {
     "tag": "S02",
     "title": "@S02 does not wait for ever for the end of the sentence, and starts once only",
     "file": "app/test/wake.test.ts",
-    "line": 70
+    "line": 72
   },
   {
     "tag": "S02",
     "title": "@S02 the name still counts when the phone ends the session early",
     "file": "app/test/wake.test.ts",
-    "line": 79
+    "line": 81
   },
   {
     "tag": "S02",
     "title": "@S02 listens again after silence, and starts afresh now and then",
     "file": "app/test/wake.test.ts",
-    "line": 86
+    "line": 88
   },
   {
     "tag": "S02",
     "title": "@S02 rests while the caddy talks, and is gone once stopped",
     "file": "app/test/wake.test.ts",
-    "line": 95
+    "line": 97
   },
   {
     "tag": "S02",
     "title": "@S02 says why when it cannot listen, and stops trying after repeated faults",
     "file": "app/test/wake.test.ts",
-    "line": 109
+    "line": 111
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a blank last result does not wipe the words heard just before it",
+    "file": "app/test/wake.test.ts",
+    "line": 131
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 says when the microphone is really open, not when it was asked to open",
+    "file": "app/test/wake.test.ts",
+    "line": 141
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 gives a different reason for each kind of silence",
+    "file": "app/test/wake.test.ts",
+    "line": 149
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 tries one phrase at a time when long sessions hear sound but never a word",
+    "file": "app/test/wake.test.ts",
+    "line": 155
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 learns the name out of a whole sentence",
+    "file": "app/test/wake.test.ts",
+    "line": 163
   },
   {
     "tag": "S04",
