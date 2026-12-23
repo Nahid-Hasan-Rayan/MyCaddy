@@ -149,7 +149,7 @@ describe("memory", () => {
     for (const t of ["my card number is 4111", "call 0123456789", "I have diabetes", "I take insulin", "my password is birdie", "I am a muslim"]) {
       expect(refuseToKeep(t), t).not.toBeNull();
       expect(addNote(emptyMemory(), t, NOW).notes).toEqual([]);
-      expect(addTurn(emptyMemory(), t, "ok", NOW).journal).toEqual([]);
+      expect(JSON.stringify(addTurn(emptyMemory(), t, "ok", NOW).journal)).not.toContain(t);
       expect(turn(fresh(), t, ctx()).open, t).toBeUndefined();
     }
   });
@@ -165,7 +165,7 @@ describe("memory", () => {
     expect(readMemory({ notes: "broken" })).toEqual(emptyMemory());
     let big = emptyMemory();
     for (let i = 0; i < 600; i++) big = addTurn(addNote(big, `note ${i}`, i), `line ${i}`, "ok", i);
-    expect([big.notes.length, big.journal.length]).toEqual([500, 400]);
+    expect([big.notes.length, big.journal.length]).toEqual([500, 600]);
   });
 });
 

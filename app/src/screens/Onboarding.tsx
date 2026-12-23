@@ -81,7 +81,7 @@ export function Onboarding() {
         <H3>Look</H3>
         <ThemePicker />
         <Group title="Caddy">
-          <Item label="Name"><Field label="Caddy name" placeholder="Bayu" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || "Bayu" })} /></Item>
+          <Item label="Name"><Field label="Caddy name" placeholder="NHR" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || "Bayu" })} /></Item>
           <Item label="Speaks"><Track label="Language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
           <Item last label="Measures in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
         </Group>

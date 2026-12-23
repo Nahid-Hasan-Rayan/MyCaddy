@@ -7,6 +7,12 @@ import { factIn, meaningOf, recall, refuseToKeep, type Fact, type Memory } from 
 import { crisisText, greeting, isCrisis, ruleAnswer, smallTalk } from "./smalltalk";
 import { ASKS, brain, ENTRIES, isAdvice, offer, SURE, think, type Decision } from "../brain/think";
 import { NEAR_AT, bareAnswer, phraseFor, refuseToLearn, taughtFor, taughtInOne } from "../brain/learn";
+import { nameHeard, unmishear } from "./mishear";
+import { calledFirst } from "./session";
+import { groupAct, spellCode, spokenCode, type GroupAct } from "./spokenGroup";
+import { askedLog, askedMissed, clearsMissed } from "./spokenPhone";
+import type { MissedKind } from "./missed";
+import type { WeatherPart } from "./online";
 import { spokenSetting, type SpokenSetting } from "./voiceSettings";
 
 // NHR: the four tabs and the views inside them that voice can open
@@ -23,7 +29,17 @@ export type Command =
   | { do: "hazards" }
   | { do: "layup" }
   | { do: "why" }
-  | { do: "score"; playerId: string; name: string; strokes: number }
+  // NHR: hole is given when an earlier hole is scored or put right
+  | { do: "score"; playerId: string; name: string; strokes: number; hole?: number }
+  | { do: "putts"; n: number }
+  // NHR: calls and messages noted during the round, and the written log of what was said
+  | { do: "missed"; kind: MissedKind }
+  | { do: "clearMissed" }
+  | { do: "log"; how: "open" | "read" }
+  // NHR: group rounds; agreed means the golfer has just said yes to sharing a name and scores
+  | { do: "group"; act: "start" | "invite" | "leave" | "lock" | "unlock" | "who" | "code"; agreed?: boolean }
+  | { do: "group"; act: "join"; code: string; agreed?: boolean }
+  | { do: "group"; act: "let" | "deny"; playerId: string; name: string }
   | { do: "go"; tab: Tab; view?: View }
   | { do: "open"; what: "safety" | "group" | "guide" | "voice" | "memory" | "terms" | "privacy" | "debrief" }
   | { do: "hole"; step: 1 | -1 }
@@ -38,6 +54,7 @@ export type Command =
   | { do: "walk"; action: "start" | "step" | "back" | "auto_on" | "auto_off" | "trees_on" | "trees_off" | "left" | "right" | "face" }
   | { do: "safety"; event: "flash" | "thunder" | "siren" | "unwell" | "clear" | "emergency" }
   | { do: "speech"; rate: "slower" | "faster" | "normal" }
+  | { do: "voice"; to: "calm" | "phone" | "other" }
   | { do: "repeat" }
   | { do: "whoami" }
   | { do: "help" }
@@ -49,7 +66,7 @@ export type Command =
   | { do: "aboutMe" }
   | { do: "forget"; what: "last" | "all" | "match"; q: string }
   | { do: "teach"; say: string; means: string }
-  | { do: "weather"; when: "now" | "tomorrow" | "sunset" }
+  | { do: "weather"; when: "now" | "tomorrow" | "sunset"; about?: WeatherPart }
   | { do: "lookup"; q: string }
   | { do: "online"; on: boolean }
   | { do: "set"; change: SpokenSetting }
@@ -94,11 +111,19 @@ export interface DialogContext {
   // NHR: false when online answers are off, so a look-up is not offered
   online?: boolean;
   now?: number;
+  // NHR: par of every hole, for scores on an earlier hole
+  pars?: Record<number, number>;
+  // NHR: players waiting to be let into the group, and whether sharing with a group was agreed to
+  requests?: { playerId: string; name: string }[];
+  shares?: boolean;
 }
 
 // NHR: open questions the caddy is waiting on an answer for
 export type Pending =
-  | { kind: "confirm_score"; playerId: string; name: string; strokes: number; low: boolean }
+  | { kind: "confirm_score"; playerId: string; name: string; strokes: number; low: boolean; hole?: number }
+  | { kind: "let_in"; playerId: string; name: string }
+  | { kind: "join_code" }
+  | { kind: "confirm_group"; act: "start" | "leave" | "join"; code?: string }
   | { kind: "who_for"; strokes: number; low: boolean }
   | { kind: "confirm_end" }
   | { kind: "confirm_forget" }
@@ -187,13 +212,18 @@ const wideNumber = (t: string): number | null => {
 const SAFETY = /\b(siren|hon kelab|saw (a )?flash|lightning|kilat|thunder|guruh|all clear|clear to play|unwell|dizzy|faint|pening|tak sihat|emergency|ambulance|call (for )?help|kecemasan|unconscious|heart attack|seizure|choking|(not|isn t|stopped) (breathing|moving|responding)|collapsed|fainted|passed out|pengsan)\b/;
 // NHR: "will there be thunder later" asks for a forecast; "I heard thunder" does not
 const FORECAST = /\b(weather|forecast|cuaca|ramalan|umbrella|raining|rain|hujan|temperature|suhu|how (hot|windy|cold|humid)|windy|sunset|matahari terbenam|gelap)\b|^(will|is|are|any)\b.*\b(lightning|thunder|storms?)\b.*\b(today|later|tonight|tomorrow|coming|forecast|expected)\b|\bwill (there be|it) (a )?(storm|thunder|lightning)\b/;
+// NHR: the one thing asked about the weather, so a question about the temperature is not answered with the wind
+function weatherPart(t: string): { about?: WeatherPart } {
+  const parts = ([["heat", /\b(temperature|suhu|how (hot|cold|warm)|panas|sejuk)\b/], ["wind", /\b(wind|windy|angin)\b/], ["rain", /\b(rain|raining|umbrella|hujan|payung)\b/]] as const).filter(([, re]) => re.test(t));
+  return parts.length === 1 ? { about: parts[0]![0] } : {};
+}
 const SEEN = /\b(saw|heard|hear|see|flash|nampak|dengar)\b/;
 
 const list = (t: string) => t.split(/,| and | dan |&/i).map((x) => x.trim()).filter((x) => x && x.length <= 24).slice(0, 3);
 
 // NHR: requests beyond a shot: memory, forecast, settings, moving around; said is the golfer's own spelling, t is tidy
 function widerRequest(said: string, t: string, c: DialogContext, s: DialogState): Command | null {
-  if (FORECAST.test(t) && !SEEN.test(t)) return { do: "weather", when: /\b(tomorrow|esok)\b/.test(t) ? "tomorrow" : /\b(sunset|matahari terbenam|gelap)\b/.test(t) ? "sunset" : "now" };
+  if (FORECAST.test(t) && !SEEN.test(t)) return { do: "weather", when: /\b(tomorrow|esok)\b/.test(t) ? "tomorrow" : /\b(sunset|matahari terbenam|gelap)\b/.test(t) ? "sunset" : "now", ...weatherPart(t) };
   if (SAFETY.test(t)) return null;
   let m = said.match(/^(?:please )?when i say (.+?),? (?:i mean|it means|that means|do) (.+?)[.!]?$/i);
   if (m) return { do: "teach", say: m[1]!, means: m[2]! };
@@ -239,6 +269,9 @@ const PHRASES: [RegExp, (t: string, c: DialogContext) => Command | null][] = [
   [/\b(safety)\b/, () => ({ do: "open", what: "safety" })],
   [/\b(speak|talk|say it)? ?(more )?slow(er|ly)?\b|\bperlahan\b/, () => ({ do: "speech", rate: "slower" })],
   [/\b(speak |talk )?(faster|quicker)\b|\bcepat\b/, () => ({ do: "speech", rate: "faster" })],
+  [/\b(change|switch|use) (to )?(your|the|a|another|different) (other |different )?(speaking )?voice\b|\btukar suara\b/, () => ({ do: "voice", to: "other" })],
+  [/\b(use|switch to|change to) (the |your )?(phone s|phones|phone) voice\b/, () => ({ do: "voice", to: "phone" })],
+  [/\b(use|switch to|change to|go back to) (the |your )?(calm|own|normal|old) voice\b/, () => ({ do: "voice", to: "calm" })],
   [/\bnormal speed\b/, () => ({ do: "speech", rate: "normal" })],
   [/\b(say (that|it) again|repeat( that)?|come again|pardon|ulang)\b/, () => ({ do: "repeat" })],
   [/\b(who am i|who is (speaking|talking)|whose voice|know my voice|siapa saya)\b/, () => ({ do: "whoami" })],
@@ -314,6 +347,65 @@ const QUESTION = /^(what|whats|how|why|when|where|who|which|whose|can|could|may|
 // NHR: true when the words are a question rather than a remark
 export const isQuestion = (raw: string) => /\?\s*$/.test(raw.trim()) || QUESTION.test(tidy(raw));
 
+// NHR: read a spoken code back before joining, with what will be shared when that was not agreed to before
+function askJoin(code: string, s: DialogState, c: DialogContext): Turn {
+  const ms = c.lang === "ms";
+  const share = c.shares ? "" : ms ? " Nama dan skor anda akan dikongsi dengan kumpulan." : " Your name and scores will be shared with the group.";
+  const q = ms ? `Sertai kumpulan ${spellCode(code)}?${share}` : `Join group ${spellCode(code)}?${share}`;
+  return { state: { ...s, pending: { kind: "confirm_group", act: "join", code }, lastSaid: q }, say: q, expect: "yes_no" };
+}
+
+function groupTurn(g: GroupAct, s: DialogState, c: DialogContext): Turn {
+  const ms = c.lang === "ms";
+  const ask = (say: string, pending: Pending): Turn => ({ state: { ...s, pending, lastSaid: say }, say, expect: "yes_no" });
+  const run = (command: Command): Turn => ({ state: { ...s, pending: null }, command, expect: "any" });
+  if (g.act === "join") {
+    if (g.code) return askJoin(g.code, s, c);
+    return { ...ask(ms ? "Sebut kod itu, satu aksara demi satu." : "Say the code, one letter or number at a time.", { kind: "join_code" }), expect: "any" };
+  }
+  if (g.act === "start" && !c.shares) return ask(ms ? "Untuk kumpulan, nama dan skor anda dikongsi melalui pelayan kumpulan. Lokasi tidak sekali-kali. Mulakan?" : "In a group, your name and scores are shared through the group server, never your location. Start it?", { kind: "confirm_group", act: "start" });
+  if (g.act === "leave") return ask(ms ? "Keluar dari kumpulan? Skor anda kekal di telefon ini." : "Leave the group? Your scores stay on this phone.", { kind: "confirm_group", act: "leave" });
+  if (g.act !== "let" && g.act !== "deny") return run({ do: "group", act: g.act });
+  const all = c.requests ?? [];
+  if (!all.length) return { state: { ...s, pending: null }, say: ms ? "Tiada sesiapa meminta masuk." : "Nobody is asking to join.", expect: "any" };
+  const hit = g.name ? all.filter((r) => tidy(r.name).startsWith(g.name) || g.name.startsWith(tidy(r.name))) : all;
+  // NHR: a name that was not heard clearly is never a guess about who comes in
+  if (hit.length === 1) return g.name || all.length === 1 ? run({ do: "group", act: g.act, playerId: hit[0]!.playerId, name: hit[0]!.name }) : run({ do: "group", act: "who" });
+  return run({ do: "group", act: "who" });
+}
+
+// NHR: a score for a named hole: "change hole 3 to five", "hole three was a bogey", "I got a six on hole 2"
+function holeScore(t: string, c: DialogContext): { hole: number; strokes: number } | null {
+  const m = t.match(/^(?:please )?(?:change|make|correct|fix|set|put|tukar|betulkan) (?:my |the )?(?:score )?(?:on |for |at )?(?:hole|lubang) (\w+)(?: score)? (?:to|as|at|jadi|ke|kepada) (?:a |an )?(.+)$/) ?? t.match(/^(?:on |for )?(?:hole|lubang) (\w+) (?:was|is|i (?:got|made|had|took|scored)|saya dapat) (?:a |an )?(.+)$/);
+  const back = m ? null : t.match(/^(?:no )?i (?:got|made|had|took|scored) (?:a |an )?(.+) on (?:hole )(\w+)$/);
+  const [h, v] = m ? [m[1]!, m[2]!] : back ? [back[2]!, back[1]!] : ["", ""];
+  const hole = numberIn(h);
+  if (!hole || hole < 1 || hole > 18) return null;
+  const strokes = relativeScore(v, c.pars?.[hole] ?? 4) ?? numberIn(v);
+  return strokes && strokes >= 1 && strokes <= 20 ? { hole, strokes } : null;
+}
+
+// NHR: requests about the group, the phone and earlier holes
+function otherRequest(t: string, s: DialogState, c: DialogContext): Turn | null {
+  const run = (command: Command): Turn => ({ state: { ...s, pending: null }, command, expect: "any" });
+  if (clearsMissed(t)) return run({ do: "clearMissed" });
+  const missed = askedMissed(t);
+  if (missed) return run({ do: "missed", kind: missed });
+  const log = askedLog(t);
+  if (log) return run({ do: "log", how: log });
+  const g = groupAct(t);
+  if (g && !((g.act === "let" || g.act === "deny") && !c.requests?.length && !/\b(group|join|request|kumpulan)\b/.test(t))) return groupTurn(g, s, c);
+  const me = c.players.find((p) => p.me);
+  const hs = c.inRound && me ? holeScore(t, c) : null;
+  if (hs) {
+    const q = readBack(label(me!, c.lang), hs.strokes, hs.hole, c.lang, false);
+    return { state: { ...s, pending: { kind: "confirm_score", playerId: me!.id, name: label(me!, c.lang), strokes: hs.strokes, low: false, hole: hs.hole }, lastSaid: q }, say: q, expect: "yes_no" };
+  }
+  const putts = c.inRound ? t.match(/^(?:i )?(?:had |took |made |needed |with )?(\w+) putts?$/) : null;
+  const n = putts ? (putts[1] === "no" || putts[1] === "zero" ? 0 : putts[1] === "a" ? 1 : numberIn(putts[1]!)) : null;
+  return n !== null && n >= 0 && n <= 9 ? run({ do: "putts", n }) : null;
+}
+
 // NHR: carry out one meaning found by the model
 function act(id: string, text: string, others: string[], s: DialogState, c: DialogContext): Turn {
   const guess = { text, ids: others };
@@ -379,10 +471,30 @@ const others = (said: string, id: string) => brain().guess(said, 4).filter((x) =
 
 // NHR: one turn of the conversation; pure, so every path is tested without a microphone.
 // Key words answer short requests at once. For a whole sentence the model has the last word, so "why do I slice" is not taken as "why"
-export function turn(state: DialogState, raw: string, c: DialogContext): Turn {
+export function turn(state: DialogState, heard: string, c: DialogContext): Turn {
+  const named = nameHeard(heard, c.caddyName);
+  const bare = withoutName(named, c.caddyName);
+  const t = answer(state, unmishear(named), unmishear(bare), c);
+  // NHR: said to the caddy by name, not a question, and nothing to carry out: it is written down
+  if (t.open && !t.command && !t.asked && c.memory && calledFirst(named, c.caddyName) && !isQuestion(bare) && tidy(bare).split(" ").length >= 3) {
+    const no = refuseToKeep(bare);
+    const st = { ...t.state, pending: null };
+    if (no) return { state: { ...st, lastSaid: notKept(no, c.lang) }, say: notKept(no, c.lang), expect: "any" };
+    return { state: st, command: { do: "note", text: bare }, expect: "any" };
+  }
+  return t;
+}
+
+// NHR: a sentence without the caddy's name in front
+export const withoutName = (text: string, caddyName: string): string => {
+  const x = text.replace(new RegExp(`^(?:hey |hi |ok |okay |yo |hello )?(?:${caddyName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|caddy|kedi)(?![\\p{L}])[\\s,.!?:]*`, "iu"), "").trim();
+  return x || text;
+};
+
+function answer(state: DialogState, raw: string, plain: string, c: DialogContext): Turn {
   const base = keywordTurn(state, raw, c);
-  const t = tidy(raw);
-  const said = raw.replace(/[’‘]/g, "'").trim();
+  const t = tidy(plain);
+  const said = plain.replace(/[’‘]/g, "'").trim();
   if (t.split(" ").length < 5 || SAFETY.test(t) || NOT_KNOWLEDGE.test(t) || !(base.soft || (base.command && (WEAK.has(base.command.do) || (base.command.do === "set" && /^(why|how|what|when|who)\b/.test(t)))))) return base;
   const s: DialogState = { ...state, turns: state.turns + 1 };
   const d = think(said);
@@ -419,11 +531,11 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
   // NHR: answers to an open question come first
   const p = state.pending;
   if (p?.kind === "confirm_score") {
-    if (YES.test(t)) return { state: { ...s, pending: null }, command: { do: "score", playerId: p.playerId, name: p.name, strokes: p.strokes }, expect: "any" };
+    if (YES.test(t)) return { state: { ...s, pending: null }, command: { do: "score", playerId: p.playerId, name: p.name, strokes: p.strokes, ...(p.hole ? { hole: p.hole } : {}) }, expect: "any" };
     if (NO.test(t) && numberIn(t) === null) return done(ms ? "Dibatalkan. Tiada yang disimpan." : "Cancelled. Nothing saved.", { pending: null });
-    const n = numberIn(t) ?? relativeScore(t, c.par);
+    const n = numberIn(t) ?? relativeScore(t, (p.hole && c.pars?.[p.hole]) || c.par);
     if (n !== null && n >= 1 && n <= 20 && !understandsAsCommand(t, c)) {
-      const q = readBack(p.name, n, c.hole, c.lang, false);
+      const q = readBack(p.name, n, p.hole ?? c.hole, c.lang, false);
       return { state: { ...s, pending: { ...p, strokes: n, low: false }, lastSaid: q }, say: q, expect: "yes_no" };
     }
   }
@@ -434,6 +546,20 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
       return { state: { ...s, pending: { kind: "confirm_score", playerId: who.id, name: label(who, c.lang), strokes: p.strokes, low: p.low }, lastSaid: q }, say: q, expect: "yes_no" };
     }
     if (NO.test(t)) return done(ms ? "Dibatalkan." : "Cancelled.", { pending: null });
+  }
+  if (p?.kind === "let_in") {
+    if (YES.test(t) || /^(let|allow|approve|accept|admit|sure|ok|okay|benarkan|terima)\b/.test(t)) return { state: { ...s, pending: null }, command: { do: "group", act: "let", playerId: p.playerId, name: p.name }, expect: "any" };
+    if (NO.test(t) || /^(reject|decline|deny|refuse|don t let|do not let|tolak)\b/.test(t)) return { state: { ...s, pending: null }, command: { do: "group", act: "deny", playerId: p.playerId, name: p.name }, expect: "any" };
+  }
+  if (p?.kind === "join_code") {
+    if (NO.test(t)) return done(ms ? "Dibatalkan." : "Cancelled.", { pending: null });
+    const code = spokenCode(t.replace(/^(the )?(code|kod)( is| ialah)? /, ""));
+    if (code) return askJoin(code, s, c);
+    if (!understandsAsCommand(t, c)) return done(ms ? "Saya tak dapat kod itu. Sebut enam aksara satu demi satu." : "I didn't get six characters. Say them one at a time.", { pending: p });
+  }
+  if (p?.kind === "confirm_group") {
+    if (YES.test(t)) return { state: { ...s, pending: null }, command: p.act === "join" ? { do: "group", act: "join", code: p.code!, agreed: true } : { do: "group", act: p.act, agreed: true }, expect: "any" };
+    if (NO.test(t)) return done(ms ? "Baik, tak jadi." : "Okay, I won't.", { pending: null });
   }
   if (p?.kind === "confirm_end") {
     if (YES.test(t)) return { state: { ...s, pending: null }, command: { do: "endRound" }, expect: "any" };
@@ -504,6 +630,10 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
       if (top.id.startsWith("k:") && top.score >= 0.84 && top.cover >= 0.6 && top.rank - (g[1]?.rank ?? 0) >= 0.08) return act(top.id, said, others(said, top.id), s, c);
     }
   }
+
+  // NHR: group rounds, calls and messages, the log, and scores on another hole
+  const other = otherRequest(t, s, c);
+  if (other) return other;
 
   // NHR: memory, forecast, settings and moving around, then Rules facts, then everyday talk
   const wide = widerRequest(said, t, c, state);

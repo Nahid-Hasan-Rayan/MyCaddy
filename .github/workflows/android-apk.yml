@@ -29,11 +29,34 @@ jobs:
         working-directory: app
       - run: CI=1 npx expo prebuild --platform android --no-install --clean
         working-directory: app
+      # NHR: with the project's own key set as secrets, only builds from here can update the installed app;
+      # without it the public debug key is used, which anyone could sign with
       - name: gradle release build
         working-directory: app/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" >> gradle.properties
+          if [ -n "$KEYSTORE_B64" ]; then
+            umask 077
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            mkdir -p ~/.gradle
+            {
+              echo "android.injected.signing.store.file=$RUNNER_TEMP/release.p12"
+              echo "android.injected.signing.store.password=$KEYSTORE_PASSWORD"
+              echo "android.injected.signing.key.alias=mycaddy"
+              echo "android.injected.signing.key.password=$KEYSTORE_PASSWORD"
+            } >> ~/.gradle/gradle.properties
+          else
+            echo "::warning::Signed with the public debug key. Run tools/signing-key.ps1 once to make your own."
+          fi
           ./gradlew assembleRelease --no-daemon
+          rm -f "$RUNNER_TEMP/release.p12" ~/.gradle/gradle.properties
+      - name: who signed it
+        run: |
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$signer" verify --print-certs app/android/app/build/outputs/apk/release/app-release.apk | grep -E "DN|SHA-256" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: mycaddy-apk

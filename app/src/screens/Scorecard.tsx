@@ -111,7 +111,7 @@ export function Scorecard({ onEnd }: { onEnd: () => void }) {
         </View>
         <View style={{ alignItems: "flex-end", flexShrink: 1, paddingLeft: 12 }}>
           <T weight="700" style={{ textAlign: "right" }}>{match ? (match.played ? (match.up === 0 ? "All square" : `${match.up > 0 ? "You" : r.players[1]!.name} ${Math.abs(match.up)} up`) : "Match play") : r.format === "stableford" ? `${sum.points} points` : sum.holes ? `${sum.gross} gross, ${sum.net} net` : "Stroke play"}</T>
-          <Small>{`Playing handicap ${ph}`}</Small>
+          <Small style={{ textAlign: "right" }}>{`Playing handicap ${ph}`}</Small>
         </View>
       </Row>
       {conflict ? (

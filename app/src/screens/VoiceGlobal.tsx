@@ -9,6 +9,8 @@ import { spokenScroll } from "../ui/spokenScroll";
 import { useApp } from "../state";
 import { lesson, steadiest } from "../core/lesson";
 import { playingHandicap } from "../core/course";
+import { spellCode } from "../core/spokenGroup";
+import { groupName } from "../core/settings";
 import { RETRY, useVoiceHandlers, useVoiceHub } from "../voiceHub";
 
 const TAB_WORD: Record<Tab, [string, string]> = { play: ["Play", "Main"], improve: ["Improve", "Tingkatkan"], caddy: ["Caddy", "Kedi"], me: ["Settings", "Tetapan"] };
@@ -61,6 +63,14 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, cl
     },
     set: async (c) => {
       const patch = c.change.patch(s);
+      // NHR: access to notifications can only be given by hand, on the phone's own screen
+      if (patch.notices) {
+        if (!app.missed.available) return ms ? "Telefon ini tidak boleh buat itu." : "This phone can't do that.";
+        await app.update(patch);
+        if (app.missed.granted()) return ms ? "Saya akan catat panggilan dan mesej semasa anda bermain." : "I'll note calls and messages while you play.";
+        app.missed.openSettings();
+        return ms ? "Hidupkan MyCaddy dalam senarai di skrin." : "Switch MyCaddy on in the list on the screen. Only your finger can do that.";
+      }
       if (locked && patch.mode && patch.mode !== "competition") return ms ? "Pusingan ini dikunci kepada Pertandingan." : "This round is locked to Competition.";
       if (c.change.demoData !== undefined) await app.setDemoData(c.change.demoData);
       else await app.update(patch);
@@ -149,6 +159,12 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, cl
       void app.update({ voice: { ...s.voice, rate: Math.round(r * 100) / 100 } });
       return c.rate === "slower" ? (ms ? "Saya cakap lebih perlahan." : "Speaking slower.") : c.rate === "faster" ? (ms ? "Lebih cepat." : "Speaking faster.") : ms ? "Kelajuan biasa." : "Normal speed.";
     },
+    voice: (c) => {
+      const calm = c.to === "other" ? !s.voice.calm : c.to === "calm";
+      void app.update({ voice: { ...s.voice, calm } });
+      if (ms) return "Dalam Bahasa Melayu saya guna suara telefon anda.";
+      return calm ? "This is my own calm voice." : `This is your phone's voice. Say "change your voice" to go back.`;
+    },
     safety: (c) => {
       if (c.event === "flash") return app.sawFlash();
       if (c.event === "thunder") return app.heardThunder();
@@ -167,6 +183,57 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, cl
       await app.endRound();
       setTab("play");
       return ms ? "Pusingan tamat. Ringkasan ada di tab Main." : "Round ended. Your debrief is on the Play tab.";
+    },
+    putts: async (c) => {
+      if (!inRound) return roundFirst;
+      const h = app.round!.current;
+      const strokes = app.cards.get(cellKey("p1", h))?.strokes;
+      if (strokes == null) return ms ? "Beritahu skor lubang ini dahulu." : "Tell me your score for this hole first.";
+      if (c.n >= strokes) return ms ? "Putt tidak boleh sebanyak skor." : "Putts can't be as many as the score.";
+      await app.score("p1", h, strokes, { putts: c.n, source: "voice" });
+      return ms ? `${c.n} putt disimpan untuk lubang ${h}.` : `${c.n} ${c.n === 1 ? "putt" : "putts"} saved on hole ${h}.`;
+    },
+    group: async (c) => {
+      const L = app.lobby;
+      const st = L.state;
+      const inside = st.phase === "in" || st.phase === "waiting";
+      const boss = st.phase === "in" && st.role === "organiser";
+      const only = ms ? "Hanya penganjur boleh buat itu." : "Only the organiser can do that.";
+      const none = ms ? 'Anda tiada dalam kumpulan. Kata "mula kumpulan".' : 'You are not in a group. Say "start a group".';
+      if ((c.act === "start" || c.act === "join") && inside) return ms ? "Anda sudah dalam kumpulan. Keluar dahulu." : "You're already in a group. Leave it first.";
+      if (c.act === "start" || c.act === "join") {
+        if (!s.consent.lobby) {
+          if (!c.agreed) return ms ? "Saya perlu persetujuan anda dahulu." : "I need your yes first.";
+          await app.update({ consent: { ...s.consent, lobby: true } });
+        }
+        if (c.act === "join") return (void L.join(c.code, groupName(s)), ms ? "Meminta masuk. Penganjur akan benarkan anda." : "Asking to join. The organiser will let you in.");
+        void L.create(groupName(s), s.mode === "competition" ? "competition" : "play", app.round?.holes ?? 18);
+        return ms ? 'Memulakan kumpulan. Kata "kod kumpulan" sebentar lagi.' : 'Starting a group. In a moment, say "what is the group code".';
+      }
+      if (!inside) return none;
+      if (c.act === "leave") return (await L.leave(), ms ? "Anda sudah keluar. Skor kekal di sini." : "You have left the group. Your scores are still here.");
+      if (c.act === "code") return st.code ? (ms ? `Kod kumpulan ialah ${spellCode(st.code)}.` : `The group code is ${spellCode(st.code)}.`) : ms ? "Kod belum sedia." : "The code isn't ready yet.";
+      if (c.act === "who") {
+        const names = (l: { name: string }[]) => l.map((x) => x.name).join(", ");
+        const here = st.members.filter((m) => m.id !== st.myId);
+        const ask = boss && st.requests.length ? (ms ? ` ${names(st.requests)} mahu masuk. Kata "benarkan" dan namanya.` : ` Asking to join: ${names(st.requests)}. Say "let in" and the name.`) : "";
+        return (here.length ? (ms ? `Dalam kumpulan: ${names(here)}.` : `In your group: ${names(here)}.`) : ms ? "Hanya anda setakat ini." : "Only you so far.") + ask;
+      }
+      if (!boss) return only;
+      if (c.act === "invite") {
+        if (!L.invite) return ms ? "Kod belum sedia." : "The code isn't ready yet.";
+        void app.shareText(L.invite);
+        return ms ? "Pilih siapa untuk dijemput." : "Pick who to invite.";
+      }
+      if (c.act === "lock" || c.act === "unlock") {
+        L.lock(c.act === "lock");
+        return c.act === "lock" ? (ms ? "Semua telefon dikunci kepada Pertandingan." : "Every phone is locked to Competition.") : ms ? "Kunci dibuka." : "Unlocked.";
+      }
+      if (c.act !== "let" && c.act !== "deny") return none;
+      // NHR: the player is checked again by id, since the request may have gone while the caddy was talking
+      if (!st.requests.some((r) => r.playerId === c.playerId)) return ms ? "Permintaan itu sudah tiada." : "That request has gone.";
+      L.approve(c.playerId, c.act === "let");
+      return c.act === "let" ? (ms ? `${c.name} sudah masuk.` : `${c.name} is in.`) : ms ? `${c.name} ditolak.` : `${c.name} was turned away.`;
     },
     score: () => onHole(),
     club: () => onHole(),

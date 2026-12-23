@@ -4,7 +4,8 @@ import { z } from "zod";
 import { tidy } from "./assistant";
 
 const NOTES_MAX = 500;
-const JOURNAL_MAX = 400;
+// NHR: enough for many rounds; the oldest go first
+export const JOURNAL_MAX = 2000;
 const TEXT_MAX = 240;
 
 // NHR: one thing the golfer asked to be remembered; golf notes stay silent in Competition
@@ -20,7 +21,7 @@ export type Fact = z.infer<typeof Fact>;
 export const Memory = z.object({
   notes: z.array(Note).default([]),
   facts: z.array(Fact).default([]),
-  journal: z.array(z.object({ ts: z.number(), me: z.string().max(TEXT_MAX), caddy: z.string().max(500) })).default([]),
+  journal: z.array(z.object({ ts: z.number(), me: z.string().max(TEXT_MAX), caddy: z.string().max(500), called: z.boolean().optional() })).default([]),
   habits: z.record(z.string(), z.number()).default({}),
   // NHR: the golfer's own words for a request; n counts how often the pair was seen, taught pairs count at once
   words: z.record(z.string(), z.object({ means: z.string().max(80), n: z.number() })).default({}),
@@ -128,10 +129,20 @@ export function forget(m: Memory, what: "last" | "all" | "match", query = ""): {
   return { memory: { ...m, notes, facts, journal, taught, asked: m.asked.filter((x) => !hit(x.q)) }, gone: m.notes.length - notes.length + m.facts.length - facts.length + m.taught.length - taught.length };
 }
 
-// NHR: write down one exchange; lines with secrets or health details are left out
-export function addTurn(m: Memory, me: string, caddy: string, now: number): Memory {
-  if (refuseToKeep(me)) return m;
-  return { ...m, journal: [...m.journal, { ts: now, me: me.slice(0, TEXT_MAX), caddy: caddy.slice(0, 500) }].slice(-JOURNAL_MAX) };
+// NHR: shown in the log in place of words that hold a secret, a health detail or a belief
+export const LEFT_OUT = "Private words, not written down";
+// NHR: write down one exchange; called marks a sentence that began with the caddy's name
+export function addTurn(m: Memory, me: string, caddy: string, now: number, called = false): Memory {
+  const keep = refuseToKeep(me) ? LEFT_OUT : me.slice(0, TEXT_MAX);
+  const said = refuseToKeep(me) || refuseToKeep(caddy) ? "" : caddy.slice(0, 500);
+  return { ...m, journal: [...m.journal, { ts: now, me: keep, caddy: said, ...(called ? { called } : {}) }].slice(-JOURNAL_MAX) };
+}
+
+// NHR: the log of one day, or of the lines that hold some words, newest first
+export function searchLog(m: Memory, q: { day?: number; words?: string; called?: boolean }): Memory["journal"] {
+  const same = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
+  const w = q.words ? tokens(q.words) : [];
+  return m.journal.filter((j) => (q.day === undefined || same(j.ts, q.day)) && (!q.called || j.called) && w.every((x) => tokens(`${j.me} ${j.caddy}`).includes(x))).reverse();
 }
 
 // NHR: count what the golfer asks for, so the caddy can offer it first

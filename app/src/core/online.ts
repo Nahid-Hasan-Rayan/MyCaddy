@@ -54,8 +54,11 @@ const sky = (code: number, lang: Lang) => {
 const COMPASS = [["north", "utara"], ["north-east", "timur laut"], ["east", "timur"], ["south-east", "tenggara"], ["south", "selatan"], ["south-west", "barat daya"], ["west", "barat"], ["north-west", "barat laut"]] as const;
 const storm = (c: number) => c >= 95;
 
+// NHR: the part of the weather a question is about
+export type WeatherPart = "heat" | "wind" | "rain";
+
 // NHR: the forecast in words, always called a forecast, with every number listed so the number guard can check it
-export function forecastText(f: Forecast, when: "now" | "tomorrow" | "sunset", lang: Lang): { text: string; facts: number[] } {
+export function forecastText(f: Forecast, when: "now" | "tomorrow" | "sunset", lang: Lang, about?: WeatherPart): { text: string; facts: number[] } {
   const ms = lang === "ms";
   const r = Math.round;
   const warn = ms ? " Ribut ada dalam ramalan. Saya tidak dapat mengesan kilat, jadi ikut siren kelab." : " Storms are in the forecast. I can't detect lightning, so follow the club siren.";
@@ -76,10 +79,18 @@ export function forecastText(f: Forecast, when: "now" | "tomorrow" | "sunset", l
   const next = f.hourly.precipitation_probability.slice(0, 4).filter((x): x is number => x !== null);
   const rain = next.length ? r(Math.max(...next)) : null;
   const stormy = storm(c.weather_code) || f.hourly.weather_code.slice(0, 4).some(storm);
+  // NHR: a breath of wind is said in words; "1 kilometres an hour" helps nobody
+  const calm = w <= 2;
+  const windy = calm ? (ms ? "Hampir tiada angin." : "Almost no wind.") : ms ? `Angin ${w} kilometer sejam dari ${dir}.` : `Wind ${w} kilometres an hour from the ${dir}.`;
+  const wet = rain === null ? "" : ms ? ` ${rain} peratus kemungkinan hujan dalam beberapa jam lagi.` : ` ${rain} percent chance of rain in the next few hours.`;
+  const now = sky(c.weather_code, lang);
+  if (about === "heat") return { text: (ms ? `Ramalan kata ${t} darjah, terasa seperti ${feels}.` : `The forecast says ${t} degrees, feels like ${feels}.`) + (stormy ? warn : ""), facts: [t, feels] };
+  if (about === "wind") return { text: (ms ? "Ini ramalan: " : "By the forecast: ") + windy.toLowerCase() + (stormy ? warn : ""), facts: calm ? [] : [w] };
+  if (about === "rain") return { text: (ms ? `Ramalan kata ${now} sekarang.` : `The forecast says ${now} right now.`) + wet + (stormy ? warn : ""), facts: rain === null ? [] : [rain] };
   const text = ms
-    ? `Ramalan padang: ${sky(c.weather_code, lang)}, ${t} darjah, terasa seperti ${feels}. Angin ${w} kilometer sejam dari ${dir}.${rain !== null ? ` ${rain} peratus kemungkinan hujan dalam beberapa jam lagi.` : ""}`
-    : `The forecast for the course: ${sky(c.weather_code, lang)}, ${t} degrees, feels like ${feels}. Wind ${w} kilometres an hour from the ${dir}.${rain !== null ? ` ${rain} percent chance of rain in the next few hours.` : ""}`;
-  return { text: text + (stormy ? warn : ""), facts: [t, feels, w, ...(rain !== null ? [rain] : [])] };
+    ? `Ramalan padang: ${sky(c.weather_code, lang)}, ${t} darjah, terasa seperti ${feels}. ${windy}${wet}`
+    : `The forecast for the course: ${sky(c.weather_code, lang)}, ${t} degrees, feels like ${feels}. ${windy}${wet}`;
+  return { text: text + (stormy ? warn : ""), facts: [t, feels, ...(calm ? [] : [w]), ...(rain !== null ? [rain] : [])] };
 }
 
 const Found = z.object({ pages: z.array(z.object({ key: z.string(), title: z.string() })) });
@@ -96,6 +107,17 @@ export function firstSentences(text: string, max = 300): string {
   return out.length > max ? `${out.slice(0, max).replace(/\s\S*$/, "")}...` : out.trim();
 }
 
+const COMMON = new Set("a an the is are was were be do does did has have had i you he she it we they me my your of in on at to for from by with and or not no who what when where which why how can could should would will tell about look up search google please ask asked know there this that siapa apa bila mana yang itu ini di ke dan".split(" "));
+
+// NHR: true when the page found is about what was asked: most of the telling words must be in it, or a misheard question gets a page about nothing
+export function onTopic(query: string, page: string): boolean {
+  const words = (t: string) => t.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]+/g, " ").split(" ").filter(Boolean);
+  const want = [...new Set(words(query).filter((w) => !COMMON.has(w)))];
+  const has = words(page);
+  const found = want.filter((w) => has.some((h) => h === w || (w.length >= 5 && h.startsWith(w.slice(0, 5)))));
+  return want.length > 0 && found.length / want.length >= 0.6;
+}
+
 // NHR: look something up in the free encyclopedia; only the search words are sent
 export async function lookUp(net: Net, query: string, lang: Lang, names: string[]): Promise<{ title: string; text: string } | null> {
   const q = redact(query, names).slice(0, 80);
@@ -106,7 +128,7 @@ export async function lookUp(net: Net, query: string, lang: Lang, names: string[
     const page = f.success ? f.data.pages[0] : undefined;
     if (!page) return null;
     const s = Summary.safeParse(await net.get(`${host}/api/rest_v1/page/summary/${encodeURIComponent(page.key)}`, TIMEOUT));
-    if (!s.success || s.data.type === "disambiguation") return null;
+    if (!s.success || s.data.type === "disambiguation" || !onTopic(q, `${s.data.title} ${s.data.extract}`)) return null;
     return { title: s.data.title, text: firstSentences(s.data.extract) };
   } catch {
     return null;

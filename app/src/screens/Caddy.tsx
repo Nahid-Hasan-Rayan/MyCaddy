@@ -30,7 +30,7 @@ export function Caddy() {
     const t = raw.trim();
     if (!t) return;
     setText("");
-    hub.openWith(t);
+    hub.openWith(t, true);
   };
   return (
     <Screen footer={<><TextInput accessibilityLabel="Type to the caddy" placeholder="how far, scorecard, I got a four" placeholderTextColor={field.placeholderTextColor} value={text} onChangeText={setText} onSubmitEditing={() => command()} style={[field.style, { flex: 1 }]} /><IconButton tone="filled" name="send" label="Send" disabled={!text.trim()} onPress={() => command()} /><IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} /></>}>

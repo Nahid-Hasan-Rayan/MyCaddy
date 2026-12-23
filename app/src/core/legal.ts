@@ -4,7 +4,7 @@
 // NHR: bump a version whenever the text changes in meaning; the golfer is asked to accept again
 export const TERMS_VERSION = "2026-12-23";
 // NHR: privacy notice version, tracked apart from the terms
-export const PRIVACY_VERSION = "2026-12-23.2";
+export const PRIVACY_VERSION = "2026-12-23.3";
 // NHR: where questions, requests and complaints go
 export const CONTACT = "github.com/Nahid-Hasan-Rayan/MyCaddy/issues";
 // NHR: who makes and runs the app
@@ -160,7 +160,8 @@ const PRIVACY_EN: LegalDoc = {
       "The name or alias you type: to label your scorecard and, in a group round, to show other players who you are.",
       "Your location: only while a round is open, to measure distances. It is used and then dropped. It is never stored and never sent.",
       "Your speech: after you tap the microphone, until you switch it off, or while hands-free listens for the caddy's name. A bar on the screen shows when the microphone is on. Speech becomes text on the phone using the phone's own recogniser in on-device mode. No recording is kept. Talk between players that is not meant for the caddy is dropped at once.",
-      "What you tell the caddy (memory): notes you ask it to keep, simple facts such as what you like and your goals, words you teach it, questions it could not answer and the answers you teach it, what you ask most, and the latest 400 exchanges, so it can remember and suit you. Stored encrypted on your phone. You can see it, delete any part of it, or switch it off.",
+      "What you tell the caddy (memory): notes you ask it to keep, simple facts such as what you like and your goals, words you teach it, questions it could not answer and the answers you teach it, what you ask most, and a written log of the latest 2,000 exchanges, so it can remember and suit you. Words only, never sound. Stored encrypted on your phone. You can see it, delete any part of it, or switch it off.",
+      "Calls and messages (off by default): if you turn this on and allow it in the phone's settings, the app notes who called or wrote, in which app and when, only while a round is open. It never reads what a message says. Android gives this kind of access to all notifications at once; the app keeps calls and messages and ignores the rest. The list is stored encrypted on your phone, is never sent, is left out of exports, and is replaced by the next round. You can clear it at any time.",
       "Voice ID (optional): a small set of numbers that describes how you sound, so the caddy knows which golfer is speaking. No recording is kept.",
       "Motion sensors: only in the demo walk, to count steps and read the compass. Not stored.",
     ] },
@@ -179,13 +180,13 @@ const PRIVACY_EN: LegalDoc = {
       "We never sell your data, and we do not share it for advertising.",
     ] },
     { h: "6. Is it compulsory?", p: [
-      "Saving your golf data on the phone is needed for scoring. Location is needed for live distances; without it, you can still keep score. Speech, memory, voice ID, group rounds, online answers and online wording are all optional, and the app works without them.",
+      "Saving your golf data on the phone is needed for scoring. Location is needed for live distances; without it, you can still keep score. Speech, memory, call and message notes, voice ID, group rounds, online answers and online wording are all optional, and the app works without them.",
     ] },
     { h: "7. How long it is kept", p: [
       "Data on your phone stays until you delete it, delete the app, or tap Delete everything, which also destroys the encryption key. Group data on the server is deleted within 24 hours.",
     ] },
     { h: "8. Security", p: [
-      "The database on the phone is encrypted, and its key is held in the phone's secure keystore. Network traffic for group rounds is encrypted in transit. The app's data paths are reviewed for security before each release.",
+      "The database on the phone is encrypted, and its key is held in the phone's secure keystore. Network traffic for group rounds is encrypted in transit. The app's data paths are tested for security before each release. No app can promise to be unbreakable: keep a screen lock on your phone, and install MyCaddy only from its own releases page.",
       "If a breach ever affects personal data we hold on a server, we will notify the Personal Data Protection Commissioner within 72 hours, and tell you without undue delay where the law requires.",
     ] },
     { h: "9. Your rights", p: [
@@ -214,7 +215,8 @@ const PRIVACY_MS: LegalDoc = {
       "Nama atau nama samaran yang anda taip: untuk melabel kad skor anda dan, dalam pusingan berkumpulan, menunjukkan siapa anda kepada pemain lain.",
       "Lokasi anda: hanya semasa pusingan dibuka, untuk mengukur jarak. Ia digunakan lalu dibuang. Ia tidak pernah disimpan dan tidak pernah dihantar.",
       "Pertuturan anda: selepas anda menekan mikrofon, sehingga anda mematikannya, atau semasa bebas tangan mendengar nama kedi. Bar di skrin menunjukkan bila mikrofon hidup. Pertuturan ditukar kepada teks di telefon menggunakan pengecam telefon itu sendiri dalam mod peranti. Tiada rakaman disimpan. Perbualan antara pemain yang bukan untuk kedi dibuang serta-merta.",
-      "Apa yang anda beritahu kedi (ingatan): nota yang anda minta disimpan, fakta ringkas seperti kesukaan dan sasaran anda, perkataan yang anda ajar, apa yang paling kerap anda tanya, dan 400 perbualan terkini, supaya ia ingat dan sesuai dengan anda. Disimpan secara tersulit di telefon anda. Anda boleh melihatnya, memadam mana-mana bahagian, atau mematikannya.",
+      "Apa yang anda beritahu kedi (ingatan): nota yang anda minta disimpan, fakta ringkas seperti kesukaan dan sasaran anda, perkataan yang anda ajar, apa yang paling kerap anda tanya, dan log bertulis 2,000 perbualan terkini, supaya ia ingat dan sesuai dengan anda. Perkataan sahaja, bukan bunyi. Disimpan secara tersulit di telefon anda. Anda boleh melihatnya, memadam mana-mana bahagian, atau mematikannya.",
+      "Panggilan dan mesej (dimatikan secara lalai): jika anda menghidupkannya dan membenarkannya dalam tetapan telefon, aplikasi mencatat siapa yang menelefon atau menulis, dalam aplikasi mana dan bila, hanya semasa pusingan dibuka. Ia tidak pernah membaca isi mesej. Android memberi akses ini kepada semua pemberitahuan sekali gus; aplikasi menyimpan panggilan dan mesej sahaja dan mengabaikan yang lain. Senarai itu disimpan secara tersulit di telefon anda, tidak pernah dihantar, tidak dimasukkan dalam eksport, dan diganti oleh pusingan seterusnya. Anda boleh memadamnya pada bila-bila masa.",
       "ID suara (pilihan): satu set nombor kecil yang menerangkan bunyi suara anda, supaya kedi tahu pemain mana yang bercakap. Tiada rakaman disimpan.",
       "Penderia gerakan: hanya dalam jalan demo, untuk mengira langkah dan membaca kompas. Tidak disimpan.",
     ] },
@@ -233,13 +235,13 @@ const PRIVACY_MS: LegalDoc = {
       "Kami tidak pernah menjual data anda, dan tidak berkongsinya untuk pengiklanan.",
     ] },
     { h: "6. Adakah ia wajib?", p: [
-      "Menyimpan data golf di telefon diperlukan untuk skor. Lokasi diperlukan untuk jarak langsung; tanpanya, anda masih boleh menyimpan skor. Pertuturan, ingatan, ID suara, pusingan berkumpulan, jawapan dalam talian dan susunan ayat dalam talian semuanya pilihan, dan aplikasi berfungsi tanpanya.",
+      "Menyimpan data golf di telefon diperlukan untuk skor. Lokasi diperlukan untuk jarak langsung; tanpanya, anda masih boleh menyimpan skor. Pertuturan, ingatan, nota panggilan dan mesej, ID suara, pusingan berkumpulan, jawapan dalam talian dan susunan ayat dalam talian semuanya pilihan, dan aplikasi berfungsi tanpanya.",
     ] },
     { h: "7. Tempoh simpanan", p: [
       "Data di telefon anda kekal sehingga anda memadamnya, memadam aplikasi, atau menekan Padam semua, yang turut memusnahkan kunci penyulitan. Data kumpulan di pelayan dipadam dalam masa 24 jam.",
     ] },
     { h: "8. Keselamatan", p: [
-      "Pangkalan data di telefon disulitkan, dan kuncinya disimpan dalam stor kunci selamat telefon. Trafik rangkaian bagi pusingan berkumpulan disulitkan semasa penghantaran. Laluan data aplikasi disemak dari segi keselamatan sebelum setiap keluaran.",
+      "Pangkalan data di telefon disulitkan, dan kuncinya disimpan dalam stor kunci selamat telefon. Trafik rangkaian bagi pusingan berkumpulan disulitkan semasa penghantaran. Laluan data aplikasi diuji dari segi keselamatan sebelum setiap keluaran. Tiada aplikasi boleh menjanjikan ia tidak boleh dipecahkan: pastikan telefon anda berkunci, dan pasang MyCaddy hanya dari halaman keluarannya sendiri.",
       "Jika berlaku pelanggaran yang menjejaskan data peribadi yang kami simpan di pelayan, kami akan memaklumkan Pesuruhjaya Perlindungan Data Peribadi dalam masa 72 jam, dan memberitahu anda tanpa kelewatan yang tidak wajar jika dikehendaki oleh undang-undang.",
     ] },
     { h: "9. Hak anda", p: [

@@ -35,7 +35,9 @@ export function Plan() {
     );
   }
   const pct = (x: number) => `${Math.round(x * 100)}%`;
-  const bad = res ? res.share.water + res.share.bunker + res.share.ob : 0;
+  // NHR: whole percents that add up on screen: the total is the sum of the parts shown
+  const whole = (x: number) => Math.round(x * 100) / 100;
+  const bad = res ? whole(res.share.water) + whole(res.share.bunker) + whole(res.share.ob) : 0;
   return (
     <View>
       <H1>Plan before you play</H1>
@@ -53,7 +55,7 @@ export function Plan() {
             <View><Num size={44} color={bad > 0.3 ? p.danger : p.ink}>{pct(bad)}</Num><Small>in a hazard</Small></View>
             <View><Num size={30}>{pct(res.share.water)}</Num><Small>water</Small></View>
             <View><Num size={30}>{pct(res.share.bunker)}</Num><Small>bunker</Small></View>
-            <View><Num size={30}>{pct(res.share.clear + res.share.green)}</Num><Small>clear</Small></View>
+            <View><Num size={30}>{pct(1 - bad)}</Num><Small>clear</Small></View>
           </Row>
           <Small style={{ marginTop: 10 }}>{`${model.club}: ${show(model.mean, u)} ${u}, give or take ${show(model.sd, u)} long and ${show(model.across, u)} wide, from ${model.count ? `${model.count} logged shots and your estimate` : "your estimate only"}. Red dots finish in a hazard. Aim is the centre of the fairway. A simulation, not a promise.`}</Small>
         </>

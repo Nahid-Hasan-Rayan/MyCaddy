@@ -12,11 +12,11 @@ for (const e of Object.values(ENTRIES)) add(e.answer);
 for (const id of [...Object.keys(ENTRIES).map((k) => `k:${k}`), ...Object.keys(ASKS).map((k) => `r:${k}`)]) add(`${offer(id)}?`);
 
 // NHR: fixed English replies are read from the source, so a new reply is recorded without listing it here
-const MALAY = /\b(saya|anda|tidak|tak|yang|untuk|dan|lubang|boleh|kata|ini|itu|baik|belum|kayu|mod|jarak|tiada|padang|main|pukul|dengan|dalam|ialah|semua|lagi|dimatikan|dihidupkan|bola|cuaca|hari|pusat|sila|semasa|telefon|peraturan|jika|adakah|sila|suara|berapa|satu|pemain|tanya|rehat|sasaran|kedi|masih|kita|mari|bagus|cuba|awak)\b/i;
-for (const f of ["core/dialog.ts", "core/smalltalk.ts", "core/voiceSettings.ts", "core/caddy.ts", "core/lesson.ts", "core/phrases.ts", "core/online.ts", "screens/VoiceGlobal.tsx", "screens/Conversation.tsx", "screens/Play.tsx", "screens/Safety.tsx", "state.tsx"]) {
+const MALAY = /\b(saya|anda|tidak|tak|yang|untuk|dan|lubang|boleh|kata|ini|itu|baik|belum|kayu|mod|jarak|tiada|padang|main|pukul|dengan|dalam|ialah|semua|lagi|dimatikan|dihidupkan|bola|cuaca|hari|pusat|sila|semasa|telefon|peraturan|jika|adakah|sila|suara|berapa|satu|pemain|tanya|rehat|sasaran|kedi|masih|kita|mari|bagus|cuba|awak|sudah|hanya|keluar|kunci|dibuka|permintaan|penganjur|kod|kumpulan|panggilan|mesej|ditolak|masuk)\b/i;
+for (const f of ["core/dialog.ts", "core/smalltalk.ts", "core/voiceSettings.ts", "core/caddy.ts", "core/lesson.ts", "core/phrases.ts", "core/online.ts", "core/spokenGroup.ts", "core/missed.ts", "screens/VoiceGlobal.tsx", "screens/Conversation.tsx", "screens/Play.tsx", "screens/Safety.tsx", "state.tsx"]) {
   const src = readFileSync(new URL(f, app), "utf8").split("\n").filter((l) => !/^\s*(\/\/|import)/.test(l)).join("\n");
   for (const m of src.matchAll(/"((?:[^"\\\n]|\\.){4,400})"|'((?:[^'\\\n]|\\.){4,400})'|`([^`\n]{4,400})`/g)) {
-    const t = (m[1] ?? m[2] ?? m[3]!).replace(/\\(["'])/g, "$1").replace(/(?<!\$)\{name\}/g, "Bayu").replaceAll("${c.caddyName}", "Bayu").trim();
+    const t = (m[1] ?? m[2] ?? m[3]!).replace(/\\(["'])/g, "$1").replace(/(?<!\$)\{name\}/g, "NHR").replaceAll("${c.caddyName}", "NHR").trim();
     if (!/^"?[A-Z][A-Za-z' ]/.test(t) || !/[.!?]["']?$/.test(t) || MALAY.test(t) || /=>|<\/|\{\{|\\b|" ?[:?)]|[=!]=/.test(t)) continue;
     if (!t.includes("${")) { if (t.split(" ").length <= 45) add(t); }
     for (const s of t.match(/[^.!?]+[.!?]+["']?/g) ?? []) if (!s.includes("${") && !s.includes("}") && /^\s*"?[A-Z]/.test(s)) add(s);
@@ -36,7 +36,7 @@ const WITH_NUMBERS = [
   "Your {club} came up short # times out of #, by about # {unit}.", "Your {club} missed right # times out of #, by about # {unit}.", "Your {club} missed left # times out of #, by about # {unit}.", "Your {club} varies a lot, from # to # {unit}.",
   "To the pin: # {unit}, give or take #.", "Your {club}: # {unit} average, length spread #, side spread #, from # shots.", "You said #.", "Compared {club}: # {unit} average, # percent water or out of bounds, # percent sand.", "{club}: # {unit} average,", "The first costs fewer strokes on average.",
   "Logging your {club}.", "Handicap index #.", "Pin set to the front.", "Pin set to the middle.", "Pin set to the back.", "Hole # is not in this round.", "We are # minutes behind time par.", "About # holes of daylight left at this pace.",
-  "Did you mean", "or", "The forecast for the course: {sky}, # degrees, feels like #.", "Tomorrow's forecast: {sky}, # to # degrees, # percent chance of rain.", "Wind # kilometres an hour from the {way}.", "# percent chance of rain in the next few hours.", "# holes, from the white tees.", "from the blue tees.", "from the red tees.", "from the black tees.", "from the gold tees.",
+  "Did you mean", "or", "The forecast for the course: {sky}, # degrees, feels like #.", "Tomorrow's forecast: {sky}, # to # degrees, # percent chance of rain.", "Wind # kilometres an hour from the {way}.", "# percent chance of rain in the next few hours.", "The forecast says # degrees, feels like #.", "The forecast says {sky} right now.", "By the forecast:", "wind # kilometres an hour from the {way}.", "Almost no wind.", "No calls.", "No messages.", "# putts saved on hole #.", "# putt saved on hole #.", "Join group", "The group code is", ...[..."ABCDEFGHJKLMNPQRSTUVWXYZ"], "# holes, from the white tees.", "from the blue tees.", "from the red tees.", "from the black tees.", "from the gold tees.",
 ];
 const fill = (t: string): string[] => {
   const m = t.match(/\{(club|unit|sky|way)\}/);
@@ -51,7 +51,7 @@ for (let n = 0; n <= 420; n++) lines.set(`${n}`, `${n},`);
 for (let n = 0; n <= 200; n++) lines.set(`${n}.`, `${n}.`);
 
 // NHR: spellings that make the voice say a word properly; the key, and the text on screen, stay as they are
-const SOUNDS: [RegExp, string][] = [[/\bdivot/g, "divvet"], [/\bDivot/g, "Divvet"], [/\bBayu\b/g, "Bah-you"], [/\bMyCaddy\b/g, "My Caddy"], [/^357,$/, "three fifty-seven,"]];
+const SOUNDS: [RegExp, string][] = [[/\bdivot/g, "divvet"], [/\bDivot/g, "Divvet"], [/\bNHR\b/g, "N H R"], [/\bMyCaddy\b/g, "My Caddy"], [/^357,$/, "three fifty-seven,"]];
 for (const [k, t] of lines) lines.set(k, SOUNDS.reduce((x, [re, to]) => x.replace(re, to), t));
 
 writeFileSync(process.argv[2] ?? "lines.json", JSON.stringify([...lines].map(([key, text]) => ({ key, text })), null, 0));

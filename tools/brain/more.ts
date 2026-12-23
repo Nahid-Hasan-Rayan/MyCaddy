@@ -124,7 +124,7 @@ grip|my hands feel wrong on the club;interlock or overlap;should i squeeze the c
 stance|how far should i stand from the ball;how much should i bend my knees;what is a good set up;should my feet be wide;where should my weight be at address;i feel off balance over the ball
 ball_position|is the ball too far forward;should it be in the middle of my feet;ball off my left heel;where does it go for an eight iron;ball placement between my feet
 aim_how|my shots go where i do not want;am i aimed correctly;how do i set my feet to the target;help me with my alignment;i think i am aiming too far right;pick a target how
-tempo|i swing like a madman;how do i relax my swing;i am swinging out of my shoes;smooth swing tips;my timing is off;should i swing easier;what is a good swing speed for control
+tempo|should i hit the ball hard or soft;hit it hard or soft;should i hit it hard;should i swing hard or easy;do i hit it hard or gently;how hard should i hit the ball;how hard should i swing;i swing like a madman;how do i relax my swing;i am swinging out of my shoes;smooth swing tips;my timing is off;should i swing easier;what is a good swing speed for control
 slice_fix|it always starts left and curves right;banana ball help;i cannot stop it going right;my drives fade way too much;i lose every ball in the right trees;why does my ball curve to the right;correct my slice
 hook_fix|the ball dives left;big hook with my irons;why does it curve left so much;i am losing everything left;stop the ball from turning over
 top_fix|it never gets off the ground;i hit it on the head;the ball goes nowhere just bounces along;why can i not get the ball up;i keep rolling it along the floor

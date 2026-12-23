@@ -10,8 +10,11 @@ import { radius } from "../ui/theme";
 import { numbersIn, type MessageType } from "../engine";
 import { whyText } from "../core/listen";
 import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
-import { attend, isEcho, isSilence, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
-import { aboutMe, addFact, addNote, addTurn, countHabit, factText, forget, learnPair, recall, shareable, teach, TEACHABLE } from "../core/memory";
+import { turns } from "../core/oneVoice";
+import { attend, calledFirst, isEcho, isRepeat, isSilence, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
+import { nameHeard } from "../core/mishear";
+import { sayMissed } from "../core/missed";
+import { aboutMe, searchLog, addFact, addNote, addTurn, countHabit, factText, forget, learnPair, recall, shareable, teach, TEACHABLE } from "../core/memory";
 import { keepQuestion, learnAnswer, learnPhrase, unlearnPhrase } from "../brain/learn";
 import { warm } from "../brain/think";
 import { forecastText } from "../core/online";
@@ -22,11 +25,11 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // NHR: with "stay on" switched off, the caddy stops listening after two silent turns in a row
 const MAX_MISSES = 2;
 // NHR: commands that show something, so the sheet moves out of the way
-const SHOWS = ["go", "open", "hole", "holeN", "startRound", "scroll", "close", "endRound"];
+const SHOWS = ["log", "go", "open", "hole", "holeN", "startRound", "scroll", "close", "endRound"];
 const AWAKE = "mycaddy-voice";
 
 // NHR: the conversation: the microphone session, the sheet, and hands-free listening for the caddy's name
-export function Conversation() {
+export function Conversation({ openLog }: { openLog: () => void }) {
   const app = useApp();
   const hub = useVoiceHub();
   const { p } = useLook();
@@ -46,6 +49,12 @@ export function Conversation() {
   const misses = useRef(0);
   const lastSpeaker = useRef<SpeakerGuess | null>(null);
   const speaking = useRef(false);
+  // NHR: one microphone and one answer at a time: a newer listen or question makes the older one harmless
+  const ears = useRef(turns()).current;
+  const asks = useRef(turns()).current;
+  const busy = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastHeard = useRef<{ text: string; ts: number } | null>(null);
   const readyAt = useRef(0);
   const usedSeed = useRef(0);
   const lastTalk = useRef(0);
@@ -73,6 +82,9 @@ export function Conversation() {
     tees: app.course.tees,
     online: s.online.answers && !competition,
     now: Date.now(),
+    pars: Object.fromEntries(app.course.cards.map((x) => [x.hole, x.par])),
+    requests: app.lobby.state.role === "organiser" ? app.lobby.state.requests : [],
+    shares: s.consent.lobby,
   });
   // NHR: another golfer's words, known by voice ID, are never added to this golfer's memory
   const mine = () => {
@@ -80,8 +92,18 @@ export function Conversation() {
     return !g || g.confidence < SPEAKER_TRUST || players.some((x) => x.me && (x.id === g.playerId || x.name === g.name));
   };
 
+  // NHR: private things are told only to the owner; with voice ID set up, the voice must be recognised, not merely unknown
+  const owner = () => {
+    if (!s.voice.voiceId || !app.voiceId.profiles.length || typedTurn.current) return true;
+    const g = lastSpeaker.current;
+    return !!g && g.confidence >= SPEAKER_TRUST && players.some((x) => x.me && (x.id === g.playerId || x.name === g.name));
+  };
+  const typedTurn = useRef(false);
+  const ownerOnly = ms ? "Itu hanya untuk pemilik telefon ini. Cuba sekali lagi, atau taip." : "That's only for this phone's owner. Say it once more, or type it.";
+  const PRIVATE = ["missed", "clearMissed", "log", "recall", "aboutMe", "forget", "group", "online", "export"];
+
   // NHR: words that help the recogniser: the caddy's name, players, clubs, numbers and the common requests
-  const hints = () => [s.caddyName, ...players.map((x) => x.name), "how far", "what club", "hazards", "why", "lay up", "next hole", "scorecard", "weather", "remember", "scroll down", "close", "mic off", "par", "birdie", "bogey", "four", "five", "six", "three", "yes", "no", "thanks", "thunder", "flash", ...app.models.map((m) => m.club)];
+  const hints = () => [s.caddyName, ...(s.caddyName.toUpperCase() === "NHR" ? ["N H R"] : []), ...players.map((x) => x.name), "how far", "what club", "hazards", "why", "lay up", "next hole", "scorecard", "weather", "remember", "scroll down", "close", "mic off", "par", "birdie", "bogey", "four", "five", "six", "three", "yes", "no", "thanks", "thunder", "flash", ...app.models.map((m) => m.club)];
 
   // NHR: of the recogniser's guesses, the first that means something to the caddy
   const means = (a: string) => {
@@ -100,8 +122,17 @@ export function Conversation() {
   };
 
   const stopListening = () => {
+    ears.next();
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
     stopMic.current?.();
     stopMic.current = null;
+  };
+
+  // NHR: one waiting start at most; a second request to listen replaces the first
+  const later = (ms: number) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void now.current.listen(), ms);
   };
 
   // NHR: send a reply through the outbox and rules gate, and return what may be said
@@ -143,8 +174,15 @@ export function Conversation() {
   };
 
   // NHR: one turn: words go through the dialog, a command goes to whichever screen owns it, and the reply is spoken
-  const respond = async (text: string) => {
+  const respond = async (heardText: string, typed = false) => {
+    const text = nameHeard(heardText, s.caddyName);
+    typedTurn.current = typed;
     const run = session.current;
+    const mine1 = asks.next();
+    stopListening();
+    busy.current = true;
+    speaking.current = false;
+    app.stopSpeaking();
     setPhase("thinking", text);
     setHeard("");
     app.outbox.say("me", text, "request");
@@ -162,6 +200,8 @@ export function Conversation() {
         if (a.found) dialog.current = { ...dialog.current, pending: null };
         else if (t.asked && s.memory && mine()) app.learn((m) => keepQuestion(m, t.asked!, Date.now()));
         unknown.current = a.found ? null : { text: t.open, ts: Date.now() };
+      } else if (t.command && PRIVATE.includes(t.command.do) && !owner()) {
+        reply = ownerOnly;
       } else if (t.command) {
         let r = await hub.run(t.command);
         for (let k = 0; r.text === RETRY && k < 2; k++) {
@@ -174,8 +214,13 @@ export function Conversation() {
     } catch {
       reply = ms ? "Itu tidak berjaya. Cuba lagi." : "That didn't work. Please try again.";
     } finally {
-      app.outbox.mute = false;
+      if (asks.is(mine1)) {
+        app.outbox.mute = false;
+        busy.current = false;
+      }
     }
+    // NHR: a newer question arrived while this one was being looked up, so this answer is not given
+    if (!asks.is(mine1)) return;
     const last = app.outbox.transcript[app.outbox.transcript.length - 1];
     const recorded = app.outbox.transcript.length > before && last?.text === reply;
     dialog.current = { ...dialog.current, lastSaid: reply || dialog.current.lastSaid };
@@ -188,7 +233,8 @@ export function Conversation() {
       app.learn((m) => {
         let x = c && TEACHABLE.includes(c.do) ? countHabit(m, c.do) : m;
         if (c && u && TEACHABLE.includes(c.do) && Date.now() - u.ts < 20_000) x = learnPair(x, u.text, text);
-        return addTurn(x, text, reply, Date.now());
+        // NHR: the question about calls is written down; other people's names are not copied into the log
+        return addTurn(x, text, c?.do === "missed" || c?.do === "log" ? "" : reply, Date.now(), calledFirst(text, s.caddyName));
       });
       if (c) unknown.current = null;
     }
@@ -198,12 +244,19 @@ export function Conversation() {
     setPhase(reply ? "speaking" : "idle", reply || text);
     speaking.current = true;
     app.speak(reply, () => {
+      if (!asks.is(mine1)) return;
       speaking.current = false;
       lastTalk.current = Date.now();
       if (reply) saidLately.current = [...saidLately.current, { text: reply, ts: Date.now() }].slice(-4);
       if (run !== session.current) return;
-      if (stays && live.current) setTimeout(() => void now.current.listen(), 300);
-      else {
+      if (stays && live.current) {
+        later(400);
+        // NHR: an old answer does not stay on the bar as if it had just been said
+        setTimeout(() => {
+          const st = hub.status.get();
+          if (st.phase === "listening" && st.line === reply) hub.setStatus({ phase: "listening", line: "" });
+        }, 8000);
+      } else {
         setPhase("idle", "");
         hub.setLive(false);
         if (t.end) setTimeout(() => hub.setOpen(false), 900);
@@ -214,8 +267,10 @@ export function Conversation() {
   // NHR: listen once, or through one long session on newer phones; what is not meant for the caddy is dropped at once
   const listen = async () => {
     const run = session.current;
-    if (!live.current || hub.hold || AppState.currentState !== "active") return;
+    // NHR: never while an answer is being worked out or spoken; listening starts again by itself afterwards
+    if (!live.current || hub.hold || busy.current || speaking.current || app.talking.get() || AppState.currentState !== "active") return;
     stopListening();
+    const ear = ears.next();
     setWhy("");
     const cannot = (code: string) => {
       const text = whyText(code);
@@ -230,11 +285,12 @@ export function Conversation() {
     if (!app.mic) return cannot("no_service");
     if (Date.now() - readyAt.current > 60_000) {
       const r = await app.mic.ready(lang).catch(() => ({ ok: false as const, why: "no_service" as const }));
+      if (!ears.is(ear)) return;
       if (!r.ok) return cannot(r.why);
       readyAt.current = Date.now();
     }
     await app.voiceId.load();
-    if (run !== session.current || !live.current) return;
+    if (!ears.is(ear) || run !== session.current || !live.current) return;
     const record = s.voice.voiceId && app.voiceId.profiles.length > 0 && !!app.mic.canRecord?.();
     setPhase("listening");
     setHeard("");
@@ -243,9 +299,9 @@ export function Conversation() {
     let done = false;
     let fault: string | null = null;
     const began = Date.now();
-    const again = (delay: number) => setTimeout(() => void now.current.listen(), delay);
+    const again = later;
     const finish = async () => {
-      if (done) return;
+      if (done || !ears.is(ear)) return;
       done = true;
       stopListening();
       if (run !== session.current || !live.current) {
@@ -277,7 +333,10 @@ export function Conversation() {
         lastSpeaker.current = g;
         setSpeaker(g);
       }
-      const forMe = attend({ text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending && dialog.current.pending.kind !== "teach", sinceLast: Date.now() - lastTalk.current });
+      // NHR: the same sentence reported twice is one question
+      const twice = isRepeat(text, lastHeard.current, Date.now());
+      lastHeard.current = { text, ts: Date.now() };
+      const forMe = !twice && attend({ teaching: dialog.current.pending?.kind === "teach", text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending && dialog.current.pending.kind !== "teach", sinceLast: Date.now() - lastTalk.current });
       if (!forMe || (isEcho(text, [...saidLately.current, ...app.outbox.transcript.slice(-5).filter((l) => l.who === "caddy")], Date.now()) && !named(text, s.caddyName))) {
         setHeard("");
         again(250);
@@ -287,7 +346,8 @@ export function Conversation() {
     };
     stopMic.current = app.mic.listen(lang, hints(), {
       heard: (h) => {
-        if (sheetOpen.current) setHeard(h.alternatives[0] ?? "");
+        const words = h.alternatives[0] ?? "";
+        if (sheetOpen.current && !isEcho(words, saidLately.current, Date.now())) setHeard(words);
         if (!h.final) return;
         finalText = pick(h.alternatives);
         // NHR: a long session does not end by itself, so the answer starts as soon as a phrase is complete
@@ -311,6 +371,42 @@ export function Conversation() {
     return () => clearTimeout(id);
   }, []);
 
+  // NHR: someone asks to join: the caddy says who, and a plain yes or no answers it; without the microphone a message shows
+  const told = useRef(new Set<string>());
+  const waiting = app.lobby.state.role === "organiser" ? app.lobby.state.requests : [];
+  useEffect(() => {
+    const ids = new Set(waiting.map((r) => r.playerId));
+    for (const id of [...told.current]) if (!ids.has(id)) told.current.delete(id);
+    const r = waiting.find((x) => !told.current.has(x.playerId));
+    if (!r) return;
+    let tries = 0;
+    let id: ReturnType<typeof setTimeout>;
+    const announce = () => {
+      if (live.current && (busy.current || speaking.current || app.talking.get()) && tries++ < 30) return void (id = setTimeout(announce, 1000));
+      told.current.add(r.playerId);
+      app.flash(ms ? `${r.name} mahu sertai kumpulan` : `${r.name} asks to join your group`);
+      if (!live.current) return;
+      const q = ms ? `${r.name} mahu sertai kumpulan anda. Benarkan?` : `${r.name} asks to join your group. Let them in?`;
+      dialog.current = { ...dialog.current, pending: { kind: "let_in", playerId: r.playerId, name: r.name }, lastSaid: q };
+      app.outbox.say("caddy", q, "scoring");
+      stopListening();
+      setPhase("speaking", q);
+      app.speak(q, () => {
+        lastTalk.current = Date.now();
+        if (live.current) later(400);
+      });
+    };
+    announce();
+    return () => clearTimeout(id);
+  }, [waiting.map((r) => r.playerId).join(",")]);
+
+  // NHR: the caddy also talks when a button is tapped or a storm is near; the microphone rests until it has finished
+  useEffect(() => app.talking.subscribe(() => {
+    if (!live.current || speaking.current || busy.current) return;
+    if (app.talking.get()) stopListening();
+    else later(400);
+  }), []);
+
   const sheetOpen = useRef(hub.open);
   sheetOpen.current = hub.open;
 
@@ -328,6 +424,9 @@ export function Conversation() {
       app.outbox.mute = false;
       // NHR: with no microphone the golfer types, so an open question such as "save it?" is kept
       if (hub.status.get().phase !== "unavailable") {
+        asks.next();
+        busy.current = false;
+        speaking.current = false;
         dialog.current = fresh();
         setPhase("idle", "");
       }
@@ -349,7 +448,7 @@ export function Conversation() {
     usedSeed.current = sd.n;
     stopListening();
     live.current = true;
-    void now.current.respond(sd.text);
+    void now.current.respond(sd.text, sd.typed);
   }, [hub.seed?.n]);
 
   // NHR: opening the sheet starts a session; closing it ends the session only when "stay on" is off
@@ -406,7 +505,12 @@ export function Conversation() {
     recall: (c) => {
       if (!s.memory) return memoryOff;
       const found = recall(app.memory, c.q, 3);
-      if (!found.length) return ms ? "Saya tiada nota tentang itu." : "I don't have a note about that.";
+      if (!found.length) {
+        // NHR: not kept as a note, but perhaps said before
+        const said = c.q ? searchLog(app.memory, { words: c.q })[0] : undefined;
+        if (said) return gated("golf_note", ms ? `Pada ${when(said.ts)} anda kata: "${said.me}".` : `On ${when(said.ts)} you said: "${said.me}".`);
+        return ms ? "Saya tiada nota tentang itu." : "I don't have a note about that.";
+      }
       const say = found.map((n) => `${ms ? "Pada" : "On"} ${when(n.ts)}${n.hole ? (ms ? `, lubang ${n.hole}` : `, hole ${n.hole}`) : ""}: ${n.text}.`).join(" ");
       return gated(found.some((n) => n.topic === "golf") ? "golf_note" : "small_talk", say);
     },
@@ -421,6 +525,20 @@ export function Conversation() {
       const l = app.memory.asked;
       if (!l.length) return ms ? "Tiada soalan yang tertinggal. Tanya saya sesuatu yang susah." : "Nothing on the list. Ask me something hard.";
       return `${ms ? `Ada ${l.length} soalan yang belum saya tahu. Yang terakhir` : `There ${l.length === 1 ? "is 1 question" : `are ${l.length} questions`} I don't know yet. The last one`}: "${l[l.length - 1]!.q}". ${ms ? 'Kata "saya tahu jawapannya" untuk ajar saya.' : 'Say "I found the answer" to teach me.'}`;
+    },
+    missed: (c) => {
+      const items = app.missed.refresh();
+      if (!s.notices) return ms ? 'Nota panggilan dimatikan. Kata "hidupkan nota panggilan".' : 'I\'m not noting calls yet. Say "turn on call notes".';
+      if (!app.missed.granted()) return ms ? "Telefon belum benarkan saya. Buka Saya, kemudian Amaran." : "Your phone hasn't allowed that yet. Open the Me tab, then Alerts.";
+      return sayMissed(items, c.kind, ms);
+    },
+    clearMissed: () => (app.missed.clear(), ms ? "Sudah dipadam." : "Cleared."),
+    log: (c) => {
+      if (!s.memory) return memoryOff;
+      if (c.how === "open") return (openLog(), ms ? "Ini semua yang kita cakap." : "Here is everything we said.");
+      const l = searchLog(app.memory, { day: Date.now() }).slice(0, 3).reverse();
+      if (!l.length) return ms ? "Belum ada apa-apa hari ini." : "Nothing written down today yet.";
+      return gated("golf_note", `${ms ? "Hari ini anda kata" : "Today you said"}: ${l.map((x) => `"${x.me}"`).join(", ")}.`);
     },
     aboutMe: () => (s.memory ? aboutMe(app.memory, lang) : memoryOff),
     forget: (c) => {
@@ -440,7 +558,7 @@ export function Conversation() {
       if (!s.online.answers) return ms ? 'Ramalan perlukan internet. Kata "hidupkan jawapan dalam talian".' : 'The forecast needs the internet. Say "turn on online answers", and I\'ll check it.';
       const f = await app.forecast();
       if (!f) return ms ? "Saya tak dapat ramalan sekarang. Perhatikan langit dan dengar siren kelab." : "I can't reach the forecast right now. Watch the sky and listen for the club siren.";
-      const w = forecastText(f, c.when, lang);
+      const w = forecastText(f, c.when, lang, c.about);
       return gated("weather", w.text, w.facts);
     },
     lookup: async (c) => {
@@ -464,7 +582,7 @@ export function Conversation() {
     let active = AppState.currentState === "active";
     const loop = async () => {
       if (!on) return;
-      if (!active || speaking.current) return void setTimeout(loop, 1500);
+      if (!active || speaking.current || app.talking.get()) return void setTimeout(loop, 1500);
       const r = await app.mic!.ready(lang).catch(() => ({ ok: false as const }));
       if (!r.ok || !on) return;
       let text = "";
@@ -492,9 +610,16 @@ export function Conversation() {
         if (on) setTimeout(loop, 1500);
       }
     });
+    const hush = app.talking.subscribe(() => {
+      if (!app.talking.get() || !stop) return;
+      stop();
+      stop = null;
+      setTimeout(loop, 1500);
+    });
     void loop();
     return () => {
       on = false;
+      hush();
       stop?.();
       sub.remove();
     };
@@ -503,7 +628,7 @@ export function Conversation() {
   const send = () => {
     const t = typed.trim();
     setTyped("");
-    if (t) hub.openWith(t);
+    if (t) hub.openWith(t, true);
   };
 
   const lines = app.outbox.transcript.slice(-6);
@@ -513,7 +638,7 @@ export function Conversation() {
   return (
     <Sheet open={hub.open} onClose={() => hub.setOpen(false)}>
       <Row gap={14}>
-        <Pressable accessibilityRole="button" accessibilityLabel={phase === "listening" ? title : "Listen again"} onPress={() => { app.stopSpeaking(); misses.current = 0; if (hub.live) { live.current = true; void now.current.listen(); } else hub.setLive(true); }} style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: phase === "listening" ? p.accent : p.surface2 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={phase === "listening" ? title : "Listen again"} onPress={() => { app.stopSpeaking(); misses.current = 0; if (hub.live) { live.current = true; later(200); } else hub.setLive(true); }} style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: phase === "listening" ? p.accent : p.surface2 }}>
           <Icon name={phase === "speaking" ? "sound" : "mic"} size={30} color={phase === "listening" ? p.onAccent : p.ink} width={2.4} />
         </Pressable>
         <View style={{ flex: 1 }}>

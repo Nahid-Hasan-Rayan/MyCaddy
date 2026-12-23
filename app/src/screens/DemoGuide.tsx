@@ -101,7 +101,7 @@ function DemoGuideBody({ open, onClose, onGo }: { open: boolean; onClose: () => 
     { title: "Ask in your own words", say: 'Tap the microphone and ask "how do I stop slicing", then "who designed this clubhouse". It answers the first, and says it has not learned the second. Tell it the answer, say yes, and ask again.', action: { label: "Back to Learn mode", tab: "play", run: () => app.update({ mode: "learn", distanceAllowed: true }) } },
     { title: "The learning twin", say: "Improve shows the bag as distances with their spread, drift warnings, the tee learner and recall cards. Plan simulates 1,000 tee shots on any hole, before the round only.", action: { label: "Open Improve", tab: "improve", run: () => undefined } },
     { title: "Talks less when you are busy", say: "The Caddy tab shows the live load score and its reasons: closed answers, quiet requests, pace and time since your last shot. Behaviour only, never your body.", action: { label: "Open Caddy", tab: "caddy", run: () => undefined } },
-    { title: "Your data, your phone", say: "Me shows export and delete. There is no account, and in a solo round nothing leaves the phone.", action: { label: "Open Me", tab: "me", run: () => undefined } },
+    { title: "Your data, your phone", say: "Me shows export and delete. There is no account, and in a solo round nothing leaves the phone unless you turn on Online answers.", action: { label: "Open Me", tab: "me", run: () => undefined } },
     { title: "Finish", say: "Turns the demo walk off and returns to Play mode.", action: { label: "End the demo", run: async () => { await app.update({ demoGps: false, mode: "play", distanceAllowed: true }); app.setQuiet(false); } } },
   ];
 

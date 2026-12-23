@@ -9,12 +9,12 @@ import { notKept } from "../core/dialog";
 import { emptyMemory, factText } from "../core/memory";
 
 // NHR: memory sheet
-export function MemoryView(props: { open: boolean; onClose: () => void }) {
+export function MemoryView(props: { open: boolean; onClose: () => void; onLog: () => void }) {
   // NHR: nothing is built until the sheet is opened
   return props.open ? <MemoryViewBody {...props} /> : null;
 }
 
-function MemoryViewBody({ open, onClose }: { open: boolean; onClose: () => void }) {
+function MemoryViewBody({ open, onClose, onLog }: { open: boolean; onClose: () => void; onLog: () => void }) {
   const app = useApp();
   const { p } = useLook();
   const field = useField();
@@ -57,7 +57,7 @@ function MemoryViewBody({ open, onClose }: { open: boolean; onClose: () => void 
       {m.phrases.length ? <Small style={{ marginTop: 12 }}>{ms ? `Saya juga belajar ${m.phrases.length} cara anda bertanya.` : `I have also learned ${m.phrases.length} of your own ways of asking.`}</Small> : null}
       {words.length ? <H3>{ms ? "Perkataan anda" : "Your own words"}</H3> : null}
       {words.map(([k, w]) => line(k, `"${k}"`, w.means, () => app.learn((x) => ({ ...x, words: Object.fromEntries(Object.entries(x.words).filter(([y]) => y !== k)) }))))}
-      <Small style={{ marginTop: 16 }}>{ms ? `${m.journal.length} perbualan terkini juga disimpan.` : `The latest ${m.journal.length} exchanges are kept too.`}</Small>
+      <Button style={{ marginTop: 16 }} kind="alt" title={ms ? `Semua yang kita cakap (${m.journal.length})` : `Everything we said (${m.journal.length})`} onPress={onLog} />
       {sure ? (
         <Row style={{ marginTop: 12 }}>
           <Button flex={1} kind="alt" title={ms ? "Simpan" : "Keep"} onPress={() => setSure(false)} />

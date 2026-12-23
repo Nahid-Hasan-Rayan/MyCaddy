@@ -1,6 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // session.ts: how an always-on microphone behaves: who it answers, when it rests, and how it ignores its own voice
 import { tidy } from "./assistant";
+import { nameHeard } from "./mishear";
 
 // NHR: after the caddy speaks, anything said within this time is taken as part of the conversation
 export const FOLLOW_UP_MS = 12_000;
@@ -13,16 +14,38 @@ export interface Overheard {
   understood: boolean;
   waiting: boolean;
   sinceLast: number;
+  // NHR: the caddy has just asked to be taught an answer, so even one word may be that answer
+  teaching?: boolean;
 }
 
 // NHR: true when the caddy's name was said
 export function named(text: string, caddyName: string): boolean {
-  const t = ` ${tidy(text)} `;
+  const t = ` ${tidy(nameHeard(text, caddyName))} `;
   return [tidy(caddyName), "caddy", "kedi"].some((w) => w && t.includes(` ${w} `));
+}
+
+const SMALL = new Set("a an the and or but so as at by for from in into it is of on out to up with now then there here this that i you we me my um uh er erm ah oh hmm mm mhm like well just yeah di ke dan ini itu yang la lah tu ni".split(" "));
+
+// NHR: a scrap such as "in" or "now": the tail of a sentence or a noise, never a question
+export const isScrap = (text: string): boolean => tidy(text).split(" ").every((w) => !w || SMALL.has(w));
+
+// NHR: the same words again within a moment are one sentence reported twice by the phone
+export const SAME_MS = 2000;
+// NHR: is repeat
+export const isRepeat = (text: string, last: { text: string; ts: number } | null, now: number): boolean => !!last && now - last.ts < SAME_MS && tidy(text) === tidy(last.text);
+
+// NHR: true when a sentence starts with the caddy's name, so it is meant for the caddy whatever it says
+export function calledFirst(text: string, caddyName: string): boolean {
+  const t = tidy(nameHeard(text, caddyName)).replace(/^(hey|hi|ok|okay|yo|hello) /, "");
+  return [tidy(caddyName), "caddy", "kedi"].some((w) => w && (t === w || t.startsWith(`${w} `)));
 }
 
 // NHR: with the microphone always on, talk between players must be left alone: it is not answered, kept or sent
 export function attend(o: Overheard): boolean {
+  if (named(o.text, o.caddyName) || o.teaching) return true;
+  if (isScrap(o.text)) return false;
+  // NHR: one word that means nothing to the caddy is a misheard scrap too
+  if (!o.understood && !o.waiting && tidy(o.text).split(" ").length < 2) return false;
   if (!o.stayOn || o.waiting || o.sinceLast <= FOLLOW_UP_MS || named(o.text, o.caddyName)) return true;
   return o.understood && tidy(o.text).split(" ").length <= 9;
 }

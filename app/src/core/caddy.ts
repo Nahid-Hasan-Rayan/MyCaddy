@@ -9,6 +9,9 @@ import { show, type Settings } from "./settings";
 
 const r = (x: number) => Math.round(x);
 
+// NHR: a risk as it is shown, in whole percent, so "10%" and the word beside it always agree
+export const shownRisk = (p: number): number => Math.round(p * 100) / 100;
+
 // NHR: one club weighed for this shot: strokes it is expected to cost from the miss, the water and the sand
 export interface Choice {
   model: ClubModel;
@@ -61,7 +64,7 @@ export function clubAdvice(reading: Reading, models: ClubModel[], s: Settings, c
   const why = [
     `To the pin: ${d} ${u}, give or take ${g} (GPS ${reading.gps.toFixed(1)} m from ${reading.fixes} fixes worth ${reading.effective.toFixed(1)} independent readings, map ${reading.map} m).`,
     `Your ${m.club}: ${show(m.mean, u)} ${u} average, length spread ${show(m.sd, u)}, side spread ${show(m.across, u)}, from ${m.count} shots (${m.quality}). You said ${show(m.stated, u)}.`,
-    water ? `Water: ${r(water.p * 100)}% chance with this club (${band(water.p)}).` : "No water in range with this club.",
+    water ? `Water: ${r(water.p * 100)}% chance with this club (${band(shownRisk(water.p))}).` : "No water in range with this club.",
     ...weighed(m.club, choices, u),
     "No elevation, slope, measured wind or body data used (Rule 4.3a).",
   ];
