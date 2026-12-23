@@ -1,13 +1,13 @@
 // NHR - Nahid Hasan Rayan
 // security.test.ts: rules the code must keep, checked on every change, so a later edit cannot quietly open a hole
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const files = (dir: string, end: RegExp): string[] => readdirSync(dir).flatMap((f) => { const p = `${dir}/${f}`; return statSync(p).isDirectory() ? (/node_modules|\/build$/.test(p) ? [] : files(p, end)) : end.test(p) ? [p] : []; });
 const text = (p: string) => readFileSync(p, "utf8");
 const code = files("app/src", /\.tsx?$/);
 const expo = JSON.parse(text("app/app.json")).expo;
-const NATIVE = "app/modules/nhr-calls/android/src/main";
+const NATIVE = "app/optional/nhr-calls/android/src/main";
 
 describe("security rules", () => {
   it("@M09 only the network adapter sends requests, and nothing is sent without encryption", () => {
@@ -36,6 +36,11 @@ describe("security rules", () => {
     expect(xml).toMatch(/android:exported="false"/);
     expect(xml).toMatch(/android:permission="android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE"/);
     expect(xml).not.toMatch(/uses-permission/);
+  });
+
+  it("@M09 the public build has no notification access, which Play Protect would block", () => {
+    expect(existsSync("app/modules/nhr-calls")).toBe(false);
+    expect(text(".github/workflows/android-apk.yml")).toMatch(/default: false/);
   });
 
   it("@M09 a voice alone cannot delete everything, and calls stay out of exports", () => {

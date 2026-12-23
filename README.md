@@ -247,13 +247,17 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.14.1: installs from a download again**
+
+Google Play Protect blocks a downloaded app that can ask for notification access, which the call notes of v0.14.0 needed. The public APK now leaves that code out. A build with call notes can still be made from Actions (android-apk, tick *Include call notes*) and installed with `adb install -r`.
+
 **New in v0.14.0: say NHR, and it is heard, answered and written down**
 
 - **The caddy is called NHR** unless you choose another name. A sentence that starts with it is always for the caddy, however long, in the many ways a phone spells three letters ("and HR", "N.H.R."). A remark with nothing to answer is kept as a note.
 - **A written log** of everything said to the caddy and every answer, by day, searchable, each line deletable. Words only, never sound. "Show my log", "what did I say today?"
 - **Group rounds by voice**: start, join by spelling the code, invite, lock, leave. When someone asks to join, the caddy says who, and your yes or no decides.
 - **Earlier holes and putts by voice**: "change hole 3 to six", "two putts".
-- **Calls and messages are noted while you play** (off by default), and told only when you ask: "NHR, any calls or messages?" Who and when, never what a message says.
+- **Calls and messages are noted while you play** (off by default, not in the public download since v0.14.1), and told only when you ask: "NHR, any calls or messages?" Who and when, never what a message says.
 - **Harder to attack**: see [docs/SECURITY.md](docs/SECURITY.md) for what is protected, how it is tested, and what is not.
 
 **New in v0.13.1: one question, one answer**

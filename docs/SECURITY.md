@@ -13,7 +13,7 @@ No app can promise that nobody will ever break it. This page says what MyCaddy d
 | Take over a group | Organiser token made with a server secret, compared in constant time | Relay tests | A leaked server secret |
 | Speak commands near the phone, live, recorded or as a cloned voice | A bar shows when the microphone is on. Scores, joining and leaving are read back. Deleting everything and giving access need a finger. With voice ID on, private answers need the owner's voice | `handsfree.test.ts`, `security.test.ts` | **A good copy of the owner's voice can pass voice ID.** It keeps honest players apart, and is not a lock |
 | Put commands into a name, a message or a web page | Names are cleaned and only shown or said. The microphone is closed while the caddy talks. What comes from the internet is never carried out | `handsfree.test.ts`, `oneVoice.test.ts` | None known |
-| Use the call notes to read messages | The code reads only the title of a call or message. No field exists for the text. Off by default, only during a round, eight hours at most | `security.test.ts` reads the Android source | Android itself gives such access to every notification |
+| Use the call notes to read messages | Left out of the public APK. In the separate build, the code reads only the title of a call or message. No field exists for the text. Off by default, only during a round, eight hours at most | `security.test.ts` reads the Android source | Android itself gives such access to every notification |
 | Get secrets from the repository | No keys in code, secrets in GitHub and in the host's environment | `security.test.ts`, GitHub secret scanning | Human error |
 
 ## Why voice is not treated as a password

@@ -1285,9 +1285,15 @@
   },
   {
     "tag": "M09",
-    "title": "@M09 a voice alone cannot delete everything, and calls stay out of exports",
+    "title": "@M09 the public build has no notification access, which Play Protect would block",
     "file": "app/test/security.test.ts",
     "line": 41
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 a voice alone cannot delete everything, and calls stay out of exports",
+    "file": "app/test/security.test.ts",
+    "line": 46
   },
   {
     "tag": "M09",
