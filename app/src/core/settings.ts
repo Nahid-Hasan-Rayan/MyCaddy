@@ -14,10 +14,13 @@ export const THEMES = ["fairway", "clubhouse", "monsoon", "bungaraya", "contrast
 // NHR: theme name type
 export type ThemeName = (typeof THEMES)[number];
 
+// NHR: the caddy's name until the golfer chooses another
+export const CADDY_NAME = "NHR";
+
 // NHR: one schema; defaults fill anything missing from an older record
 export const Settings = z.object({
   onboarded: z.boolean().default(false),
-  caddyName: z.string().min(1).max(20).default("Bayu"),
+  caddyName: z.string().min(1).max(20).default(CADDY_NAME),
   lang: z.enum(["en", "ms"]).default("en"),
   caddieLang: z.enum(["en", "ms"]).default("ms"),
   talk: z.enum(["auto", "full", "brief", "silent"]).default("auto"),
@@ -47,6 +50,8 @@ export const Settings = z.object({
   online: z.object({ answers: z.boolean().default(false), about: z.boolean().default(false) }).prefault({}),
   // NHR: keep what the golfer tells the caddy, encrypted on this phone
   memory: z.boolean().default(true),
+  // NHR: note who called or wrote during a round; off until the golfer turns it on and allows it on the phone
+  notices: z.boolean().default(false),
   stated: z.record(z.string(), z.number().min(30).max(350)).default(DEFAULT_STATED),
   consent: z.object({ core: z.boolean().default(false), lobby: z.boolean().default(false), at: z.number().nullable().default(null) }).prefault({}),
   // NHR: which terms and privacy notice versions the golfer accepted, and when; null means never
@@ -66,6 +71,9 @@ export function readSettings(raw: unknown): Settings {
 export function shownName(s: Settings): string {
   return (s.identity.useAlias ? s.identity.alias : s.identity.real).trim() || "You";
 }
+
+// NHR: the name a group sees; "You" means something else on another golfer's phone
+export const groupName = (s: Settings): string => (shownName(s) === "You" ? "Golfer" : shownName(s));
 
 // NHR: metres or yards for display only; everything is stored in metres
 export function show(m: number, units: Settings["units"]): number {

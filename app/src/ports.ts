@@ -91,6 +91,16 @@ export interface AudioFiles {
   remove(uri: string): void;
 }
 
+// NHR: calls and messages that arrive during a round: who, which app and when, never what they say
+export interface Calls {
+  granted(): boolean;
+  // NHR: the phone's own screen, the only place access can be given
+  openSettings(): void;
+  // NHR: note arrivals until this time; 0 stops and clears
+  watch(until: number): void;
+  take(): unknown[];
+}
+
 // NHR: ports type
 export interface Ports {
   clock: Clock;
@@ -104,5 +114,6 @@ export interface Ports {
   audio?: AudioFiles;
   recognizer?: Recognizer;
   net?: Net;
+  calls?: Calls;
   simulated?: boolean;
 }

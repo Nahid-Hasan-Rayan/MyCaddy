@@ -972,6 +972,12 @@
     "line": 197
   },
   {
+    "tag": "M02",
+    "title": "@M02 is NHR until the golfer chooses another, and a chosen name is kept",
+    "file": "app/test/handsfree.test.ts",
+    "line": 16
+  },
+  {
     "tag": "M03",
     "title": "@M03 a correction keeps history and not recorded is never zero",
     "file": "app/test/core.test.ts",
@@ -988,6 +994,12 @@
     "title": "@M03 20 kill-and-restart cycles lose no score",
     "file": "app/test/core.test.ts",
     "line": 268
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 puts right a score on another hole, with that hole's par, after a read-back",
+    "file": "app/test/handsfree.test.ts",
+    "line": 115
   },
   {
     "tag": "M03",
@@ -1237,9 +1249,45 @@
   },
   {
     "tag": "M09",
+    "title": "@M09 names are cleaned: no hidden characters, links or full numbers",
+    "file": "app/test/handsfree.test.ts",
+    "line": 147
+  },
+  {
+    "tag": "M09",
     "title": "@M09 nothing secret or live is saved",
     "file": "app/test/lobby.test.ts",
     "line": 73
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 only the network adapter sends requests, and nothing is sent without encryption",
+    "file": "app/test/security.test.ts",
+    "line": 13
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 nothing personal goes to the phone's log, and no key is written in the code",
+    "file": "app/test/security.test.ts",
+    "line": 20
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 the data is kept out of phone backups, and permissions the app does not need are removed",
+    "file": "app/test/security.test.ts",
+    "line": 26
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 the call notes never read what a message says, and only Android itself can reach the service",
+    "file": "app/test/security.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 a voice alone cannot delete everything, and calls stay out of exports",
+    "file": "app/test/security.test.ts",
+    "line": 41
   },
   {
     "tag": "M09",
@@ -2335,6 +2383,30 @@
   },
   {
     "tag": "S01",
+    "title": "@S01 lets in the player asked for, and never guesses between two",
+    "file": "app/test/handsfree.test.ts",
+    "line": 72
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a plain yes or no answers the announcement, and other words do not let anyone in",
+    "file": "app/test/handsfree.test.ts",
+    "line": 81
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 joins with a spoken code, read back first, and asks before sharing a name",
+    "file": "app/test/handsfree.test.ts",
+    "line": 88
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 starting shares nothing without a yes, and leaving is confirmed",
+    "file": "app/test/handsfree.test.ts",
+    "line": 101
+  },
+  {
+    "tag": "S01",
     "title": "@S01 four phones share one card and a fifth is refused",
     "file": "app/test/lobby.e2e.test.ts",
     "line": 136
@@ -2608,6 +2680,48 @@
     "title": "@S02 the help list covers voice, navigation, safety and the demo",
     "file": "app/test/dialog.test.ts",
     "line": 161
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 is recognised in the spellings a phone gives three letters",
+    "file": "app/test/handsfree.test.ts",
+    "line": 21
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a sentence that starts with NHR is always for the caddy, however long",
+    "file": "app/test/handsfree.test.ts",
+    "line": 32
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a remark to NHR is written down, a question is answered, and a secret is refused",
+    "file": "app/test/handsfree.test.ts",
+    "line": 39
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 keeps every exchange, marks the ones that began with the name, and leaves private words out",
+    "file": "app/test/handsfree.test.ts",
+    "line": 48
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 opens or reads back by voice",
+    "file": "app/test/handsfree.test.ts",
+    "line": 61
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 one ringing call and its missed-call notice are one call; the same person again is counted",
+    "file": "app/test/handsfree.test.ts",
+    "line": 131
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 is told only when asked, in many wordings, and not for other uses of the words",
+    "file": "app/test/handsfree.test.ts",
+    "line": 140
   },
   {
     "tag": "S02",

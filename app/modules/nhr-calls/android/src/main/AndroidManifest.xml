@@ -1,0 +1,15 @@
+<!-- NHR - Nahid Hasan Rayan -->
+<!-- AndroidManifest.xml: only the Android system may connect to this service, and only after the golfer allows it in the phone's settings -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <service
+      android:name="my.nhr.calls.CallsListener"
+      android:exported="false"
+      android:label="MyCaddy: calls and messages during a round"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

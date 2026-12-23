@@ -24,6 +24,7 @@ import { signal, type Signal } from "./live";
 import { word } from "./core/wording";
 import { emptyMemory, readMemory, type Memory } from "./core/memory";
 import { hearSpeaker } from "./core/oneVoice";
+import { useMissed } from "./missed";
 import { askOnline, fetchForecast, FORECAST_MS, lookUp, type Forecast } from "./core/online";
 
 const ENDPOINTS = require("../../contracts/endpoints.json") as { proxy: string };
@@ -129,6 +130,8 @@ interface Api {
   speak(text: string, done?: () => void): void;
   voiceId: VoiceId;
   stopSpeaking(): void;
+  // NHR: calls and messages noted during the round
+  missed: ReturnType<typeof useMissed>;
   // NHR: true while the caddy talks, whoever asked it to
   talking: Signal<boolean>;
   storm: Storm;
@@ -399,6 +402,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     arrive(r.current, r);
   }, [settings, course, ports, send, arrive]);
 
+  const missed = useMissed({ store: ports.store, calls: ports.calls, roundId: round && !round.ended ? round.id : null, on: settings.notices });
+
   // NHR: lobby players join the round's card as they are let in
   useEffect(() => {
     const st = lobby.state;
@@ -636,6 +641,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     if (memoryTimer.current) clearTimeout(memoryTimer.current);
     memoryRef.current = emptyMemory();
     setMemory(memoryRef.current);
+    missed.forget();
     lastForecast.current = null;
     bump();
   }, [ports, lobby]);
@@ -690,7 +696,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [ports, settings, round, lobby.state]);
 
   const api: Api = {
-    memory, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
+    missed, memory, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,

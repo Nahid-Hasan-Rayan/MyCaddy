@@ -1,6 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // session.ts: how an always-on microphone behaves: who it answers, when it rests, and how it ignores its own voice
 import { tidy } from "./assistant";
+import { nameHeard } from "./mishear";
 
 // NHR: after the caddy speaks, anything said within this time is taken as part of the conversation
 export const FOLLOW_UP_MS = 12_000;
@@ -19,7 +20,7 @@ export interface Overheard {
 
 // NHR: true when the caddy's name was said
 export function named(text: string, caddyName: string): boolean {
-  const t = ` ${tidy(text)} `;
+  const t = ` ${tidy(nameHeard(text, caddyName))} `;
   return [tidy(caddyName), "caddy", "kedi"].some((w) => w && t.includes(` ${w} `));
 }
 
@@ -32,6 +33,12 @@ export const isScrap = (text: string): boolean => tidy(text).split(" ").every((w
 export const SAME_MS = 2000;
 // NHR: is repeat
 export const isRepeat = (text: string, last: { text: string; ts: number } | null, now: number): boolean => !!last && now - last.ts < SAME_MS && tidy(text) === tidy(last.text);
+
+// NHR: true when a sentence starts with the caddy's name, so it is meant for the caddy whatever it says
+export function calledFirst(text: string, caddyName: string): boolean {
+  const t = tidy(nameHeard(text, caddyName)).replace(/^(hey|hi|ok|okay|yo|hello) /, "");
+  return [tidy(caddyName), "caddy", "kedi"].some((w) => w && (t === w || t.startsWith(`${w} `)));
+}
 
 // NHR: with the microphone always on, talk between players must be left alone: it is not answered, kept or sent
 export function attend(o: Overheard): boolean {

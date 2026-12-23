@@ -31,8 +31,9 @@ interface Hub {
   open: boolean;
   setOpen(v: boolean): void;
   // NHR: words heard hands-free that should start the conversation already answered
-  seed: { text: string; n: number } | null;
-  openWith(text: string): void;
+  seed: { text: string; n: number; typed: boolean } | null;
+  // NHR: typed words come from someone holding the phone
+  openWith(text: string, typed?: boolean): void;
   // NHR: the microphone session: live stays true until the golfer switches it off, whatever screen is on show
   live: boolean;
   setLive(v: boolean): void;
@@ -95,7 +96,7 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const [live, setLive] = useState(false);
   const [hold, setHold] = useState(false);
   const status = useRef(signal<SessionStatus>({ phase: "idle", line: "" })).current;
-  const [seed, setSeed] = useState<{ text: string; n: number } | null>(null);
+  const [seed, setSeed] = useState<{ text: string; n: number; typed: boolean } | null>(null);
 
   const register = useCallback((h: Handlers, priority = 1) => {
     const entry = { h, priority, at: ++counter.current };
@@ -122,13 +123,13 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const has = useCallback((kind: Command["do"]) => !!find(kind), []);
 
   const requestView = useCallback((tab: Tab, v?: View) => setView((x) => ({ tab, view: v, n: (x?.n ?? 0) + 1 })), []);
-  const openWith = useCallback((text: string) => {
-    setSeed((x) => ({ text, n: (x?.n ?? 0) + 1 }));
+  const openWith = useCallback((text: string, typed = false) => {
+    setSeed((x) => ({ text, typed, n: (x?.n ?? 0) + 1 }));
     setLive(true);
     setOpen(true);
   }, []);
   const wake = useCallback((text: string) => {
-    setSeed((x) => ({ text, n: (x?.n ?? 0) + 1 }));
+    setSeed((x) => ({ text, typed: false, n: (x?.n ?? 0) + 1 }));
     setLive(true);
   }, []);
 

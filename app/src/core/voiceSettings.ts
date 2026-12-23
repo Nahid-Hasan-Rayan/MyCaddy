@@ -21,6 +21,7 @@ const SWITCHES: Switch[] = [
   [/\b(always listen\w*|stay on|always on)\b/, "Always listening", "Sentiasa mendengar", (s, v) => ({ voice: { ...s.voice, stayOn: v } })],
   [/\b(battery saver|saver mode|jimat bateri)\b/, "Battery saver", "Jimat bateri", (_s, v) => ({ saver: v })],
   [/\b(pre ?shot|routine( cue)?)\b/, "The pre-shot cue", "Isyarat rutin", (_s, v) => ({ routine: v })],
+  [/\b(calls?|messages?|phone|notifications?) (notes?|noting|log|alerts?)\b|\bnote (down )?(my |the )?(calls?|messages?)\b|\bnotifications?\b|\bnota panggilan\b/, "Call and message notes", "Nota panggilan dan mesej", (_s, v) => ({ notices: v })],
   [/\b(pace( of play)?( reminders?| alerts?)?)\b/, "Pace reminders", "Peringatan rentak", (s, v) => ({ alerts: { ...s.alerts, pace: v } })],
   [/\b(insights?)\b/, "Insights", "Pandangan", (s, v) => ({ alerts: { ...s.alerts, insights: v } })],
   [/\b(monkeys?|wildlife|kera)\b/, "The monkey reminder", "Peringatan kera", (s, v) => ({ alerts: { ...s.alerts, wildlife: v } })],

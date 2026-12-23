@@ -9,6 +9,7 @@ import { radius } from "../ui/theme";
 import { playOrder, playingHandicap, holeLength } from "../core/course";
 import { cellKey, scoreName } from "../core/round";
 import { adviceExpired, isOffHole, readHole, pinPoint, shotProblem, steady, viaPoint, type Reading } from "../core/distance";
+import { sayMissed } from "../core/missed";
 import { shownRisk, spokenWhy, clubAdvice, weighClubs, distancesMessage, hazardsMessage, layupMessage, teeStrategy, untestedTee } from "../core/caddy";
 import { tendency } from "../core/twin";
 import type { Message } from "../core/outbox";
@@ -286,8 +287,12 @@ function Hole() {
     },
     why: () => (said?.why.length ? (setWhy(true), spokenWhy(said.why)) : ms ? "Tanya kayu dahulu, kemudian tanya kenapa." : "Ask for a club first, then ask why."),
     score: async (c) => {
-      await app.score(c.playerId, hole.n, c.strokes, { source: "voice" });
-      const text = ms ? `Disimpan. ${c.name}, ${c.strokes}.` : `Saved. ${c.name}, ${c.strokes} on hole ${hole.n}.`;
+      const at = c.hole ?? hole.n;
+      if (!order.includes(at)) return ms ? `Lubang ${at} tiada dalam pusingan ini.` : `Hole ${at} is not in this round.`;
+      // NHR: putts already kept for the hole stay when only the score is put right
+      const putts = app.cards.get(cellKey(c.playerId, at))?.putts;
+      await app.score(c.playerId, at, c.strokes, { source: "voice", ...(putts != null && putts < c.strokes ? { putts } : {}) });
+      const text = ms ? `Disimpan. ${c.name}, ${c.strokes}.` : `Saved. ${c.name}, ${c.strokes} on hole ${at}.`;
       app.outbox.say("caddy", text, "scoring");
       app.flash(`Saved ${c.strokes} for ${c.name}`);
       return text;
@@ -504,6 +509,7 @@ function Debrief({ onNew }: { onNew: () => void }) {
         </View>
       ) : null}
       {s.holes ? null : <T muted style={{ marginTop: 18 }}>This round ended before a hole was scored, so there is nothing to share.</T>}
+      {app.missed.items.length ? <><H3>While you played</H3><T>{sayMissed(app.missed.items, "all", false)}</T><Button style={{ marginTop: 8 }} kind="ghost" title="Clear calls and messages" onPress={() => app.missed.clear()} /></> : null}
       <H3>One lesson</H3>
       <T>{worst ? `On hole ${worst.h} you missed ${worst.way} on ${worst.v.filter((x) => x === worst.way).length} of ${worst.v.length} tee shots. Allow for that when you pick your target.` : "Log your tee shots next round and a pattern will show here."}</T>
       {s.holes ? <>

@@ -41,7 +41,7 @@ export function Me() {
       <H3>Look</H3>
       <ThemePicker />
       <Group title="Caddy">
-        <Item label="Name"><Field label="Caddy name" placeholder="Bayu" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || "Bayu" })} /></Item>
+        <Item label="Name"><Field label="Caddy name" placeholder="NHR" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || "Bayu" })} /></Item>
         <Item label="Speaks to you in"><Track label="Your language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
         <Item label="Caddie card in" hint="For the person carrying your bag"><Track label="Caddie language" options={[["ms", "Bahasa Melayu"], ["en", "English"]]} value={s.caddieLang} onChange={(v) => void app.update({ caddieLang: v })} /></Item>
         <Item label="How much it talks" hint={s.talk === "auto" ? "Says less when you are busy" : undefined}><Seg label="Talk level" options={[["auto", "Automatic"], ["full", "Full"], ["brief", "Brief"], ["silent", "Only when asked"]]} value={s.talk} onChange={(v) => void app.update({ talk: v })} /></Item>
@@ -76,6 +76,13 @@ export function Me() {
       {app.round ? <Small style={{ marginTop: 6 }}>For a Committee or playing partner: what was given and what the Rules held back.</Small> : null}
       <Group title="Alerts">
         <Toggle label="Lightning, heat and daylight" hint="Always on" value disabled onChange={() => {}} />
+        {app.missed.available ? <Toggle label="Note calls and messages while I play" hint="Who and when, never what they say. Tells you only when you ask." value={s.notices} onChange={(v) => { void app.update({ notices: v }); if (v && !app.missed.granted()) app.flash("One more step: tap Allow on this phone"); }} /> : null}
+        {app.missed.available && s.notices && !app.missed.granted() ? (
+          <View style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: p.bg }}>
+            <Button kind="alt" title="Allow on this phone" onPress={() => app.missed.openSettings()} />
+            <Small style={{ marginTop: 6 }}>Switch MyCaddy on in the list that opens. If it is grey, open the phone's Settings, Apps, MyCaddy, the three dots, then Allow restricted settings.</Small>
+          </View>
+        ) : null}
         <Toggle label="Pace of play" value={s.alerts.pace} onChange={(v) => void app.update({ alerts: { ...s.alerts, pace: v } })} />
         <Toggle label="Insights from my history" value={s.alerts.insights} onChange={(v) => void app.update({ alerts: { ...s.alerts, insights: v } })} />
         <Toggle last label="First-tee reminder about monkeys" value={s.alerts.wildlife} onChange={(v) => void app.update({ alerts: { ...s.alerts, wildlife: v } })} />

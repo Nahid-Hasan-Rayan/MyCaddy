@@ -14,5 +14,10 @@ const FIXES: [RegExp, string][] = [
   [/\bhow (?:for|fire) (is it|to the (?:pin|green|flag))\b/gi, "how far $1"],
 ];
 
+// NHR: three letters said aloud reach the caddy in many spellings; only the start of a sentence is read this way
+const LETTERS = /^((?:hey|hi|ok|okay|yo|hello)[ ,]+)?(?:n\.? ?h\.? ?r|n ?(?:hr|age (?:are|our))|en ?h(?:r| ?r)|(?:and|in|an|any|end) h\.? ?r|(?:and|in|an|n|en) (?:aitch|age|each) (?:are|r|our)|nhra|nhl|nhs)\b\.?(?!'s)/i;
+// NHR: write the caddy's name the way it is spelled when it was heard as loose letters
+export const nameHeard = (text: string, caddyName: string): string => (caddyName.trim().toUpperCase() === "NHR" ? text.trim().replace(LETTERS, "$1NHR") : text);
+
 // NHR: the words as they were most likely said
 export const unmishear = (text: string): string => FIXES.reduce((t, [re, to]) => t.replace(re, to), text);

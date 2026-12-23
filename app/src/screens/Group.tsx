@@ -6,7 +6,7 @@ import { useApp } from "../state";
 import { Badge, Button, H1, H2, H3, Row, Sheet, Small, T, Toggle, useField, useLook } from "../ui/kit";
 import { radius } from "../ui/theme";
 import { explain, parseInvite, showCode } from "../core/lobby";
-import { shownName } from "../core/settings";
+import { groupName } from "../core/settings";
 
 // NHR: group sheet
 export function Group(props: { open: boolean; onClose: () => void }) {
@@ -22,7 +22,7 @@ function GroupBody({ open, onClose }: { open: boolean; onClose: () => void }) {
   const st = L.state;
   const s = app.settings;
   const [code, setCode] = useState("");
-  const name = shownName(s);
+  const name = groupName(s);
   const consent = s.consent.lobby;
   const problem = explain(st);
   const dot = (state: string) => (state === "online" ? p.accent : state === "away" ? p.sand : p.muted);
