@@ -601,6 +601,12 @@
   },
   {
     "tag": "C5",
+    "title": "@C5 is off until the golfer turns it on",
+    "file": "app/test/wake.test.ts",
+    "line": 122
+  },
+  {
+    "tag": "C5",
     "title": "@C5 only the allowlisted facts are sent",
     "file": "app/test/wording.test.ts",
     "line": 37
@@ -3040,6 +3046,60 @@
     "title": "@S02 training refuses when there is not enough speech",
     "file": "app/test/voiceprint.test.ts",
     "line": 114
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 is found in the usual spellings, with the talk before it dropped",
+    "file": "app/test/wake.test.ts",
+    "line": 35
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 is not found in everyday talk",
+    "file": "app/test/wake.test.ts",
+    "line": 41
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a learned spelling counts from then on, and everyday words are never learned",
+    "file": "app/test/wake.test.ts",
+    "line": 44
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 keeps one long session open, ignores other talk, and starts on the name",
+    "file": "app/test/wake.test.ts",
+    "line": 57
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 does not wait for ever for the end of the sentence, and starts once only",
+    "file": "app/test/wake.test.ts",
+    "line": 70
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the name still counts when the phone ends the session early",
+    "file": "app/test/wake.test.ts",
+    "line": 79
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 listens again after silence, and starts afresh now and then",
+    "file": "app/test/wake.test.ts",
+    "line": 86
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 rests while the caddy talks, and is gone once stopped",
+    "file": "app/test/wake.test.ts",
+    "line": 95
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 says why when it cannot listen, and stops trying after repeated faults",
+    "file": "app/test/wake.test.ts",
+    "line": 109
   },
   {
     "tag": "S04",

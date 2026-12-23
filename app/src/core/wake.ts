@@ -1,0 +1,108 @@
+// NHR - Nahid Hasan Rayan
+// wake.ts: waits for the caddy's name with one long listening session, and hands over what was said from the name on
+import type { Heard, Recognizer, Unavailable } from "./listen";
+import { calledIn } from "./mishear";
+import { isEcho, MAX_FAULTS, micFresh, micStep } from "./session";
+
+// NHR: what the waiting microphone is doing: off, waiting, name heard and still listening, or the reason it cannot
+export type Waiting = "off" | "waiting" | "called" | Unavailable | "keeps_stopping";
+
+// NHR: after the name, a pause this long ends the sentence even when the phone does not say so
+export const PAUSE_MS = 1600;
+// NHR: a quiet session is started afresh now and then, in case the phone stopped listening without telling
+export const RENEW_MS = 120_000;
+
+export interface WakeParts {
+  mic: Recognizer;
+  lang: "en" | "ms";
+  name: string;
+  // NHR: false while the caddy talks or the app is not on screen
+  free(): boolean;
+  said(): { text: string; ts: number }[];
+  show(w: Waiting): void;
+  wake(text: string): void;
+}
+
+// NHR: starts waiting; nudge is called when the caddy stops or starts talking or the app returns, stop ends it for good
+export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
+  let over = false;
+  let close: (() => void) | null = null;
+  let turn = 0;
+  let health = micFresh();
+  let next: ReturnType<typeof setTimeout> | undefined;
+  let pause: ReturnType<typeof setTimeout> | undefined;
+  let renew: ReturnType<typeof setTimeout> | undefined;
+
+  const rest = () => {
+    turn++;
+    clearTimeout(next);
+    clearTimeout(pause);
+    clearTimeout(renew);
+    close?.();
+    close = null;
+  };
+  const again = (ms: number) => {
+    rest();
+    if (!over) next = setTimeout(() => void open(), ms);
+  };
+  const hand = (text: string) => {
+    if (over) return;
+    over = true;
+    rest();
+    o.wake(text);
+  };
+
+  const open = async () => {
+    if (over || !o.free()) return;
+    const mine = ++turn;
+    const r = await o.mic.ready(o.lang).catch(() => ({ ok: false as const, why: "no_service" as const }));
+    if (over || mine !== turn) return;
+    if (!r.ok) return o.show(r.why);
+    if (!o.free()) return;
+    o.show("waiting");
+    const began = Date.now();
+    let called = "";
+    let ended = false;
+    const finish = (error: string | null) => {
+      if (ended || over || mine !== turn) return;
+      ended = true;
+      if (called) return hand(called);
+      health = micStep(health, { error, heard: false, lasted: Date.now() - began });
+      if (error === "not-allowed") return (rest(), o.show("no_permission"));
+      if (error === "language-not-supported") return (rest(), o.show("no_offline_pack"));
+      if (health.hard >= MAX_FAULTS) return (rest(), o.show("keeps_stopping"));
+      again(health.hard ? 1500 : 250);
+    };
+    const letters = o.name.trim().toUpperCase() === "NHR" ? ["N H R", "N.H.R."] : [];
+    close = o.mic.listen(o.lang, [o.name, ...letters, `Hey ${o.name}`, `${o.name} how far`, `${o.name} what club`, "caddy"], {
+      heard: (h: Heard) => {
+        if (ended || over || mine !== turn) return;
+        const hit = h.alternatives.map((a) => (isEcho(a, o.said(), Date.now()) ? null : calledIn(a, o.name))).find((x) => x);
+        if (hit) {
+          if (!called) o.show("called");
+          called = hit;
+          clearTimeout(pause);
+          if (h.final) return hand(hit);
+          pause = setTimeout(() => hand(called), PAUSE_MS);
+        } else if (h.final && called) hand(called);
+      },
+      ended: () => finish(null),
+      failed: (w) => finish(w),
+    }, { continuous: !health.single });
+    renew = setTimeout(() => !called && again(100), RENEW_MS);
+  };
+
+  void open();
+  return {
+    nudge() {
+      if (over) return;
+      if (o.free()) again(400);
+      else rest();
+    },
+    stop() {
+      over = true;
+      rest();
+      o.show("off");
+    },
+  };
+}

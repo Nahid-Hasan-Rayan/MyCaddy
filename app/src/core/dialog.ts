@@ -41,7 +41,7 @@ export type Command =
   | { do: "group"; act: "join"; code: string; agreed?: boolean }
   | { do: "group"; act: "let" | "deny"; playerId: string; name: string }
   | { do: "go"; tab: Tab; view?: View }
-  | { do: "open"; what: "safety" | "group" | "guide" | "voice" | "memory" | "terms" | "privacy" | "debrief" }
+  | { do: "open"; what: "safety" | "group" | "guide" | "voice" | "name" | "memory" | "terms" | "privacy" | "debrief" }
   | { do: "hole"; step: 1 | -1 }
   | { do: "holeN"; n: number }
   | { do: "quiet" }
@@ -250,6 +250,7 @@ function widerRequest(said: string, t: string, c: DialogContext, s: DialogState)
   if (/\b(terms( of use)?|terma)\b/.test(t) && t.split(" ").length <= 6) return { do: "open", what: "terms" };
   if (/\b(privacy( notice)?|notis privasi)\b/.test(t) && t.split(" ").length <= 6) return { do: "open", what: "privacy" };
   if (/\b(debrief|last round|round summary|ringkasan)\b/.test(t) && t.split(" ").length <= 6) return { do: "open", what: "debrief" };
+  if (/^(learn|teach you) (your|my) name$|^learn how i say (your name|nhr)$/.test(t)) return { do: "open", what: "name" };
   if (/^(open|show|see) (your |my |the )?memory$|^memory$|^ingatan$/.test(t)) return { do: "open", what: "memory" };
   const change = spokenSetting(t, c.tees ?? [], wideNumber);
   if (change) return { do: "set", change };

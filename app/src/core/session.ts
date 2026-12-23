@@ -4,7 +4,7 @@ import { tidy } from "./assistant";
 import { nameHeard } from "./mishear";
 
 // NHR: after the caddy speaks, anything said within this time is taken as part of the conversation
-export const FOLLOW_UP_MS = 12_000;
+export const FOLLOW_UP_MS = 20_000;
 
 // NHR: what is known about something just heard
 export interface Overheard {
