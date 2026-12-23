@@ -5,6 +5,8 @@ import { TextInput, View } from "react-native";
 import { useApp } from "../state";
 import { Button, H2, H3, IconButton, Row, Sheet, Small, T, useField, useLook } from "../ui/kit";
 import { learnAnswer, refuseToLearn } from "../brain/learn";
+import { shortDay } from "../core/dates";
+import { useSignal } from "../live";
 import { notKept } from "../core/dialog";
 import { emptyMemory, factText } from "../core/memory";
 
@@ -20,7 +22,7 @@ function MemoryViewBody({ open, onClose, onLog }: { open: boolean; onClose: () =
   const field = useField();
   const [draft, setDraft] = useState<Record<number, string>>({});
   const [sure, setSure] = useState(false);
-  const m = app.memory;
+  const m = useSignal(app.learned);
   const lang = app.settings.lang;
   const ms = lang === "ms";
   const words = Object.entries(m.words).filter(([, w]) => w.n >= 2);
@@ -30,7 +32,7 @@ function MemoryViewBody({ open, onClose, onLog }: { open: boolean; onClose: () =
       <IconButton name="minus" label={`Forget: ${text}`} onPress={remove} />
     </Row>
   );
-  const day = (ts: number) => new Date(ts).toLocaleDateString();
+  const day = (ts: number) => shortDay(ts, ms);
   return (
     <Sheet open={open} onClose={() => { setSure(false); onClose(); }}>
       <H2>{ms ? "Apa yang saya ingat" : "What I remember"}</H2>

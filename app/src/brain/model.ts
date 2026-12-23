@@ -42,18 +42,24 @@ export function normal(text: string): string[] {
 export const stem = (w: string) => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w);
 
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-// NHR: bytes from base64 text, written out because the phone's engine has no quick built-in for it
-export function bytes(b64: string): Uint8Array {
-  const at = new Uint8Array(128);
-  for (let i = 0; i < 64; i++) at[ABC.charCodeAt(i)] = i;
-  const end = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
-  const out = new Uint8Array((b64.length / 4) * 3 - end);
-  for (let i = 0, k = 0; i < b64.length; i += 4) {
+const at = new Uint8Array(128);
+for (let i = 0; i < 64; i++) at[ABC.charCodeAt(i)] = i;
+const sizeOf = (b64: string) => (b64.length / 4) * 3 - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
+
+// NHR: bytes from base64 text, written out because the phone's engine has no quick built-in for it; a part at a time, so long text never holds up the screen
+function fill(out: Uint8Array, b64: string, from: number, to: number): void {
+  for (let i = from, k = (from / 4) * 3; i < to; i += 4) {
     const n = (at[b64.charCodeAt(i)]! << 18) | (at[b64.charCodeAt(i + 1)]! << 12) | (at[b64.charCodeAt(i + 2)]! << 6) | at[b64.charCodeAt(i + 3)]!;
     out[k++] = n >> 16;
     if (k < out.length) out[k++] = (n >> 8) & 255;
     if (k < out.length) out[k++] = n & 255;
   }
+}
+
+// NHR: all the bytes at once, for short text
+export function bytes(b64: string): Uint8Array {
+  const out = new Uint8Array(sizeOf(b64));
+  fill(out, b64, 0, b64.length);
   return out;
 }
 
@@ -72,36 +78,56 @@ const COVER_WEIGHT = 0.25;
 // NHR: the understanding model
 export class Understanding {
   private index = new Map<string, number>();
+  private raw: Uint8Array;
   private v: Int8Array;
   private tell: Uint8Array;
   private own = new Set<string>();
   private label: number[] = [];
   private text: string[] = [];
-  private bank: Float32Array;
+  private bank = new Float32Array(0);
   private seen: Set<string>[] = [];
-  private ready = 0;
   private lately = new Map<string, Guess[]>();
+  private steps: Generator<void, void> | null;
 
+  // NHR: nothing heavy happens here; the work is done in short steps by build
   constructor(private m: SavedModel) {
-    m.words.split(" ").forEach((w, i) => this.index.set(w, i));
-    const b = bytes(m.data);
-    this.v = new Int8Array(b.buffer, b.byteOffset, b.length);
+    this.raw = new Uint8Array(sizeOf(m.data));
+    this.v = new Int8Array(this.raw.buffer);
     this.tell = bytes(m.tell);
-    m.examples.forEach((l, c) => l.split(";").forEach((t) => (this.text.push(t), this.label.push(c))));
-    this.bank = new Float32Array(this.text.length * m.dim);
-    m.labels.forEach(() => this.seen.push(new Set()));
+    this.steps = this.work();
   }
 
-  // NHR: work out the numbers of the next few examples; true when all are ready
-  build(count = Infinity): boolean {
-    const end = Math.min(this.text.length, this.ready + count);
-    for (let i = this.ready; i < end; i++) {
-      const ws = this.text[i]!.split(" ");
-      this.bank.set(this.vector(ws), i * this.m.dim);
-      for (const w of ws) if (this.tells(w)) (this.seen[this.label[i]!]!.add(stem(w)), this.own.add(w));
+  // NHR: each pause is a place where the screen may go first: the word list, the numbers, then the examples
+  private *work(): Generator<void, void> {
+    const { m } = this;
+    const words = m.words.split(" ");
+    for (let i = 0; i < words.length; i++) {
+      this.index.set(words[i]!, i);
+      if (i % 400 === 399) yield;
     }
-    this.ready = end;
-    return end === this.text.length;
+    for (let i = 0; i < m.data.length; i += 16_000) {
+      fill(this.raw, m.data, i, Math.min(m.data.length, i + 16_000));
+      yield;
+    }
+    m.labels.forEach(() => this.seen.push(new Set()));
+    m.examples.forEach((l, c) => l.split(";").forEach((t) => (this.text.push(t), this.label.push(c))));
+    this.bank = new Float32Array(this.text.length * m.dim);
+    for (let i = 0; i < this.text.length; i++) {
+      const ws = this.text[i]!.split(" ");
+      this.bank.set(this.vector(ws), i * m.dim);
+      for (const w of ws) if (this.tells(w)) (this.seen[this.label[i]!]!.add(stem(w)), this.own.add(w));
+      if (i % 40 === 39) yield;
+    }
+  }
+
+  // NHR: get ready for at most so many milliseconds; true when everything is ready
+  build(ms = Infinity): boolean {
+    const end = Date.now() + ms;
+    while (this.steps) {
+      if (this.steps.next().done) this.steps = null;
+      else if (Date.now() >= end) return false;
+    }
+    return true;
   }
 
   // NHR: whether a word carries meaning, unlike "the" or "is"

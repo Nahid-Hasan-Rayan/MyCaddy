@@ -69,7 +69,7 @@ export const recognizer: Recognizer = {
     Mic.start({
       lang: use[lang],
       interimResults: true,
-      maxAlternatives: 5,
+      maxAlternatives: 3,
       // NHR: open-ended listening needs Android 13; older phones listen one phrase at a time
       continuous: !record && !!opts?.continuous && (Platform.OS !== "android" || Number(Platform.Version) >= 33),
       requiresOnDeviceRecognition: true,

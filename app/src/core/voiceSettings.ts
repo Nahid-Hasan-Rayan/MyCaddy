@@ -30,7 +30,7 @@ const SWITCHES: Switch[] = [
   [/\b(voice|speaking|speech|suara)\b/, "My voice", "Suara saya", (_s, v) => ({ speak: v })],
 ];
 
-const THEME_WORDS: Record<string, (typeof THEMES)[number]> = { fairway: "fairway", clubhouse: "clubhouse", monsoon: "monsoon", bungaraya: "bungaraya", hibiscus: "bungaraya", "bunga raya": "bungaraya", contrast: "contrast" };
+const THEME_WORDS: Record<string, (typeof THEMES)[number]> = { fairway: "fairway", clubhouse: "clubhouse", monsoon: "monsoon", aurora: "aurora", night: "aurora", bungaraya: "bungaraya", hibiscus: "bungaraya", "bunga raya": "bungaraya", contrast: "contrast" };
 
 // NHR: the setting asked for, or null; t is already tidy
 export function spokenSetting(t: string, tees: string[], number: (t: string) => number | null): SpokenSetting | null {
@@ -58,7 +58,7 @@ export function spokenSetting(t: string, tees: string[], number: (t: string) => 
   }
   if (/\b(look|theme|colou?rs?|tema|warna)\b/.test(t)) {
     const k = Object.keys(THEME_WORDS).find((w) => t.includes(w));
-    if (k) return { patch: () => ({ theme: THEME_WORDS[k]! }), say: [`${k[0]!.toUpperCase()}${k.slice(1)} look.`, `Tema ${k}.`] };
+    if (k) return { patch: () => ({ theme: THEME_WORDS[k]! }), say: THEME_WORDS[k] === "aurora" ? ["How about this look?", "Bagaimana dengan tema ini?"] : [`${k[0]!.toUpperCase()}${k.slice(1)} look.`, `Tema ${k}.`] };
     if (/\b(next|change|another|tukar|lain)\b/.test(t)) return { patch: (s) => ({ theme: THEMES[(THEMES.indexOf(s.theme) + 1) % THEMES.length]! }), say: ["How about this look?", "Bagaimana dengan tema ini?"] };
   }
   const tee = tees.find((x) => new RegExp(`\\b(play|use|from|guna)\\b.*\\b${x.toLowerCase()}\\b tees?\\b`).test(t));

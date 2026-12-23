@@ -139,6 +139,27 @@ describe("two-dimensional hazard risk", () => {
     expect(p).toBeCloseTo(16 / (2 * Math.PI * 100), 3);
   });
 
+  it("@R3 an odd, hollow shape matches a slow count over 10 cm squares, whichever way it was drawn", () => {
+    const pond = [{ u: 140, v: -12 }, { u: 171, v: -6 }, { u: 158, v: 3 }, { u: 175, v: 14 }, { u: 137, v: 9 }, { u: 149, v: 1 }];
+    const inside = (x: number, y: number) => pond.reduce((c, a, i) => {
+      const b = pond[(i + 1) % pond.length]!;
+      return a.v > y !== b.v > y && x < ((b.u - a.u) * (y - a.v)) / (b.v - a.v) + a.u ? !c : c;
+    }, false);
+    const [mean, along, across, d] = [150, 11, 7, 0.1];
+    let slow = 0;
+    for (let x = 137 + d / 2; x < 175; x += d) for (let y = -12 + d / 2; y < 14; y += d) if (inside(x, y)) slow += Math.exp(-(((x - mean) / along) ** 2 + (y / across) ** 2) / 2) * d * d;
+    slow /= 2 * Math.PI * along * across;
+    expect(pHazard2D(pond, mean, along, across)).toBeCloseTo(slow, 3);
+    expect(pHazard2D([...pond].reverse(), mean, along, across)).toBeCloseTo(slow, 3);
+  });
+
+  it("@R3 is quick enough to run at every GPS fix: a thousand shapes in well under a second", () => {
+    const round = Array.from({ length: 40 }, (_, i) => ({ u: 150 + 60 * Math.cos((i * Math.PI) / 20), v: 40 * Math.sin((i * Math.PI) / 20) }));
+    const t = performance.now();
+    for (let i = 0; i < 1000; i++) pHazard2D(round, 140 + (i % 20), 15, 10);
+    expect(performance.now() - t).toBeLessThan(500);
+  });
+
   it("@R3 a wider sideways spread makes a side hazard more likely", () => {
     const tight = pHazard2D(frame(15, 35, 140, 160), 150, 9, 6);
     const loose = pHazard2D(frame(15, 35, 140, 160), 150, 9, 12);

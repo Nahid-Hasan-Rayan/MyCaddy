@@ -5,7 +5,7 @@ import type { ThemeName } from "../core/settings";
 export { PALETTES, type Palette } from "./palettes";
 
 // NHR: theme label
-export const THEME_LABEL: Record<ThemeName, string> = { fairway: "Fairway", clubhouse: "Clubhouse", monsoon: "Monsoon", bungaraya: "Bunga Raya", contrast: "High contrast" };
+export const THEME_LABEL: Record<ThemeName, string> = { fairway: "Fairway", clubhouse: "Clubhouse", monsoon: "Monsoon", bungaraya: "Bunga Raya", aurora: "Aurora", contrast: "High contrast" };
 
 // NHR: spacing and type scale; body 17, scores 34 or larger (A1 design rules)
 export const space = { xs: 4, sm: 8, md: 12, lg: 18, xl: 28 };

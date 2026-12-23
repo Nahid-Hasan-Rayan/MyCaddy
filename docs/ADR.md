@@ -10,7 +10,7 @@ Clients keep every score event and re-send after a reconnect. The relay dedupes 
 A pack is trusted only if its signature verifies against a key inside the app. Canonical JSON (sorted keys, no whitespace) makes the signed bytes identical on the build tool and on the phone. Cost: the app needs a pure JavaScript Ed25519 verifier, because the Node crypto module is not available there.
 
 ## ADR-11 Hazard risk is a two-dimensional normal model with geometry error by source
-Along and sideways shot spread are integrated over the hazard polygon. Geometry error depends on the data source (surveyed 3 m, community 8 m, virtual 0 m, all proposals). GPS accuracy is converted from a 68% radius to a one-axis sigma. Cost: a grid integration per hazard, kept under about 22,500 cells.
+Along and sideways shot spread are integrated over the hazard polygon. Geometry error depends on the data source (surveyed 3 m, community 8 m, virtual 0 m, all proposals). GPS accuracy is converted from a 68% radius to a one-axis sigma. The integral is taken once round the outline (Green's theorem) with three-point Gauss-Legendre steps of at most half a spread. Until v0.14.1 it was a sum over up to 22,500 squares, which was less exact (worst error 0.14 percentage points against 0.02 on the course's own hazards) and slow enough to hold up the phone at every GPS fix. Cost: the maths is harder to read, so a test compares it with a slow count.
 
 ## ADR-12 Spread priors from published data, replaced by the player's own shots
 Starting spread comes from the Shot Scope within-5-yard rate, scaled by club distance. Each club then shrinks toward the player's shots (prior strength 5). Cost: the prior is high-side until real data arrives, and a normal curve ignores heavy tails.

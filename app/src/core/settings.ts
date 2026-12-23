@@ -10,7 +10,7 @@ export type Club = (typeof CLUBS)[number];
 export const DEFAULT_STATED: Record<Club, number> = { Driver: 205, "3-wood": 185, Hybrid: 170, "5-iron": 158, "6-iron": 148, "7-iron": 138, "8-iron": 128, "9-iron": 117, PW: 104, SW: 82 };
 
 // NHR: themes
-export const THEMES = ["fairway", "clubhouse", "monsoon", "bungaraya", "contrast"] as const;
+export const THEMES = ["fairway", "clubhouse", "monsoon", "bungaraya", "aurora", "contrast"] as const;
 // NHR: theme name type
 export type ThemeName = (typeof THEMES)[number];
 

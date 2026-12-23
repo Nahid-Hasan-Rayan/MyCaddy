@@ -1,13 +1,15 @@
 // NHR - Nahid Hasan Rayan
 // App.tsx: root view, header with the safety shield, bottom tabs, alerts and toasts
-import React, { useDeferredValue, useMemo, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { Activity, memo, useDeferredValue, useEffect, useState, type ReactNode } from "react";
+import { ActivityIndicator, AppState, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { AppProvider, useApp } from "./state";
+import { AppProvider, Hold, useApp } from "./state";
 import { composePorts } from "./compose";
-import { Button, T, ThemeProvider, Toast, ToastCtx, useLook } from "./ui/kit";
+import { Button, OnShow, T, ThemeProvider, Toast, ToastCtx, useLook } from "./ui/kit";
 import { Icon, Mark } from "./ui/icons";
+import { MotionProvider } from "./ui/motion";
+import { BEAT_MS, smooth } from "./core/smooth";
 import { shownName } from "./core/settings";
 import { Onboarding } from "./screens/Onboarding";
 import { LegalGate } from "./screens/Legal";
@@ -31,7 +33,7 @@ const LABEL: Record<Tab, string> = { play: "Play", improve: "Improve", caddy: "C
 
 // NHR: app component
 export default function App() {
-  const ports = useMemo(composePorts, []);
+  const [ports] = useState(composePorts);
   return (
     <SafeAreaProvider>
       <AppProvider ports={ports}>
@@ -47,9 +49,49 @@ function Themed() {
   const { settings, toast } = useApp();
   return (
     <ThemeProvider theme={settings.theme} scale={settings.textScale}>
-      <ToastCtx.Provider value={toast}><Shell /></ToastCtx.Provider>
+      <ToastCtx.Provider value={toast}><MotionProvider saver={settings.saver}><Shell /></MotionProvider></ToastCtx.Provider>
     </ThemeProvider>
   );
+}
+
+const PAGES: Record<Tab, ReactNode> = { play: <Play />, improve: <Improve />, caddy: <Caddy />, me: <Me /> };
+const TABS = Object.keys(LABEL) as Tab[];
+
+// NHR: a page that was opened once is kept, so coming back to it is instant and it is just as it was left;
+// NHR: while hidden it does not redraw, and it gives up its voice commands
+const Page = memo(function Page({ tab, shown }: { tab: Tab; shown: boolean }) {
+  return (
+    <Activity mode={shown ? "visible" : "hidden"}>
+      <OnShow.Provider value={shown}><Hold shown={shown}><View style={styles.fill}>{PAGES[tab]}</View></Hold></OnShow.Provider>
+    </Activity>
+  );
+});
+
+// NHR: the other pages are made ready one by one once the app has been still for a moment
+function useMade(shown: Tab, ready: boolean): Set<Tab> {
+  const [made, setMade] = useState<Set<Tab>>(() => new Set([shown]));
+  if (!made.has(shown)) setMade(new Set([...made, shown]));
+  useEffect(() => {
+    if (!ready || made.size === TABS.length) return;
+    const id = setTimeout(() => setMade((m) => new Set([...m, TABS.find((t) => !m.has(t)) ?? shown])), 1200);
+    return () => clearTimeout(id);
+  }, [ready, made]);
+  return made;
+}
+
+// NHR: watches for moments when the app stands still, only while it is on screen
+function useSmooth(ready: boolean) {
+  useEffect(() => {
+    if (ready) smooth.readyMs = globalThis.performance?.now?.() ?? 0;
+  }, [ready]);
+  useEffect(() => {
+    const id = setInterval(() => smooth.beat(Date.now()), BEAT_MS);
+    const sub = AppState.addEventListener("change", () => smooth.rest());
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
+  }, []);
 }
 
 function Shell() {
@@ -58,7 +100,10 @@ function Shell() {
   const [tab, setTab] = useState<Tab>("play");
   // NHR: the tab bar answers the tap at once, and the screen follows as soon as it is ready
   const shown = useDeferredValue(tab);
-  const screen = useMemo(() => (shown === "play" ? <Play /> : shown === "improve" ? <Improve /> : shown === "caddy" ? <Caddy /> : <Me />), [shown]);
+  const inside = app.ready && app.settings.onboarded && !needsAcceptance(app.settings.legal);
+  const made = useMade(shown, inside);
+  useSmooth(app.ready);
+  smooth.page = LABEL[tab];
   const [safety, setSafety] = useState(false);
   const [voiceSetup, setVoiceSetup] = useState(false);
   const [memory, setMemory] = useState(false);
@@ -94,16 +139,15 @@ function Shell() {
           </View>
           {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.settings.caddyName} is quiet. Safety alerts still sound.</Text></View> : (app.demo.on && app.round) || app.settings.demoData ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open the classroom demo guide.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{[app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
           <View style={styles.fill}>
-            {screen}
+            {TABS.filter((t) => made.has(t)).map((t) => <Page key={t} tab={t} shown={t === shown} />)}
           </View>
           <MicBar />
           <SafeAreaView edges={["bottom"]} style={[styles.tabs, { borderTopColor: p.line, backgroundColor: p.surface }]}>
-            {(Object.keys(LABEL) as Tab[]).map((t) => {
+            {TABS.map((t) => {
               const on = t === tab;
               return (
-                <Pressable key={t} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={LABEL[t]} onPress={() => setTab(t)} style={styles.tab}>
-                  <View style={{ position: "absolute", top: 0, width: 34, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: on ? p.accent : "transparent" }} />
-                  <Icon name={t} size={24} color={on ? p.accent : p.muted} width={on ? 2.5 : 2} />
+                <Pressable key={t} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={LABEL[t]} android_ripple={{ color: p.dark ? "rgba(255,255,255,0.14)" : "rgba(10,40,30,0.10)", radius: 44 }} onPress={() => { smooth.note(`${LABEL[t]} tab`); setTab(t); }} style={styles.tab}>
+                  <View style={[styles.pill, { backgroundColor: on ? p.accent : "transparent" }]}><Icon name={t} size={22} color={on ? p.onAccent : p.muted} width={on ? 2.5 : 2} /></View>
                   <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 13, fontWeight: on ? "700" : "600", color: on ? p.accent : p.muted }}>{LABEL[t]}</Text>
                 </Pressable>
               );
@@ -136,7 +180,8 @@ const styles = StyleSheet.create({
   banner: { paddingHorizontal: 18, paddingVertical: 8, marginBottom: 8 },
   bannerText: { fontWeight: "700", fontSize: 15 },
   tabs: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 10, paddingBottom: 8, minHeight: 64, gap: 3 },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 8, paddingBottom: 8, minHeight: 66, gap: 3 },
+  pill: { width: 58, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   center: { flex: 1, backgroundColor: "rgba(4,14,11,0.6)", justifyContent: "center", padding: 18 },
   alert: { borderRadius: 24, padding: 24, borderTopWidth: 10 },
 });

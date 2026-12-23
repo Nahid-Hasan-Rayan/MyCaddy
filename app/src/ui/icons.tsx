@@ -1,6 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // icons.tsx: the app's line icons and the flag-and-green logo mark
-import React from "react";
+import React, { memo } from "react";
 import Svg, { Path, Rect } from "react-native-svg";
 
 const PATHS = {
@@ -33,13 +33,13 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 // NHR: icon component
-export function Icon({ name, size = 22, color, width = 2 }: { name: IconName; size?: number; color: string; width?: number }) {
+export const Icon = memo(function Icon({ name, size = 22, color, width = 2 }: { name: IconName; size?: number; color: string; width?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d={PATHS[name]} stroke={color} strokeWidth={width} fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
-}
+});
 
 // NHR: the logo mark; a flag on a green that also reads as plus or minus
 export function Mark({ size = 48, ink, flag }: { size?: number; ink: string; flag: string }) {

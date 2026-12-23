@@ -1,6 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // Plan.tsx: before the round, test a tee shot by simulating 1,000 balls with the golfer's own club twin
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useApp } from "../state";
 import { Card, H1, H3, Num, Row, Seg, Small, T, useLook } from "../ui/kit";
@@ -10,13 +10,18 @@ import { planShot } from "../core/plan";
 import { show } from "../core/settings";
 import { centroidOf, type LatLng } from "../engine";
 
+const nothing = () => {};
+
 // NHR: plan screen; locked during a round, as Rule 4.3a allows no shot simulation then
 export function Plan() {
   const app = useApp();
   const { p } = useLook();
   const u = app.settings.units;
-  const [n, setN] = useState(1);
-  const [club, setClub] = useState(app.models[0]?.club ?? "Driver");
+  const [pickedHole, setN] = useState(1);
+  const [pickedClub, setClub] = useState(app.models[0]?.club ?? "Driver");
+  // NHR: the choice shows at once, and the thousand balls follow
+  const n = useDeferredValue(pickedHole);
+  const club = useDeferredValue(pickedClub);
   const hole = app.course.pack.holes.find((h) => h.n === n)!;
   const model = app.models.find((m) => m.club === club) ?? app.models[0];
   const inRound = !!app.round && !app.round.ended;
@@ -26,6 +31,8 @@ export function Plan() {
     return L.length > 2 ? L[1]! : centroidOf(hole.green);
   }, [hole]);
   const res = useMemo(() => (inRound || !model ? null : planShot(hole, from, aim, model, 1000, n * 31 + club.length)), [hole, model, inRound, aim, from, n, club]);
+  const green = useMemo(() => centroidOf(hole.green), [hole]);
+  const dots = useMemo(() => res?.dots.map((d) => ({ at: d.at, bad: d.where === "water" || d.where === "bunker" || d.where === "ob" })), [res]);
   if (inRound) {
     return (
       <View>
@@ -43,13 +50,13 @@ export function Plan() {
       <H1>Plan before you play</H1>
       <T muted>Tests a tee shot 1,000 times with your own club numbers on the real hole map.</T>
       <H3>Hole</H3>
-      <Seg scroll label="Hole" options={app.course.pack.holes.map((h) => [h.n, String(h.n)] as [number, string])} value={n} onChange={setN} />
+      <Seg scroll label="Hole" options={app.course.pack.holes.map((h) => [h.n, String(h.n)] as [number, string])} value={pickedHole} onChange={setN} />
       <H3>Club</H3>
-      <Seg scroll label="Club" options={app.models.map((m) => [m.club, m.club] as [string, string])} value={club} onChange={setClub} />
+      <Seg scroll label="Club" options={app.models.map((m) => [m.club, m.club] as [string, string])} value={pickedClub} onChange={setClub} />
       {res && model ? (
         <>
           <View style={{ marginTop: 16, borderRadius: radius.md, overflow: "hidden" }}>
-            <HoleMap hole={hole} height={300} player={from} pin={centroidOf(hole.green)} oval={null} tap={null} onTap={() => {}} units={u} dots={res.dots.map((d) => ({ at: d.at, bad: d.where === "water" || d.where === "bunker" || d.where === "ob" }))} />
+            <HoleMap hole={hole} height={300} player={from} pin={green} oval={null} tap={null} onTap={nothing} units={u} dots={dots} />
           </View>
           <Row gap={18} style={{ marginTop: 14, alignItems: "flex-end" }}>
             <View><Num size={44} color={bad > 0.3 ? p.danger : p.ink}>{pct(bad)}</Num><Small>in a hazard</Small></View>

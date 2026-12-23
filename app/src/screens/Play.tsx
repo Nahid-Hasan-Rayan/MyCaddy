@@ -1,9 +1,9 @@
 // NHR - Nahid Hasan Rayan
 // Play.tsx: start a round, the yardage-book hole view, and the debrief
-import React, { useRef, useState } from "react";
+import React, { memo, useMemo, useRef, useState } from "react";
 import { Linking, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { useApp } from "../state";
-import { Button, Card, Fold, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
+import { Button, Card, Fold, LIFT, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
 import { Icon } from "../ui/icons";
 import { radius } from "../ui/theme";
 import { playOrder, playingHandicap, holeLength } from "../core/course";
@@ -20,6 +20,7 @@ import { HoleMap } from "./HoleMap";
 import { CourseMap } from "./CourseMap";
 import { Scorecard, ScoreSheet } from "./Scorecard";
 import { useShown } from "../live";
+import { Rise } from "../ui/motion";
 import { DemoWalk } from "./DemoWalk";
 import { Group } from "./Group";
 import { useViewRequest, useVoiceHandlers, useVoiceHub } from "../voiceHub";
@@ -88,7 +89,8 @@ function Start({ onStarted, lastEnded, onDebrief, onGroup, groupLabel }: { onSta
   const order = playOrder(holes, start);
   return (
     <Screen
-      bleed={<CourseMap pack={app.course.pack} highlight={order} />}
+      lift
+      bleed={<CourseMap pack={app.course.pack} height={270} foot={LIFT} highlight={order} />}
       footer={<Button title="Tee off" flex={1} onPress={async () => { await app.update({ tee }); await app.startRound({ tee, holes, start, format, handicapRound: hcpRound, teeTime, others: others.split(",").map((x) => x.trim()) }); onStarted(); }} />}
     >
       <H1>{app.course.pack.name.split(" Golf")[0]!}</H1>
@@ -177,6 +179,26 @@ function NoFix({ away, onDone }: { away: boolean; onDone?: () => void }) {
   );
 }
 
+// NHR: what lies ahead, redrawn only with a new reading
+const HazardList = memo(function HazardList({ list, units: u, risk }: { list: Reading["hazards"]; units: "m" | "yd"; risk: boolean }) {
+  const { p } = useLook();
+  if (!list.length) return <Small>None in range.</Small>;
+  return (
+    <View style={{ backgroundColor: p.surface, borderRadius: radius.md, paddingHorizontal: 14 }}>
+      {list.slice(0, 5).map((h, i) => {
+        const high = band(shownRisk(h.p)) === "high";
+        return (
+          <Row key={h.hazard.id} style={{ minHeight: 62, borderTopWidth: i ? 1 : 0, borderTopColor: p.bg }} gap={12}>
+            <View style={{ width: 14, height: 14, borderRadius: h.hazard.type === "water" ? 7 : 4, backgroundColor: h.hazard.type === "water" ? p.water : p.sand, borderWidth: 1, borderColor: p.muted }} />
+            <View style={{ flex: 1 }}><T weight="600">{h.hazard.type === "water" ? "Water" : "Bunker"}</T><Small>{`${show(h.near, u)} to reach, ${show(h.far, u)} to carry`}</Small></View>
+            {risk ? <View style={{ alignItems: "flex-end" }}><Num size={24} color={high ? p.danger : p.ink}>{`${Math.round(h.p * 100)}%`}</Num><T size={14} weight="600" color={high ? p.danger : p.muted}>{band(shownRisk(h.p))}</T></View> : null}
+          </Row>
+        );
+      })}
+    </View>
+  );
+});
+
 function Hole() {
   const app = useApp();
   const { p } = useLook();
@@ -198,7 +220,7 @@ function Hole() {
   const held = useRef<{ rd: Reading | null; of: unknown[] }>({ rd: null, of: [] });
   const facing = () => (app.demo.on && s.walk !== "slider" ? app.demo.field.facing() : null);
   // NHR: position, club and distances together; this screen redraws only when something shown on it changes
-  const { model, rd, away } = useShown(app.live, [hole, app.pin, club, app.models, s.units, s.walk, app.demo.on], () => {
+  const { model, rd, away, turn: ahead } = useShown(app.live, [hole, app.pin, club, app.models, s.units, s.walk, app.demo.on], () => {
     const pre = app.fixes.position();
     const pickFrom = pre ? haversine(pre.at, centroidOf(hole.green)) : 0;
     const name = club ?? [...app.models].sort((a, b) => Math.abs(a.mean - pickFrom) - Math.abs(b.mean - pickFrom))[0]?.club;
@@ -206,13 +228,16 @@ function Hole() {
     const now = readHole(hole, app.fixes, app.pin, model ? { mean: model.mean, sd: model.sd, across: model.across } : null);
     const of = [hole, app.pin, model];
     held.current = { of, rd: of.every((x, i) => x === held.current.of[i]) ? steady(held.current.rd, now) : now };
-    return { model, rd: held.current.rd, away: isOffHole(hole, app.fixes), turn: facing() };
-  }, (x) => [x.model?.club, x.away, x.turn == null ? "" : `${x.turn.lat.toFixed(5)},${x.turn.lng.toFixed(5)}`, x.rd ? [...[x.rd.front, x.rd.pin, x.rd.back, x.rd.giveOrTake].map((d) => show(d, s.units)), x.rd.poor, x.rd.at.lat.toFixed(5), x.rd.at.lng.toFixed(5), ...x.rd.hazards.slice(0, 5).map((h) => `${show(h.near, s.units)}/${show(h.far, s.units)}/${Math.round(h.p * 100)}`)].join() : ""].join("|"));
+    return { model, rd: held.current.rd, away: isOffHole(hole, app.fixes), turn: facing(), way: app.demo.on ? Math.round(app.demo.field.status().turn / 6) : 0 };
+    // NHR: a hand is never quite still, so the arrow moves only for a turn of six degrees or more
+  }, (x) => [x.model?.club, x.away, x.turn == null ? "" : x.way, x.rd ? [...[x.rd.front, x.rd.pin, x.rd.back, x.rd.giveOrTake].map((d) => show(d, s.units)), x.rd.poor, x.rd.at.lat.toFixed(5), x.rd.at.lng.toFixed(5), ...x.rd.hazards.slice(0, 5).map((h) => `${show(h.near, s.units)}/${show(h.far, s.units)}/${Math.round(h.p * 100)}`)].join() : ""].join("|"));
   const noFix = away ? PHRASES[s.lang].offHole : app.gps === "denied" ? "Location is not allowed for MyCaddy" : app.gps === "off" ? "Location is switched off" : "Waiting for GPS";
   const ctx = app.outCtx();
   const banned = (ctx.handicapRound || ctx.mode === "competition") && !ctx.distanceAllowed;
   const riskOk = !(ctx.handicapRound || ctx.mode === "competition");
-  const pinAt = rd ? pinPoint(hole, rd.at, app.pin) : centroidOf(hole.green);
+  // NHR: worked out only when the reading changes, so the map and lists below are left alone by everything else
+  const pinAt = useMemo(() => (rd ? pinPoint(hole, rd.at, app.pin) : centroidOf(hole.green)), [hole, rd, app.pin]);
+  const range = useMemo(() => (rd ? { distance: rd.pin, giveOrTake: rd.giveOrTake } : null), [rd]);
   const via = tap && rd ? viaPoint(rd.at, tap, pinAt) : null;
   const untested = untestedTee(app.data.arms[String(hole.n)], app.models.map((m) => m.club));
   const strat = teeStrategy(app.data.arms[String(hole.n)], ctx.handicapRound ? "competition" : s.mode, riskOk, hole.n, Math.floor(Date.now() / 86400000));
@@ -350,7 +375,7 @@ function Hole() {
   const mapH = rd ? Math.max(330, Math.min(440, screenH * 0.46)) : 250;
   const map = banned ? null : (
     <View>
-      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={rd ? { distance: rd.pin, giveOrTake: rd.giveOrTake } : null} oval={riskOk && model ? model : null} tap={tap} onTap={setTap} plain={s.saver} facing={facing()} />
+      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={range} oval={riskOk && model ? model : null} tap={tap} onTap={setTap} plain={s.saver} facing={ahead} />
       <View pointerEvents="none" style={{ position: "absolute", left: 18, top: 18, width: 168 }}>
         {rd ? <Yardage rd={rd} units={u} poor={PHRASES[s.lang].poorGps} /> : (
           <View style={{ width: 138 }}>
@@ -364,14 +389,14 @@ function Hole() {
   );
   const onHero = fresh?.club ? p.onAccent : p.ink;
   const answer = fresh ? (
-    <View accessibilityLiveRegion="polite" style={{ backgroundColor: fresh.club ? p.accent : p.surface, borderRadius: radius.md, paddingLeft: 18, paddingRight: 8, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8 }}>
+    <Rise key={fresh.shownAt}><View accessibilityLiveRegion="polite" style={{ backgroundColor: fresh.club ? p.accent : p.surface, borderRadius: radius.md, paddingLeft: 18, paddingRight: 8, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8 }}>
       <View style={{ flex: 1 }}>
         {fresh.club ? <T size={30} weight="800" tight color={onHero} style={{ letterSpacing: -0.6 }}>{fresh.club}</T> : null}
         <T size={fresh.club ? 15 : 17} weight={fresh.club ? "500" : "600"} color={onHero}>{fresh.club ? fresh.text.slice(fresh.club.length + 2) : fresh.text}</T>
       </View>
       {fresh.why.length ? <Pressable accessibilityRole="button" accessibilityLabel="Why?" onPress={() => { setWhy(true); setSaid((x) => (x ? { ...x, opened: true } : x)); }} style={{ minHeight: 48, paddingHorizontal: 14, borderRadius: radius.sm + 2, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: onHero }}><T size={16} weight="700" color={onHero}>Why?</T></Pressable> : null}
       <Pressable accessibilityRole="button" accessibilityLabel="Close the answer" onPress={() => { if (said && !said.opened && Date.now() - said.shownAt < 4000) app.noteIgnored(); setSaid(null); }} style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={20} color={onHero} width={2.4} /></Pressable>
-    </View>
+    </View></Rise>
   ) : null;
   return (
     <Screen dock={answer} bleed={(
@@ -430,17 +455,7 @@ function Hole() {
       {rd && !banned ? (
         <>
           <H3>{riskOk && model ? `Hazards with your ${model.club}` : "Hazards ahead"}</H3>
-          {rd.hazards.length ? (
-            <View style={{ backgroundColor: p.surface, borderRadius: radius.md, paddingHorizontal: 14 }}>
-              {rd.hazards.slice(0, 5).map((h, i) => (
-                <Row key={h.hazard.id} style={{ minHeight: 62, borderTopWidth: i ? 1 : 0, borderTopColor: p.bg }} gap={12}>
-                  <View style={{ width: 14, height: 14, borderRadius: h.hazard.type === "water" ? 7 : 4, backgroundColor: h.hazard.type === "water" ? p.water : p.sand, borderWidth: 1, borderColor: p.muted }} />
-                  <View style={{ flex: 1 }}><T weight="600">{h.hazard.type === "water" ? "Water" : "Bunker"}</T><Small>{`${show(h.near, u)} to reach, ${show(h.far, u)} to carry`}</Small></View>
-                  {riskOk ? <View style={{ alignItems: "flex-end" }}><Num size={24} color={band(shownRisk(h.p)) === "high" ? p.danger : p.ink}>{`${Math.round(h.p * 100)}%`}</Num><T size={14} weight="600" color={band(shownRisk(h.p)) === "high" ? p.danger : p.muted}>{band(shownRisk(h.p))}</T></View> : null}
-                </Row>
-              ))}
-            </View>
-          ) : <Small>None in range.</Small>}
+          <HazardList list={rd.hazards} units={u} risk={riskOk} />
           <Row style={{ marginTop: 14 }}>
             <Button flex={1} kind="alt" icon="sound" title="Distances" onPress={() => tell(distancesMessage(rd, s))} />
             {riskOk ? <Button flex={1} kind="alt" title="Lay up?" onPress={() => { const m = layupMessage(rd, app.models, s); if (m) tell(m); else app.flash("You can reach the green from here"); }} /> : null}

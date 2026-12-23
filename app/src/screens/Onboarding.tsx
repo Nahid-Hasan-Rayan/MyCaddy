@@ -3,10 +3,10 @@
 import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { useApp } from "../state";
-import { Button, Field, Group, H1, H3, IconButton, Item, Num, Row, Screen, Small, T, Toggle, Track, useLook } from "../ui/kit";
+import { Button, Field, Group, LIFT, H1, H3, IconButton, Item, Num, Row, Screen, Small, T, Toggle, Track, useLook } from "../ui/kit";
 import { ThemePicker } from "../ui/ThemePicker";
 import { Icon, Mark, type IconName } from "../ui/icons";
-import { CLUBS, show } from "../core/settings";
+import { CADDY_NAME, CLUBS, show } from "../core/settings";
 import { PHRASES } from "../core/phrases";
 import { CourseMap } from "./CourseMap";
 import { LegalReader } from "./Legal";
@@ -45,7 +45,7 @@ export function Onboarding() {
 
   if (step === "welcome")
     return (
-      <Screen bleed={<CourseMap pack={app.course.pack} height={270} />} footer={<Button title="Set up my caddy" onPress={() => setStep("consent")} flex={1} />}>
+      <Screen lift bleed={<CourseMap pack={app.course.pack} height={320} foot={LIFT} />} footer={<Button title="Set up my caddy" onPress={() => setStep("consent")} flex={1} />}>
         <Row gap={12} style={{ marginTop: 8 }}><Mark size={44} ink={p.accent} flag={p.pin} /><T size={24} weight="800" style={{ letterSpacing: -0.4 }}>MyCaddy</T></Row>
         <T size={38} weight="800" tight style={{ marginTop: 18, letterSpacing: -1.1 }}>Know your distance, give or take.</T>
         <T muted style={{ marginTop: 12 }}>A caddy that shows how sure it is, learns how far you really hit, and keeps to the Rules.</T>
@@ -81,7 +81,7 @@ export function Onboarding() {
         <H3>Look</H3>
         <ThemePicker />
         <Group title="Caddy">
-          <Item label="Name"><Field label="Caddy name" placeholder="NHR" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || "Bayu" })} /></Item>
+          <Item label="Name"><Field label="Caddy name" placeholder="NHR" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || CADDY_NAME })} /></Item>
           <Item label="Speaks"><Track label="Language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
           <Item last label="Measures in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
         </Group>

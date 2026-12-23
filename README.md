@@ -247,6 +247,15 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.15.0: quick again, and a new look**
+
+- **The pause is gone.** Working out hazard risk took about 50 to 85 ms for each GPS fix on a server running the phone's own script engine, longer on a phone, and up to five times a second in the demo walk. Taps had to wait behind it. The same number now comes from an exact formula in under 1 ms, and "What club?" from about 250 ms to under 2 ms.
+- **Pages open at once.** A page opened before is kept as you left it, and one that is not on show does no work. A shot being logged is no longer lost when you look at another tab.
+- **Maps are lighter.** The ground is drawn once and only the golfer moves over it. The shot plan draws 250 balls as two shapes, not 250.
+- **The microphone cannot stay shut.** An answer that takes over 20 seconds is given up, and a microphone that has heard nothing for 90 seconds is started afresh.
+- **Aurora**, a sixth look: near black with a bright mint. Me, Look, or say "use the aurora theme".
+- **Speed check** in Me, under Display and battery: lists any pause you could feel, with the page and the last tap. It stays on the phone unless you share it.
+
 **New in v0.14.1: installs from a download again**
 
 Google Play Protect blocks a downloaded app that can ask for notification access, which the call notes of v0.14.0 needed. The public APK now leaves that code out. A build with call notes can still be made from Actions (android-apk, tick *Include call notes*) and installed with `adb install -r`.

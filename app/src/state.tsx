@@ -106,6 +106,10 @@ interface Api {
   pin: PinSpot;
   alert: Alert | null;
   toast: Signal<string>;
+  // NHR: changes with every line said, answer held or question closed; only pages that show them listen
+  lines: Signal<number>;
+  // NHR: changes when something is learned or forgotten
+  learned: Signal<Memory>;
   setPin(p: PinSpot): void;
   update(patch: Partial<Settings> | ((s: Settings) => Partial<Settings>)): Promise<void>;
   startRound(o: StartOptions): Promise<void>;
@@ -162,6 +166,14 @@ export const useApp = () => {
   return v;
 };
 
+// NHR: keeps a hidden page or a closed sheet from redrawing: while it is not on show it sees the app as it last was
+export function Hold({ shown, children }: { shown: boolean; children: ReactNode }) {
+  const v = useContext(Ctx);
+  const kept = useRef(v);
+  if (shown) kept.current = v;
+  return <Ctx.Provider value={kept.current}>{children}</Ctx.Provider>;
+}
+
 // NHR: app provider component
 export function AppProvider({ ports, children }: { ports: Ports; children: ReactNode }) {
   const course = useMemo(() => loadCourse(PACK), []);
@@ -179,8 +191,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const [gpsTry, setGpsTry] = useState(0);
   const retryGps = useCallback(() => setGpsTry((n) => n + 1), []);
   const [guide, setGuide] = useState(false);
-  const [memory, setMemory] = useState<Memory>(emptyMemory());
-  const memoryRef = useRef<Memory>(memory);
+  const learned = useRef(signal<Memory>(emptyMemory())).current;
   const memoryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastForecast = useRef<Forecast | null>(null);
   const [storm, setStormState] = useState<Storm>({ flashAt: null, lastThunder: null, siren: false });
@@ -193,7 +204,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stormTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const voiceId = useRef(new VoiceId(ports.store, ports.audio)).current;
-  const [, setVersion] = useState(0);
+  const lines = useRef(signal(0)).current;
   const voice = useRef(hearSpeaker(ports.speaker)).current;
   const outbox = useRef(new Outbox(voice, ports.clock)).current;
   const fixes = useRef(new FixWindow()).current;
@@ -203,7 +214,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const ignoredAt = useRef<number[]>([]);
   // NHR: which record the history lives in: the golfer's own, or the sample golfer's
   const dataKey = useRef<"data" | "demo-data">("data");
-  const bump = () => setVersion((v) => v + 1);
+  const bump = () => lines.set(lines.get() + 1);
+  outbox.onChange = bump;
   const tick = () => live.set(live.get() + 1);
   const poke = useCallback(() => {
     field.poke();
@@ -232,8 +244,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
         putSettings(st);
         dataKey.current = st.demoData ? "demo-data" : "data";
         putData({ ...EMPTY, ...((await ports.store.get<Persisted>(dataKey.current)) ?? {}) });
-        memoryRef.current = readMemory(await ports.store.get("memory"));
-        setMemory(memoryRef.current);
+        learned.set(readMemory(await ports.store.get("memory")));
         const r = await ports.store.get<Round>("round");
         // NHR: a finished round is kept too, so its debrief is still there after the app was closed
         if (r) {
@@ -598,7 +609,10 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   useEffect(() => {
     ports.speaker.rate = settings.voice.rate;
     ports.speaker.calm = settings.voice.calm;
-    if (settings.speak && settings.voice.calm) ports.speaker.prepare?.();
+    if (!settings.speak || !settings.voice.calm) return;
+    // NHR: the 23 MB voice file is made ready after the first screen is up, not while it is being drawn
+    const id = setTimeout(() => ports.speaker.prepare?.(), 3000);
+    return () => clearTimeout(id);
   }, [settings.speak, settings.voice.rate, settings.voice.calm, ports]);
 
   const stopSpeaking = useCallback(() => voice.stop(), [voice]);
@@ -623,7 +637,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const exportAll = useCallback(async () => {
     const allEvents = await ports.store.allEvents();
     const voices = (await voiceId.load()).profiles;
-    await ports.share.json("mycaddy-export.json", { version: 1, exportedAt: new Date(ports.clock.now()).toISOString(), demo: settings.demoData, settings: { ...settings, identity: { ...settings.identity } }, round, events: allEvents, clubStats: Object.fromEntries(models.map((m) => [m.club, { mean: Math.round(m.mean), sd: Math.round(m.sd), count: m.count }])), data, memory: memoryRef.current, voiceId: voices });
+    await ports.share.json("mycaddy-export.json", { version: 1, exportedAt: new Date(ports.clock.now()).toISOString(), demo: settings.demoData, settings: { ...settings, identity: { ...settings.identity } }, round, events: allEvents, clubStats: Object.fromEntries(models.map((m) => [m.club, { mean: Math.round(m.mean), sd: Math.round(m.sd), count: m.count }])), data, memory: learned.get(), voiceId: voices });
   }, [round, ports, settings, models, data]);
 
   const wipe = useCallback(async () => {
@@ -639,8 +653,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     outbox.log = [];
     outbox.tally = null;
     if (memoryTimer.current) clearTimeout(memoryTimer.current);
-    memoryRef.current = emptyMemory();
-    setMemory(memoryRef.current);
+    learned.set(emptyMemory());
     missed.forget();
     lastForecast.current = null;
     bump();
@@ -656,14 +669,13 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [settings, round, ports]);
 
   const learn = useCallback((change: (m: Memory) => Memory) => {
-    const next = change(memoryRef.current);
-    if (next === memoryRef.current) return;
-    const old = memoryRef.current;
-    memoryRef.current = next;
-    setMemory(next);
+    const old = learned.get();
+    const next = change(old);
+    if (next === old) return;
+    learned.set(next);
     const save = () => {
       memoryTimer.current = null;
-      void ports.store.set("memory", memoryRef.current).catch(() => flash("That could not be saved"));
+      void ports.store.set("memory", learned.get()).catch(() => flash("That could not be saved"));
     };
     if (memoryTimer.current) clearTimeout(memoryTimer.current);
     // NHR: what the golfer asked to keep is saved at once; the running conversation waits a moment and is saved in one go
@@ -687,7 +699,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [ports, settings.online.answers, course]);
 
   // NHR: names that must never go online: the golfer's own and everyone in the round
-  const privateNames = () => [settings.identity.real, settings.identity.alias, ...memoryRef.current.facts.filter((f) => f.kind === "name").map((f) => f.value), ...(round?.players.map((p) => p.name) ?? [])].filter(Boolean);
+  const privateNames = () => [settings.identity.real, settings.identity.alias, ...learned.get().facts.filter((f) => f.kind === "name").map((f) => f.value), ...(round?.players.map((p) => p.name) ?? [])].filter(Boolean);
   const rulesMode = () => (round?.handicapRound || lockedMode(lobby.state) === "competition" ? ("competition" as const) : settings.mode);
   const search = useCallback(async (q: string) => (settings.online.answers && ports.net && rulesMode() !== "competition" ? lookUp(ports.net, q, settings.lang, privateNames()) : null), [ports, settings, round, lobby.state]);
   const chat = useCallback(async (text: string, history: { who: "me" | "caddy"; text: string }[], about: string[]) => {
@@ -696,7 +708,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [ports, settings, round, lobby.state]);
 
   const api: Api = {
-    missed, memory, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
+    missed, get memory() { return learned.get(); }, learned, lines, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
