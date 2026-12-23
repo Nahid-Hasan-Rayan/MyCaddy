@@ -12,6 +12,8 @@ import { whyText } from "../core/listen";
 import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
 import { attend, isEcho, isSilence, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
 import { aboutMe, addFact, addNote, addTurn, countHabit, factText, forget, learnPair, recall, shareable, teach, TEACHABLE } from "../core/memory";
+import { keepQuestion, learnAnswer, learnPhrase, unlearnPhrase } from "../brain/learn";
+import { warm } from "../brain/think";
 import { forecastText } from "../core/online";
 import { shownName } from "../core/settings";
 import { RETRY, useVoiceHandlers, useVoiceHub, useVoiceStatus } from "../voiceHub";
@@ -57,6 +59,7 @@ export function Conversation() {
 
   const players = app.round && !app.round.ended ? app.round.players : [{ id: "p1", name: shownName(s), me: true }];
   const holeNo = app.round && !app.round.ended ? app.round.current : 1;
+  const competition = !!app.round?.handicapRound || s.mode === "competition";
   const ctx = (): DialogContext => ({
     players,
     clubs: app.models.map((m) => m.club),
@@ -68,9 +71,9 @@ export function Conversation() {
     speaker: lastSpeaker.current,
     memory: s.memory ? app.memory : null,
     tees: app.course.tees,
+    online: s.online.answers && !competition,
     now: Date.now(),
   });
-  const competition = !!app.round?.handicapRound || s.mode === "competition";
   // NHR: another golfer's words, known by voice ID, are never added to this golfer's memory
   const mine = () => {
     const g = lastSpeaker.current;
@@ -83,7 +86,9 @@ export function Conversation() {
   // NHR: of the recogniser's guesses, the first that means something to the caddy
   const means = (a: string) => {
     const t = turn(dialog.current, a, ctx());
-    return !!t.command || !!t.state.pending || !!t.end;
+    // NHR: a half-understood remark between players is not enough for the caddy to join in
+    const open = t.state.pending && t.state.pending.kind !== "did_you_mean" && t.state.pending.kind !== "teach";
+    return !!t.command || !!t.gate || !!open || !!t.end;
   };
   const pick = (alts: string[]) => alts.find(means) ?? alts[0] ?? "";
 
@@ -107,9 +112,11 @@ export function Conversation() {
     return text;
   };
 
-  const offline = () => {
+  // NHR: the first time only, a mention that the internet could help; after that just the plain "not learned yet"
+  const offline = (plain = "") => {
     const first = !hinted.current;
     hinted.current = true;
+    if (plain) return plain;
     if (!first) return ms ? "Saya tiada jawapan untuk itu di sini." : "I don't have an answer for that on my own.";
     return ms ? 'Saya tak tahu itu tanpa internet. Kata "hidupkan jawapan dalam talian" jika mahu.' : 'I can\'t answer that without the internet. Say "turn on online answers" if you\'d like me to.';
   };
@@ -120,7 +127,7 @@ export function Conversation() {
   // NHR: words the phone cannot answer alone; found says whether an answer was given, so a miss can be learned from
   const openAnswer = async (text: string, fallback: string): Promise<{ text: string; found: boolean }> => {
     if (competition) return { text: fallback, found: false };
-    if (!s.online.answers) return { text: text.split(" ").length < 3 ? fallback : offline(), found: false };
+    if (!s.online.answers) return { text: offline(fallback), found: false };
     if (app.chatReady) {
       const r = await app.chat(text, history(), s.memory ? shareable(app.memory) : []);
       if (r.ok) return { text: gated("open_chat", r.text), found: true };
@@ -147,9 +154,13 @@ export function Conversation() {
     const before = app.outbox.transcript.length;
     app.outbox.mute = true;
     try {
+      if (t.gate) reply = gated(t.gate, reply);
       if (t.open) {
         const a = await openAnswer(t.open, reply);
         reply = a.text;
+        // NHR: an online answer settles the question, so nobody is asked to teach it
+        if (a.found) dialog.current = { ...dialog.current, pending: null };
+        else if (t.asked && s.memory && mine()) app.learn((m) => keepQuestion(m, t.asked!, Date.now()));
         unknown.current = a.found ? null : { text: t.open, ts: Date.now() };
       } else if (t.command) {
         let r = await hub.run(t.command);
@@ -169,6 +180,7 @@ export function Conversation() {
     const recorded = app.outbox.transcript.length > before && last?.text === reply;
     dialog.current = { ...dialog.current, lastSaid: reply || dialog.current.lastSaid };
     if (reply && !recorded) app.outbox.say("caddy", reply, "scoring");
+    if (s.memory && mine() && (t.learned || t.unlearn)) app.learn((m) => (t.learned ? learnPhrase(m, t.learned.text, t.learned.id) : unlearnPhrase(m, t.unlearn!)));
     // NHR: learn from the turn: what is asked for most, words that turned out to mean a request, and what was said
     if (s.memory && mine() && t.command?.do !== "forget" && t.command?.do !== "wipe") {
       const c = t.command;
@@ -265,7 +277,7 @@ export function Conversation() {
         lastSpeaker.current = g;
         setSpeaker(g);
       }
-      const forMe = attend({ text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending, sinceLast: Date.now() - lastTalk.current });
+      const forMe = attend({ text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending && dialog.current.pending.kind !== "teach", sinceLast: Date.now() - lastTalk.current });
       if (!forMe || (isEcho(text, [...saidLately.current, ...app.outbox.transcript.slice(-5).filter((l) => l.who === "caddy")], Date.now()) && !named(text, s.caddyName))) {
         setHeard("");
         again(250);
@@ -292,6 +304,12 @@ export function Conversation() {
       },
     }, { record, continuous: s.voice.stayOn && !health.current.single });
   };
+
+  // NHR: the model is made ready in small steps soon after start, so the first question is not kept waiting
+  useEffect(() => {
+    const id = setTimeout(() => void warm(), 2500);
+    return () => clearTimeout(id);
+  }, []);
 
   const sheetOpen = useRef(hub.open);
   sheetOpen.current = hub.open;
@@ -391,6 +409,18 @@ export function Conversation() {
       if (!found.length) return ms ? "Saya tiada nota tentang itu." : "I don't have a note about that.";
       const say = found.map((n) => `${ms ? "Pada" : "On"} ${when(n.ts)}${n.hole ? (ms ? `, lubang ${n.hole}` : `, hole ${n.hole}`) : ""}: ${n.text}.`).join(" ");
       return gated(found.some((n) => n.topic === "golf") ? "golf_note" : "small_talk", say);
+    },
+    teachAnswer: (c) => {
+      if (!s.memory) return memoryOff;
+      if (!mine()) return ms ? "Saya hanya belajar daripada pemilik telefon ini." : "I only learn from this phone's owner.";
+      app.learn((m) => learnAnswer(m, c.q, c.a, Date.now()));
+      return ms ? "Terima kasih. Sekarang saya tahu." : "Thank you. Now I know.";
+    },
+    toLearn: () => {
+      if (!s.memory) return memoryOff;
+      const l = app.memory.asked;
+      if (!l.length) return ms ? "Tiada soalan yang tertinggal. Tanya saya sesuatu yang susah." : "Nothing on the list. Ask me something hard.";
+      return `${ms ? `Ada ${l.length} soalan yang belum saya tahu. Yang terakhir` : `There ${l.length === 1 ? "is 1 question" : `are ${l.length} questions`} I don't know yet. The last one`}: "${l[l.length - 1]!.q}". ${ms ? 'Kata "saya tahu jawapannya" untuk ajar saya.' : 'Say "I found the answer" to teach me.'}`;
     },
     aboutMe: () => (s.memory ? aboutMe(app.memory, lang) : memoryOff),
     forget: (c) => {

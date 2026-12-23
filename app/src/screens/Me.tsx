@@ -49,10 +49,12 @@ export function Me() {
         <Toggle last={!app.proxyReady} label="Pre-shot routine cue" hint="One short line after club advice" value={s.routine} onChange={(v) => void app.update({ routine: v })} />
         {app.proxyReady ? <Toggle last label="Varied wording online" hint="Off by default. Sends only the club and its numbers, never in Competition" value={s.onlineWording} onChange={(v) => void app.update({ onlineWording: v })} /> : null}
       </Group>
-      <Group title="Voice">
+      <Group title="Voice" note="Calm voice made with Kokoro (Apache 2.0). Word meanings from Potion by Minish (MIT).">
         <Toggle label="Microphone stays on" hint='One tap, then talk on any screen. Say "mic off" to stop. Uses more battery.' value={s.voice.stayOn} onChange={(v) => void app.update({ voice: { ...s.voice, stayOn: v } })} />
         <Toggle label="Keep listening" hint='When the microphone does not stay on: after each answer, until you say "thanks"' value={s.voice.conversation} onChange={(v) => void app.update({ voice: { ...s.voice, conversation: v } })} />
         <Toggle label="Hands-free" hint={`Say "${s.caddyName}" to start talking, while the app is open. Uses more battery.`} value={s.voice.handsFree} onChange={(v) => void app.update({ voice: { ...s.voice, handsFree: v } })} />
+        <Item label="Speaking voice" hint={s.lang === "ms" ? "The calm voice speaks English only, so Malay uses your phone's voice" : "Calm is the caddy's own voice. Words it never recorded, such as names, use your phone's voice."}><Track label="Speaking voice" options={[["calm", "Calm"], ["phone", "Phone's voice"]]} value={s.voice.calm ? "calm" : "phone"} onChange={(v) => void app.update((x) => ({ voice: { ...x.voice, calm: v === "calm" } }))} /></Item>
+        <Button kind="alt" icon="sound" title="Hear the voice" onPress={() => app.speak("One shot at a time, then.")} />
         <Item label="Speaking speed"><Track label="Speaking speed" options={[[0.85, "Slower"], [1, "Normal"], [1.15, "Faster"]]} value={[0.85, 1, 1.15].reduce((a, b) => (Math.abs(b - s.voice.rate) < Math.abs(a - s.voice.rate) ? b : a), 1)} onChange={(v) => void app.update({ voice: { ...s.voice, rate: v } })} /></Item>
         <Button kind="alt" icon="mic" title="Voice ID" label="Set up voice ID so the caddy knows who is speaking" onPress={() => void hub.run({ do: "open", what: "voice" })} />
       </Group>

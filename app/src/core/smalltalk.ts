@@ -68,7 +68,7 @@ export function ruleAnswer(t: string, lang: "en" | "ms"): string | null {
 
 // NHR: an everyday reply, or null when the words are not small talk
 export function smallTalk(t: string, c: TalkContext): string | null {
-  if (/\b(what( s| is)? (the )?time|time is it|pukul berapa)\b/.test(t)) {
+  if (/^what( s| is)? (the )?time( is it)?( now| please)?$|\btime is it\b|^pukul berapa( sekarang)?$/.test(t)) {
     const hm = clockText(c.now);
     return c.lang === "ms" ? `Pukul ${hm}.` : `It's ${hm}.`;
   }

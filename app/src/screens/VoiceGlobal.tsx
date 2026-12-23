@@ -7,6 +7,8 @@ import { holeLength, playOrder } from "../core/course";
 import { show } from "../core/settings";
 import { spokenScroll } from "../ui/spokenScroll";
 import { useApp } from "../state";
+import { lesson, steadiest } from "../core/lesson";
+import { playingHandicap } from "../core/course";
 import { RETRY, useVoiceHandlers, useVoiceHub } from "../voiceHub";
 
 const TAB_WORD: Record<Tab, [string, string]> = { play: ["Play", "Main"], improve: ["Improve", "Tingkatkan"], caddy: ["Caddy", "Kedi"], me: ["Settings", "Tetapan"] };
@@ -21,6 +23,10 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, cl
   const inRound = !!app.round && !app.round.ended;
   const locked = !!app.round?.handicapRound || lockedMode(app.lobby.state) === "competition";
   const roundFirst = ms ? "Mulakan pusingan dahulu, di tab Main." : "Start a round first, on the Play tab.";
+
+  // NHR: the golfer's own statistics are advice in Competition, so they wait until after the round
+  const quietGame = inRound && (locked || s.mode === "competition");
+  const onlyScores = ms ? "Dalam Pertandingan saya hanya bercakap tentang skor, jarak dan Peraturan." : "In Competition I stick to your score, distances and the Rules. Ask me again after the round.";
 
   // NHR: commands that need the hole screen: open it, then ask the conversation to try again
   const onHole = () => {
@@ -75,6 +81,35 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, cl
       const word = d === 0 ? (ms ? "sama dengan par" : "level par") : ms ? `${Math.abs(d)} ${d > 0 ? "lebih" : "bawah"} par` : `${Math.abs(d)} ${d > 0 ? "over" : "under"} par`;
       return ms ? `${strokes} pukulan selepas ${n} lubang, ${word}.` : `${strokes} after ${n} ${n === 1 ? "hole" : "holes"}, ${word}.`;
     },
+    holesLeft: () => {
+      if (!inRound) return roundFirst;
+      const o = playOrder(app.round!.holes, app.round!.start);
+      const left = o.length - o.indexOf(app.round!.current);
+      return ms ? `${left} lubang lagi, termasuk yang ini.` : left === 1 ? "This is the last hole." : `${left} holes to go, with this one.`;
+    },
+    myHandicap: () => {
+      const h = s.handicapIndex;
+      const n = playingHandicap(app.course, app.round?.tee ?? s.tee, h);
+      return ms ? `Indeks anda ${h}. Di padang ini anda dapat ${n} pukulan.` : `Your index is ${h}. On this course you get ${n} strokes.`;
+    },
+    myClub: (c) => {
+      if (quietGame) return onlyScores;
+      const m = app.models.find((x) => x.club === c.club);
+      if (!m) return ms ? "Kayu yang mana?" : "Which club?";
+      const d = show(m.mean, s.units), u = ms ? (s.units === "yd" ? "ela" : "meter") : s.units === "yd" ? "yards" : "metres";
+      return m.count
+        ? ms ? `${m.club} anda purata ${d} ${u}, daripada ${m.count} pukulan.` : `Your ${m.club} averages ${d} ${u}, from ${m.count} ${m.count === 1 ? "shot" : "shots"}.`
+        : ms ? `Anda beritahu saya ${d} ${u} untuk ${m.club}. Rekod beberapa pukulan supaya saya tahu yang sebenar.` : `You told me ${d} ${u} for the ${m.club}. Log a few shots and I'll know the real number.`;
+    },
+    bestClub: () => {
+      if (quietGame) return onlyScores;
+      const m = steadiest(app.models);
+      return m ? (ms ? `${m.club} anda yang paling tetap.` : `Your ${m.club} is the steadiest.`) : ms ? "Saya perlu sekurang-kurangnya lima pukulan dengan satu kayu dahulu." : "I need at least five shots with a club first.";
+    },
+    lesson: () => {
+      if (quietGame) return onlyScores;
+      return lesson(app.data.shots, s)?.text ?? (ms ? "Belum cukup pukulan untuk saya nampak corak. Rekod lima atau lebih dengan satu kayu." : "I don't see a pattern yet. Log five or more shots with a club, and I'll tell you what I find.");
+    },
     where: () => {
       if (!inRound) return ms ? 'Tiada pusingan sekarang. Kata "mula pusingan" bila sedia.' : 'You are not in a round. Say "start a round" when you are ready.';
       const r = app.round!;
@@ -120,7 +155,7 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, cl
       if (c.event === "siren") return app.sirenSounded();
       if (c.event === "clear") return (app.allClear(), ms ? "Semua jelas. Bermain boleh diteruskan." : "All clear noted. Play can resume when the club says so.");
       if (c.event === "unwell") {
-        const text = ms ? "Berhenti bermain. Duduk di tempat teduh dan minum air. Hubungi 999 jika keliru atau pengsan." : "Stop play. Sit in the shade, sip water and cool your neck and arms. Call 999 or 112 if there is confusion, slurred speech or collapse.";
+        const text = ms ? "Berhenti bermain. Duduk di tempat teduh dan minum air. Hubungi 999 jika keliru atau pengsan." : "Stop now. Sit in the shade, sip water and cool your neck and arms. Call 999 or 112 if there is confusion, slurred speech or collapse.";
         app.raise({ title: "Stop and cool down", text }, text);
         return text;
       }

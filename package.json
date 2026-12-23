@@ -7,6 +7,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "brain:measure": "tsx tools/brain/measure.ts",
     "trace": "tsx tools/trace/collect.ts",
     "engine:types": "tsc -p tsconfig.engine.json",
     "relay:build": "esbuild server/relay/src/index.ts --bundle --platform=node --format=cjs --outfile=server/relay/dist/index.cjs",

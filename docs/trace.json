@@ -481,6 +481,12 @@
   },
   {
     "tag": "C5",
+    "title": "@C5 a phone voice that needs the internet is never chosen",
+    "file": "app/test/brain.test.ts",
+    "line": 265
+  },
+  {
+    "tag": "C5",
     "title": "@C5 a new golfer has accepted nothing and must accept",
     "file": "app/test/legal.test.ts",
     "line": 10
@@ -628,6 +634,18 @@
     "title": "@C6 hazard distances are raw numbers that pass the guard, and Competition still allows them",
     "file": "app/test/assistant.test.ts",
     "line": 63
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 swing and strategy answers are advice, and Competition blocks them; Rules answers are not",
+    "file": "app/test/brain.test.ts",
+    "line": 93
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 a taught golf tip stays silent in Competition",
+    "file": "app/test/brain.test.ts",
+    "line": 170
   },
   {
     "tag": "C6",
@@ -1008,6 +1026,54 @@
     "line": 57
   },
   {
+    "tag": "M05",
+    "title": "@M05 tells listeners about a change once, and not when nothing changed",
+    "file": "app/test/live.test.ts",
+    "line": 22
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 the fix window reports every change, also a reset",
+    "file": "app/test/live.test.ts",
+    "line": 34
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 keeps the shown reading while GPS only wanders, and changes when it means something",
+    "file": "app/test/live.test.ts",
+    "line": 47
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 matches the closest club when nothing is in the way",
+    "file": "app/test/brain.test.ts",
+    "line": 204
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 is short, and compares the two clubs when it can",
+    "file": "app/test/brain.test.ts",
+    "line": 219
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 every piece points inside the sound file",
+    "file": "app/test/brain.test.ts",
+    "line": 251
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 everything it knows, and the everyday replies with numbers, can be said in it",
+    "file": "app/test/brain.test.ts",
+    "line": 255
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 numbers are said exactly, in order, and unknown words fall back to the phone's voice",
+    "file": "app/test/brain.test.ts",
+    "line": 259
+  },
+  {
     "tag": "M06",
     "title": "@M06 advice disappears once the golfer has walked on",
     "file": "app/test/core.test.ts",
@@ -1030,6 +1096,24 @@
     "title": "@M06 lay up only when the green is out of reach",
     "file": "app/test/core.test.ts",
     "line": 260
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 someone in trouble always reaches the safety screen",
+    "file": "app/test/brain.test.ts",
+    "line": 87
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 safety advice, secrets and health details cannot be taught",
+    "file": "app/test/brain.test.ts",
+    "line": 163
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 water in range of the closest club makes the next one cheaper, by hand",
+    "file": "app/test/brain.test.ts",
+    "line": 209
   },
   {
     "tag": "M07",
@@ -1075,6 +1159,24 @@
   },
   {
     "tag": "M08",
+    "title": "@M08 finds the club that comes up short, with the right count",
+    "file": "app/test/brain.test.ts",
+    "line": 229
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 finds a steady miss to one side, and says nothing with too few shots",
+    "file": "app/test/brain.test.ts",
+    "line": 236
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 notices when a club is getting steadier",
+    "file": "app/test/brain.test.ts",
+    "line": 242
+  },
+  {
+    "tag": "M08",
     "title": "@M08 an impossible shot length is refused",
     "file": "app/test/core.test.ts",
     "line": 167
@@ -1108,6 +1210,18 @@
     "title": "@M08 the tee learner has enough plays on hole 1 to name a proven club",
     "file": "app/test/demoData.test.ts",
     "line": 45
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 drift over a full shot history stays quick",
+    "file": "app/test/live.test.ts",
+    "line": 150
+  },
+  {
+    "tag": "M09",
+    "title": "@M09 what was learned is found by meaning, survives a restart and can be forgotten",
+    "file": "app/test/brain.test.ts",
+    "line": 183
   },
   {
     "tag": "M09",
@@ -1240,6 +1354,12 @@
     "title": "@M10 the map arrow points the way the golfer faces",
     "file": "app/test/fieldWalk.test.ts",
     "line": 229
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 a control gives a new position at once, not at the next second",
+    "file": "app/test/live.test.ts",
+    "line": 133
   },
   {
     "tag": "Q3",
@@ -2305,6 +2425,84 @@
   },
   {
     "tag": "S02",
+    "title": "@S02 every meaning it was trained on has an answer or a request, and nothing is missing",
+    "file": "app/test/brain.test.ts",
+    "line": 24
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 understands most sentences it has never seen, and rarely gives a wrong answer",
+    "file": "app/test/brain.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a slip of one letter in a golf word is forgiven",
+    "file": "app/test/brain.test.ts",
+    "line": 47
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 close calls are asked back and unknown things are left alone",
+    "file": "app/test/brain.test.ts",
+    "line": 54
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 is quick enough to answer without a pause",
+    "file": "app/test/brain.test.ts",
+    "line": 63
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 short requests still work at once",
+    "file": "app/test/brain.test.ts",
+    "line": 72
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 key words inside a question do not decide it",
+    "file": "app/test/brain.test.ts",
+    "line": 78
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 says it has not learned something, takes the answer, reads it back, and knows it next time",
+    "file": "app/test/brain.test.ts",
+    "line": 111
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the answer can come later, and a new request is not mistaken for it",
+    "file": "app/test/brain.test.ts",
+    "line": 129
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a confirmed meaning is understood next time without asking",
+    "file": "app/test/brain.test.ts",
+    "line": 145
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 being told it is wrong drops the guess and offers the next one",
+    "file": "app/test/brain.test.ts",
+    "line": 156
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 one-line teaching, plain answers and questions are recognised",
+    "file": "app/test/brain.test.ts",
+    "line": 175
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 with memory off it is honest and does not ask to be taught",
+    "file": "app/test/brain.test.ts",
+    "line": 193
+  },
+  {
+    "tag": "S02",
     "title": "@S02 Malay and English numbers, self words and names",
     "file": "app/test/core.test.ts",
     "line": 217
@@ -2428,6 +2626,54 @@
     "title": "@S02 names and number words are passed to the recogniser as hints",
     "file": "app/test/listen.test.ts",
     "line": 31
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a late end from the last session does not stop the new one",
+    "file": "app/test/live.test.ts",
+    "line": 62
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a real fault counts even before the start, and only once",
+    "file": "app/test/live.test.ts",
+    "line": 75
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a recogniser that never starts is given up, and a dropped session stays quiet",
+    "file": "app/test/live.test.ts",
+    "line": 84
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 uses the region that is installed when the wanted one is missing",
+    "file": "app/test/live.test.ts",
+    "line": 94
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 words the caddy told the golfer to say are obeyed, while its own sentence is still ignored",
+    "file": "app/test/live.test.ts",
+    "line": 102
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 silence never counts as a fault",
+    "file": "app/test/live.test.ts",
+    "line": 108
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 repeated faults reach the limit, and being heard clears them",
+    "file": "app/test/live.test.ts",
+    "line": 116
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 sessions that keep ending at once fall back to one phrase at a time",
+    "file": "app/test/live.test.ts",
+    "line": 124
   },
   {
     "tag": "S02",

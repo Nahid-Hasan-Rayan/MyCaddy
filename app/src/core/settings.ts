@@ -35,8 +35,8 @@ export const Settings = z.object({
   demoGps: z.boolean().default(false),
   // NHR: sample golfer for demos; stored apart from the golfer's own data and never mixed with it
   demoData: z.boolean().default(false),
-  // NHR: voice: stay on after one tap until switched off, keep listening after each answer, hands-free with the caddy's name, speaking speed, voice ID
-  voice: z.object({ conversation: z.boolean().default(true), stayOn: z.boolean().default(true), handsFree: z.boolean().default(false), rate: z.number().min(0.6).max(1.4).default(1), voiceId: z.boolean().default(false) }).prefault({}),
+  // NHR: voice: stay on after one tap until switched off, keep listening after each answer, hands-free with the caddy's name, speaking speed, voice ID, and the caddy's own calm voice
+  voice: z.object({ conversation: z.boolean().default(true), stayOn: z.boolean().default(true), handsFree: z.boolean().default(false), rate: z.number().min(0.6).max(1.4).default(1), voiceId: z.boolean().default(false), calm: z.boolean().default(true) }).prefault({}),
   // NHR: demo walk: where movement comes from, and how many real metres reach the green (0 is real size)
   walk: z.enum(["steps", "gps", "slider"]).default("steps"),
   walkSpace: z.number().min(0).max(500).default(12),

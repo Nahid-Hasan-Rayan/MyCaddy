@@ -57,6 +57,9 @@ export interface Speaker {
   say(text: string, lang: "en" | "ms", done?: () => void): void;
   stop(): void;
   rate?: number;
+  // NHR: use the caddy's own recorded voice where it can
+  calm?: boolean;
+  prepare?(): void;
 }
 
 // NHR: short haptic tick on save

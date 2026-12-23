@@ -4,7 +4,7 @@
 // NHR: bump a version whenever the text changes in meaning; the golfer is asked to accept again
 export const TERMS_VERSION = "2026-12-23";
 // NHR: privacy notice version, tracked apart from the terms
-export const PRIVACY_VERSION = "2026-12-23";
+export const PRIVACY_VERSION = "2026-12-23.2";
 // NHR: where questions, requests and complaints go
 export const CONTACT = "github.com/Nahid-Hasan-Rayan/MyCaddy/issues";
 // NHR: who makes and runs the app
@@ -160,7 +160,7 @@ const PRIVACY_EN: LegalDoc = {
       "The name or alias you type: to label your scorecard and, in a group round, to show other players who you are.",
       "Your location: only while a round is open, to measure distances. It is used and then dropped. It is never stored and never sent.",
       "Your speech: after you tap the microphone, until you switch it off, or while hands-free listens for the caddy's name. A bar on the screen shows when the microphone is on. Speech becomes text on the phone using the phone's own recogniser in on-device mode. No recording is kept. Talk between players that is not meant for the caddy is dropped at once.",
-      "What you tell the caddy (memory): notes you ask it to keep, simple facts such as what you like and your goals, words you teach it, what you ask most, and the latest 400 exchanges, so it can remember and suit you. Stored encrypted on your phone. You can see it, delete any part of it, or switch it off.",
+      "What you tell the caddy (memory): notes you ask it to keep, simple facts such as what you like and your goals, words you teach it, questions it could not answer and the answers you teach it, what you ask most, and the latest 400 exchanges, so it can remember and suit you. Stored encrypted on your phone. You can see it, delete any part of it, or switch it off.",
       "Voice ID (optional): a small set of numbers that describes how you sound, so the caddy knows which golfer is speaking. No recording is kept.",
       "Motion sensors: only in the demo walk, to count steps and read the compass. Not stored.",
     ] },

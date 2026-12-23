@@ -2,7 +2,7 @@
   "expo": {
     "name": "MyCaddy",
     "slug": "mycaddy",
-    "version": "0.12.1",
+    "version": "0.13.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,7 +11,7 @@
     "android": {
       "package": "my.nhr.mycaddy",
       "allowBackup": false,
-      "versionCode": 1201,
+      "versionCode": 1300,
       "adaptiveIcon": { "foregroundImage": "./assets/android-icon-foreground.png", "monochromeImage": "./assets/android-icon-monochrome.png", "backgroundColor": "#0a5a45" },
       "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "VIBRATE", "RECORD_AUDIO", "ACTIVITY_RECOGNITION"],
       "blockedPermissions": ["android.permission.READ_CONTACTS", "android.permission.ACCESS_BACKGROUND_LOCATION"]
@@ -22,6 +22,8 @@
       ["expo-location", { "locationWhenInUsePermission": "MyCaddy measures distances to the green on your phone. Your location is never stored with your name or sent anywhere.", "isAndroidBackgroundLocationEnabled": false }],
       ["expo-build-properties", { "android": { "minSdkVersion": 26, "buildArchs": ["arm64-v8a"] } }],
       "expo-sharing",
+      "expo-asset",
+      ["expo-audio", { "microphonePermission": "MyCaddy listens after you tap the microphone, until you switch it off, or for its name if you turn on hands-free. Speech is turned into text on your phone and the sound is never sent anywhere.", "recordAudioAndroid": false, "enableBackgroundPlayback": false }],
       ["expo-speech-recognition", { "microphonePermission": "MyCaddy listens after you tap the microphone, until you switch it off, or for its name if you turn on hands-free. Speech is turned into text on your phone and the sound is never sent anywhere.", "speechRecognitionPermission": "MyCaddy turns what you say into text on your phone only.", "androidSpeechServicePackages": ["com.google.android.as", "com.google.android.googlequicksearchbox"] }]
     ]
   }
