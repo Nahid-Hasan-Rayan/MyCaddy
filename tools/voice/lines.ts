@@ -1,0 +1,59 @@
+// NHR - Nahid Hasan Rayan
+// lines.ts: everything the caddy may need to say in its own voice, for speak.py to record; run: npx tsx tools/voice/lines.ts lines.json
+import { readFileSync, writeFileSync } from "node:fs";
+import { ENTRIES, ASKS, offer } from "../../app/src/brain/think";
+import { pieceKey, spokenText } from "../../app/src/core/voicePack";
+
+const app = new URL("../../app/src/", import.meta.url);
+const lines = new Map<string, string>();
+const add = (text: string, key = pieceKey(spokenText(text))) => { if (key && !lines.has(key)) lines.set(key, spokenText(text)); };
+
+for (const e of Object.values(ENTRIES)) add(e.answer);
+for (const id of [...Object.keys(ENTRIES).map((k) => `k:${k}`), ...Object.keys(ASKS).map((k) => `r:${k}`)]) add(`${offer(id)}?`);
+
+// NHR: fixed English replies are read from the source, so a new reply is recorded without listing it here
+const MALAY = /\b(saya|anda|tidak|tak|yang|untuk|dan|lubang|boleh|kata|ini|itu|baik|belum|kayu|mod|jarak|tiada|padang|main|pukul|dengan|dalam|ialah|semua|lagi|dimatikan|dihidupkan|bola|cuaca|hari|pusat|sila|semasa|telefon|peraturan|jika|adakah|sila|suara|berapa|satu|pemain|tanya|rehat|sasaran|kedi|masih|kita|mari|bagus|cuba|awak)\b/i;
+for (const f of ["core/dialog.ts", "core/smalltalk.ts", "core/voiceSettings.ts", "core/caddy.ts", "core/lesson.ts", "core/phrases.ts", "core/online.ts", "screens/VoiceGlobal.tsx", "screens/Conversation.tsx", "screens/Play.tsx", "screens/Safety.tsx", "state.tsx"]) {
+  const src = readFileSync(new URL(f, app), "utf8").split("\n").filter((l) => !/^\s*(\/\/|import)/.test(l)).join("\n");
+  for (const m of src.matchAll(/"((?:[^"\\\n]|\\.){4,400})"|'((?:[^'\\\n]|\\.){4,400})'|`([^`\n]{4,400})`/g)) {
+    const t = (m[1] ?? m[2] ?? m[3]!).replace(/\\(["'])/g, "$1").replace(/(?<!\$)\{name\}/g, "Bayu").replaceAll("${c.caddyName}", "Bayu").trim();
+    if (!/^"?[A-Z][A-Za-z' ]/.test(t) || !/[.!?]["']?$/.test(t) || MALAY.test(t) || /=>|<\/|\{\{|\\b|" ?[:?)]|[=!]=/.test(t)) continue;
+    if (!t.includes("${")) { if (t.split(" ").length <= 45) add(t); }
+    for (const s of t.match(/[^.!?]+[.!?]+["']?/g) ?? []) if (!s.includes("${") && !s.includes("}") && /^\s*"?[A-Z]/.test(s)) add(s);
+  }
+}
+
+// NHR: replies with numbers in them: # is a number, said from its own recording; every other choice is recorded in full
+const CLUBS = ["driver", "three wood", "hybrid", "five iron", "six iron", "seven iron", "eight iron", "nine iron", "pitching wedge", "sand wedge"];
+const UNITS = ["metres", "yards"];
+const SKY = ["clear", "partly cloudy", "cloudy", "foggy", "drizzling", "light rain", "rain", "heavy rain", "thunderstorms", "mixed"];
+const WAYS = ["north", "north east", "east", "south east", "south", "south west", "west", "north west"];
+const WITH_NUMBERS = [
+  "{club}.", "# {unit} to the pin, give or take #.", "Front #, middle #, back # {unit}.", "Water: # to reach, # to carry.", "Bunker: # to reach, # to carry.",
+  "Lay up to leave # {unit}, your best {club} distance.", "You, # on hole #.", "Saved.", "Save it?", "Who is that for?", "Hole #, par #.", "stroke index #, # {unit} on the card.",
+  "# after # holes, # over par.", "# after # hole, # under par.", "# after # holes, level par.", "# holes to go, with this one.", "Your index is #.", "On this course you get # strokes.",
+  "Your {club} averages # {unit}, from # shots.", "from # shot.", "You told me # {unit} for the {club}.", "Your {club} is the steadiest.",
+  "Your {club} came up short # times out of #, by about # {unit}.", "Your {club} missed right # times out of #, by about # {unit}.", "Your {club} missed left # times out of #, by about # {unit}.", "Your {club} varies a lot, from # to # {unit}.",
+  "To the pin: # {unit}, give or take #.", "Your {club}: # {unit} average, length spread #, side spread #, from # shots.", "You said #.", "Compared {club}: # {unit} average, # percent water or out of bounds, # percent sand.", "{club}: # {unit} average,", "The first costs fewer strokes on average.",
+  "Logging your {club}.", "Handicap index #.", "Pin set to the front.", "Pin set to the middle.", "Pin set to the back.", "Hole # is not in this round.", "We are # minutes behind time par.", "About # holes of daylight left at this pace.",
+  "Did you mean", "or", "The forecast for the course: {sky}, # degrees, feels like #.", "Tomorrow's forecast: {sky}, # to # degrees, # percent chance of rain.", "Wind # kilometres an hour from the {way}.", "# percent chance of rain in the next few hours.", "# holes, from the white tees.", "from the blue tees.", "from the red tees.", "from the black tees.", "from the gold tees.",
+];
+const fill = (t: string): string[] => {
+  const m = t.match(/\{(club|unit|sky|way)\}/);
+  if (!m) return [t];
+  return { club: CLUBS, unit: UNITS, sky: SKY, way: WAYS }[m[1] as "club"].flatMap((v) => fill(t.replace(m[0], v)));
+};
+for (const p of WITH_NUMBERS) for (const t of fill(p)) for (const part of t.split("#")) {
+  const text = part.replace(/^[\s,]+/, "").trim();
+  if (pieceKey(text)) add(text);
+}
+for (let n = 0; n <= 420; n++) lines.set(`${n}`, `${n},`);
+for (let n = 0; n <= 200; n++) lines.set(`${n}.`, `${n}.`);
+
+// NHR: spellings that make the voice say a word properly; the key, and the text on screen, stay as they are
+const SOUNDS: [RegExp, string][] = [[/\bdivot/g, "divvet"], [/\bDivot/g, "Divvet"], [/\bBayu\b/g, "Bah-you"], [/\bMyCaddy\b/g, "My Caddy"], [/^357,$/, "three fifty-seven,"]];
+for (const [k, t] of lines) lines.set(k, SOUNDS.reduce((x, [re, to]) => x.replace(re, to), t));
+
+writeFileSync(process.argv[2] ?? "lines.json", JSON.stringify([...lines].map(([key, text]) => ({ key, text })), null, 0));
+const words = [...lines.values()].reduce((a, t) => a + t.split(" ").length, 0);
+console.log(`${lines.size} pieces, ${words} words, about ${Math.round(words / 165)} minutes`);

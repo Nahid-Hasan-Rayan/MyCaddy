@@ -18,8 +18,8 @@
 | A106 | 4 | engine/test/simulate.test.ts |
 | A107 | 9 | engine/test/practice.test.ts, engine/test/recall.test.ts |
 | A108 | 6 | app/test/core.test.ts, app/test/smart.test.ts, engine/test/strategy.test.ts |
-| C5 | 24 | app/test/legal.test.ts, app/test/listen.test.ts, app/test/lobby.test.ts, app/test/smartTalk.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts, app/test/wording.test.ts, engine/test/chat.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |
-| C6 | 23 | app/test/assistant.test.ts, app/test/core.test.ts, app/test/legal.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts, app/test/smart.test.ts, app/test/smartTalk.test.ts, engine/test/rules.audit.test.ts, engine/test/rules.test.ts, engine/test/simulate.test.ts, engine/test/strategy.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |
+| C5 | 25 | app/test/brain.test.ts, app/test/legal.test.ts, app/test/listen.test.ts, app/test/lobby.test.ts, app/test/smartTalk.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts, app/test/wording.test.ts, engine/test/chat.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |
+| C6 | 25 | app/test/assistant.test.ts, app/test/brain.test.ts, app/test/core.test.ts, app/test/legal.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts, app/test/smart.test.ts, app/test/smartTalk.test.ts, engine/test/rules.audit.test.ts, engine/test/rules.test.ts, engine/test/simulate.test.ts, engine/test/strategy.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |
 | C7 | 16 | app/test/core.test.ts, tools/pack/layout.test.ts, tools/pack/pack.test.ts |
 | C8 | 5 | server/ai-proxy/test/chat.test.ts, tools/quality/probe.test.ts |
 | F3 | 4 | app/test/lobby.e2e.test.ts, server/relay/test/lobby.e2e.test.ts, server/relay/test/relay.test.ts |
@@ -28,12 +28,12 @@
 | F9 | 1 | app/test/core.test.ts |
 | M02 | 2 | app/test/core.test.ts |
 | M03 | 5 | app/test/core.test.ts, app/test/lobby.test.ts |
-| M05 | 4 | app/test/core.test.ts, app/test/fieldWalk.test.ts |
-| M06 | 4 | app/test/core.test.ts |
-| M07 | 7 | app/test/dialog.test.ts, app/test/smart.test.ts, app/test/smartTalk.test.ts |
-| M08 | 6 | app/test/core.test.ts, app/test/demoData.test.ts |
-| M09 | 2 | app/test/lobby.test.ts, app/test/smartTalk.test.ts |
-| M10 | 20 | app/test/demoData.test.ts, app/test/fieldWalk.test.ts |
+| M05 | 7 | app/test/core.test.ts, app/test/fieldWalk.test.ts, app/test/live.test.ts |
+| M06 | 9 | app/test/brain.test.ts, app/test/core.test.ts |
+| M07 | 10 | app/test/brain.test.ts, app/test/dialog.test.ts, app/test/smart.test.ts, app/test/smartTalk.test.ts |
+| M08 | 10 | app/test/brain.test.ts, app/test/core.test.ts, app/test/demoData.test.ts, app/test/live.test.ts |
+| M09 | 3 | app/test/brain.test.ts, app/test/lobby.test.ts, app/test/smartTalk.test.ts |
+| M10 | 21 | app/test/demoData.test.ts, app/test/fieldWalk.test.ts, app/test/live.test.ts |
 | Q3 | 3 | server/relay/test/lobby.e2e.test.ts, server/relay/test/relay.test.ts |
 | Q6 | 5 | engine/test/safety.test.ts |
 | Q7 | 17 | app/test/core.test.ts, engine/test/gps.test.ts, engine/test/green.test.ts, tools/evidence/gps.test.ts, tools/pack/layout.test.ts |
@@ -42,7 +42,7 @@
 | R3 | 44 | engine/test/green.test.ts, engine/test/hazards.test.ts, tools/courses/facts.test.ts, tools/evidence/hazard-cases.test.ts, tools/evidence/sensitivity.test.ts, tools/osm/coverage.test.ts, tools/pack/pack.test.ts |
 | R4 | 30 | app/test/smart.test.ts, engine/test/load.test.ts, engine/test/priors.test.ts, engine/test/twin.test.ts, tools/evidence/twin-eval.test.ts |
 | S01 | 14 | app/test/demoData.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts |
-| S02 | 45 | app/test/assistant.test.ts, app/test/core.test.ts, app/test/dialog.test.ts, app/test/listen.test.ts, app/test/smartTalk.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts |
+| S02 | 66 | app/test/assistant.test.ts, app/test/brain.test.ts, app/test/core.test.ts, app/test/dialog.test.ts, app/test/listen.test.ts, app/test/live.test.ts, app/test/smartTalk.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts |
 | S04 | 7 | app/test/smart.test.ts, app/test/smartTalk.test.ts |
 | S05 | 3 | app/test/assistant.test.ts, app/test/dialog.test.ts, server/ai-proxy/test/word.test.ts |
 | S09 | 13 | app/test/smartTalk.test.ts, app/test/wording.test.ts, engine/test/chat.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |

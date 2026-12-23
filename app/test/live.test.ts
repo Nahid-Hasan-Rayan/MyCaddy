@@ -19,7 +19,7 @@ const spy = () => {
 const word = (t: string) => ({ alternatives: [t], final: true });
 
 describe("signals", () => {
-  it("[M05] tells listeners about a change once, and not when nothing changed", () => {
+  it("@M05 tells listeners about a change once, and not when nothing changed", () => {
     const s = signal(1);
     const seen: number[] = [];
     const off = s.subscribe(() => seen.push(s.get()));
@@ -31,7 +31,7 @@ describe("signals", () => {
     expect(s.get()).toBe(3);
   });
 
-  it("[M05] the fix window reports every change, also a reset", () => {
+  it("@M05 the fix window reports every change, also a reset", () => {
     const w = new FixWindow();
     let n = 0;
     w.onChange = () => n++;
@@ -44,7 +44,7 @@ describe("signals", () => {
 
 describe("steady distances", () => {
   const rd = (lat: number, giveOrTake: number, poor = false) => ({ at: { lat, lng: 101 }, giveOrTake, poor, pin: 150 }) as unknown as Reading;
-  it("[M05] keeps the shown reading while GPS only wanders, and changes when it means something", () => {
+  it("@M05 keeps the shown reading while GPS only wanders, and changes when it means something", () => {
     const a = rd(3, 6);
     expect(steady(a, rd(3.000005, 6.2))).toBe(a);
     const walked = rd(3.00005, 6);
@@ -59,7 +59,7 @@ describe("steady distances", () => {
 });
 
 describe("one listening session", () => {
-  it("[S02] a late end from the last session does not stop the new one", () => {
+  it("@S02 a late end from the last session does not stop the new one", () => {
     const { log, on } = spy();
     const s = oneSession(on);
     s.end();
@@ -72,7 +72,7 @@ describe("one listening session", () => {
     expect(log).toEqual(["heard how far", "ended"]);
   });
 
-  it("[S02] a real fault counts even before the start, and only once", () => {
+  it("@S02 a real fault counts even before the start, and only once", () => {
     const { log, on } = spy();
     const s = oneSession(on);
     s.error("busy");
@@ -81,7 +81,7 @@ describe("one listening session", () => {
     expect(log).toEqual(["failed busy"]);
   });
 
-  it("[S02] a recogniser that never starts is given up, and a dropped session stays quiet", () => {
+  it("@S02 a recogniser that never starts is given up, and a dropped session stays quiet", () => {
     const a = spy();
     oneSession(a.on);
     const b = spy();
@@ -91,7 +91,7 @@ describe("one listening session", () => {
     expect(b.log).toEqual([]);
   });
 
-  it("[S02] uses the region that is installed when the wanted one is missing", () => {
+  it("@S02 uses the region that is installed when the wanted one is missing", () => {
     expect(packFor("en", "en-GB", ["en-US", "en_GB"])).toBe("en_GB");
     expect(packFor("en", "en-GB", ["ms-MY", "en-US"])).toBe("en-US");
     expect(packFor("ms", "ms-MY", ["en-US"])).toBeNull();
@@ -99,13 +99,13 @@ describe("one listening session", () => {
 });
 
 describe("microphone health", () => {
-  it("[S02] words the caddy told the golfer to say are obeyed, while its own sentence is still ignored", () => {
+  it("@S02 words the caddy told the golfer to say are obeyed, while its own sentence is still ignored", () => {
     const said = [{ text: 'The forecast needs the internet. Say "turn on online answers", and I\'ll check it.', ts: 0 }];
     expect(isEcho("turn on online answers", said, 1000)).toBe(false);
     expect(isEcho("turn on online answers and I'll check it", said, 1000)).toBe(true);
   });
 
-  it("[S02] silence never counts as a fault", () => {
+  it("@S02 silence never counts as a fault", () => {
     let h = micFresh();
     for (let i = 0; i < 50; i++) h = micStep(h, { error: "no-speech", heard: false, lasted: 5000 });
     expect(h).toEqual(micFresh());
@@ -113,7 +113,7 @@ describe("microphone health", () => {
     expect(isSilence("busy")).toBe(false);
   });
 
-  it("[S02] repeated faults reach the limit, and being heard clears them", () => {
+  it("@S02 repeated faults reach the limit, and being heard clears them", () => {
     let h = micFresh();
     for (let i = 0; i < MAX_FAULTS; i++) h = micStep(h, { error: "client", heard: false, lasted: 100 });
     expect(h.hard).toBe(MAX_FAULTS);
@@ -121,7 +121,7 @@ describe("microphone health", () => {
     expect(micStep(h, { error: null, heard: true, lasted: 900 })).toEqual({ hard: 0, quick: 0, single: true });
   });
 
-  it("[S02] sessions that keep ending at once fall back to one phrase at a time", () => {
+  it("@S02 sessions that keep ending at once fall back to one phrase at a time", () => {
     let h = micFresh();
     for (let i = 0; i < 3; i++) h = micStep(h, { error: null, heard: false, lasted: 200 });
     expect(h.single).toBe(true);
@@ -130,7 +130,7 @@ describe("microphone health", () => {
 });
 
 describe("demo controls", () => {
-  it("[M10] a control gives a new position at once, not at the next second", () => {
+  it("@M10 a control gives a new position at once, not at the next second", () => {
     const g = new WalkGps();
     g.setLine([{ lat: 3, lng: 101 }, { lat: 3.003, lng: 101 }]);
     const got: Fix[] = [];
@@ -147,7 +147,7 @@ describe("demo controls", () => {
 });
 
 describe("large histories", () => {
-  it("[M08] drift over a full shot history stays quick", () => {
+  it("@M08 drift over a full shot history stays quick", () => {
     vi.useRealTimers();
     const shots = Array.from({ length: 2000 }, (_, i) => ({ club: "7 iron", length: i < 1995 ? 140 + (i % 5) : 110, side: 0, ts: i }));
     const t = performance.now();

@@ -9,7 +9,7 @@ import { radius } from "../ui/theme";
 import { playOrder, playingHandicap, holeLength } from "../core/course";
 import { cellKey, scoreName } from "../core/round";
 import { adviceExpired, isOffHole, readHole, pinPoint, shotProblem, steady, viaPoint, type Reading } from "../core/distance";
-import { clubAdvice, distancesMessage, hazardsMessage, layupMessage, teeStrategy, untestedTee } from "../core/caddy";
+import { spokenWhy, clubAdvice, weighClubs, distancesMessage, hazardsMessage, layupMessage, teeStrategy, untestedTee } from "../core/caddy";
 import { tendency } from "../core/twin";
 import type { Message } from "../core/outbox";
 import { PHRASES } from "../core/phrases";
@@ -243,14 +243,17 @@ function Hole() {
     return { m, r: m === model ? rd : readHole(hole, app.fixes, app.pin, m ? { mean: m.mean, sd: m.sd, across: m.across } : null) };
   };
   const ask = async (name?: string): Promise<string> => {
-    const { m: cm, r: cr } = readFor(name);
+    // NHR: with no club named, the nearest four are weighed: average miss, water, out of bounds and sand
+    const choices = rd ? weighClubs(app.models, rd.pin, (m) => readHole(hole, app.fixes, app.pin, { mean: m.mean, sd: m.sd, across: m.across })) : [];
+    const wise = name ?? choices[0]?.model.club;
+    const { m: cm, r: cr } = readFor(wise);
     if (!cr || !cm) {
       if (cr) app.flash("Pick a club");
       else setStuck(true);
       return cr ? "Pick a club first." : noFix;
     }
-    if (name) setClub(name);
-    const m0 = clubAdvice(cr, app.models, s, cm.club);
+    if (wise) setClub(wise);
+    const m0 = clubAdvice(cr, app.models, s, cm.club, choices);
     const m = m0 ? await app.wordOnline(m0, cr.poor) : null;
     if (!m) return s.lang === "ms" ? "Tiada nasihat untuk pukulan ini." : "No advice for this shot.";
     const res = tell(m);
@@ -281,7 +284,7 @@ function Hole() {
       const m = layupMessage(rd, app.models, s);
       return m ? spoken(tell(m)) : ms ? "Anda boleh sampai ke green dari sini." : "You can reach the green from here.";
     },
-    why: () => (said?.why.length ? (setWhy(true), said.why.slice(0, 2).join(" ")) : ms ? "Tanya kayu dahulu, kemudian tanya kenapa." : "Ask for a club first, then ask why."),
+    why: () => (said?.why.length ? (setWhy(true), spokenWhy(said.why)) : ms ? "Tanya kayu dahulu, kemudian tanya kenapa." : "Ask for a club first, then ask why."),
     score: async (c) => {
       await app.score(c.playerId, hole.n, c.strokes, { source: "voice" });
       const text = ms ? `Disimpan. ${c.name}, ${c.strokes}.` : `Saved. ${c.name}, ${c.strokes} on hole ${hole.n}.`;

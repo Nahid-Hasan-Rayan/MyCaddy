@@ -9,6 +9,8 @@ import * as Sharing from "expo-sharing";
 import { getRandomBytes } from "expo-crypto";
 import { File, Paths } from "expo-file-system";
 import { Share as RNShare } from "react-native";
+import { clearest, spokenText } from "../core/voicePack";
+import { CalmVoice } from "./calmVoice";
 import type { Clock, Fix, Gps, Haptic, Share, Speaker, Store, StoredEvent } from "../ports";
 
 // NHR: clock
@@ -139,21 +141,49 @@ export const gps: Gps = {
   },
 };
 
-// NHR: speaker; rate is set from the voice controls ("slower", "faster")
+let said = 0;
+// NHR: ends the reply being spoken, so whoever waits for it is told at once when it is cut short
+let finish: (() => void) | null = null;
+const calm = new CalmVoice();
+const chosen: Record<string, string | undefined> = {};
+// NHR: look once for the clearest voice that is kept on the phone
+async function phoneVoice(locale: string): Promise<string | undefined> {
+  if (!(locale in chosen)) chosen[locale] = clearest(await Speech.getAvailableVoicesAsync().catch(() => []), locale);
+  return chosen[locale];
+}
+
+// NHR: speaker: the caddy's own voice when every word was recorded, otherwise the clearest voice on the phone, a little slower than its default
 export const speaker: Speaker = {
   rate: 1,
+  calm: true,
   say(text, lang, done) {
-    Speech.stop();
+    this.stop();
     let once = false;
     const end = () => {
       if (once) return;
       once = true;
+      if (finish === end) finish = null;
       done?.();
     };
-    Speech.speak(text, { language: lang === "ms" ? "ms-MY" : "en-GB", rate: this.rate ?? 1, onDone: end, onStopped: end, onError: end });
+    finish = end;
+    const mine = ++said;
+    const phone = async () => {
+      const locale = lang === "ms" ? "ms-MY" : "en-GB";
+      const voice = await phoneVoice(locale);
+      if (mine !== said) return end();
+      Speech.speak(spokenText(text), { language: locale, voice, rate: (this.rate ?? 1) * 0.92, onDone: end, onStopped: end, onError: end });
+    };
+    if (this.calm && lang === "en" && calm.knows(text)) void calm.say(text, this.rate ?? 1, end, () => void phone());
+    else void phone();
   },
   stop() {
-    Speech.stop();
+    said++;
+    calm.stop();
+    void Speech.stop();
+    finish?.();
+  },
+  prepare() {
+    calm.prepare();
   },
 };
 

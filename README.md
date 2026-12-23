@@ -238,6 +238,15 @@ flowchart LR
 - **Conversation**: small talk, the time and Rules facts with no signal. Forecast, look-ups and open talk online, off by default and blocked in Competition except the forecast (Rule 4.3a(2)).
 - Research behind it, and which earbuds, watches and glasses work: [docs/CADDY-TALK.md](docs/CADDY-TALK.md).
 
+**New in v0.13.0: understands, learns and speaks for itself, offline**
+
+- **A model of its own on the phone.** 228 golf answers (Rules, etiquette, scoring, technique, strategy, equipment, heat and storms, and the app itself) and 38 requests, asked in your own words. On 107 questions it had never seen, 79 were right at once and 17 more were offered as "did you mean"; v0.12.1 got 7.
+- **"I haven't learned that yet."** It says so, keeps the question, and learns the answer when you tell it. A yes to "did you mean" teaches it your wording.
+- **A wiser club.** The nearest four are weighed by your average miss, water, out of bounds and sand. "Why" compares them.
+- **One honest lesson.** "What should I work on?" answers from your own shots, or says there are too few.
+- **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
+- How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
+
 **New in v0.12.1: tested from the start, and lighter**
 
 - **Every control on 22 screens and states was pressed by a script** in a browser build, along with full flows: setup, a round killed and reopened, a two-phone group, faults of the microphone and of GPS.
@@ -294,7 +303,7 @@ Hardening, all tested: six-character codes without confusable letters, organiser
 
 The demo walk maps a real walk onto the real hole. With $L$ the hole length and $S$ the space available (12 m for a classroom), each real metre becomes $L/S$ metres on the hole. Movement comes from the **step counter** (works indoors), **GPS** on a field, or **buttons**. The **compass** steers: the way the phone faces at the start points at the green, so turning in the room turns you on the hole, and an arrow on the map shows where you face. Turn buttons cover a phone without a compass. Wherever you are, the demo puts you on the course. Everything after that, including distances, margin, hazards, advice and the rules gate, is the normal engine.
 
-**Demo data** loads a seeded sample golfer, so every feature has something to show: 260 logged shots, tee patterns on holes 1 and 5, a drifting 7-iron, tee-club history, practice, recall and simulated playing partners who card a score after yours. It is stored apart from the golfer's own data and switched off with one tap. **Practise a scene** in the safety centre simulates a storm (flash, then thunder 8 seconds later), heat, a late tee time and low battery, each labelled as simulated. The **Classroom demo guide** walks through 18 scenes, each set up with one tap.
+**Demo data** loads a seeded sample golfer, so every feature has something to show: 260 logged shots, tee patterns on holes 1 and 5, a drifting 7-iron, tee-club history, practice, recall and simulated playing partners who card a score after yours. It is stored apart from the golfer's own data and switched off with one tap. **Practise a scene** in the safety centre simulates a storm (flash, then thunder 8 seconds later), heat, a late tee time and low battery, each labelled as simulated. The **Classroom demo guide** walks through 19 scenes, each set up with one tap.
 
 ---
 

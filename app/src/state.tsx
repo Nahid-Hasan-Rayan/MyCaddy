@@ -579,6 +579,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       return;
     }
     ports.speaker.rate = settings.voice.rate;
+    ports.speaker.calm = settings.voice.calm;
     // NHR: done runs once, when speech ends or after a generous time limit if the phone never says it ended
     let once = false;
     const end = () => {
@@ -588,7 +589,14 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     };
     setTimeout(end, 2500 + (text.length * 95) / settings.voice.rate);
     ports.speaker.say(text, settings.lang, end);
-  }, [settings.speak, settings.lang, settings.voice.rate, ports]);
+  }, [settings.speak, settings.lang, settings.voice.rate, settings.voice.calm, ports]);
+
+  // NHR: safety and other messages that speak by themselves use the same voice and speed
+  useEffect(() => {
+    ports.speaker.rate = settings.voice.rate;
+    ports.speaker.calm = settings.voice.calm;
+    if (settings.speak && settings.voice.calm) ports.speaker.prepare?.();
+  }, [settings.speak, settings.voice.rate, settings.voice.calm, ports]);
 
   const stopSpeaking = useCallback(() => ports.speaker.stop(), [ports]);
 
@@ -655,7 +663,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     };
     if (memoryTimer.current) clearTimeout(memoryTimer.current);
     // NHR: what the golfer asked to keep is saved at once; the running conversation waits a moment and is saved in one go
-    if (next.notes !== old.notes || next.facts !== old.facts || next.words !== old.words) save();
+    if (next.notes !== old.notes || next.facts !== old.facts || next.words !== old.words || next.asked !== old.asked || next.taught !== old.taught || next.phrases !== old.phrases) save();
     else memoryTimer.current = setTimeout(save, 4000);
   }, [ports, flash]);
 

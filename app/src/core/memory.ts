@@ -24,12 +24,16 @@ export const Memory = z.object({
   habits: z.record(z.string(), z.number()).default({}),
   // NHR: the golfer's own words for a request; n counts how often the pair was seen, taught pairs count at once
   words: z.record(z.string(), z.object({ means: z.string().max(80), n: z.number() })).default({}),
+  // NHR: questions the caddy could not answer, answers the golfer taught, and wordings the golfer confirmed
+  asked: z.array(z.object({ ts: z.number(), q: z.string().max(TEXT_MAX) })).default([]),
+  taught: z.array(z.object({ ts: z.number(), q: z.string().max(TEXT_MAX), a: z.string().max(TEXT_MAX), topic: z.enum(["golf", "life"]) })).default([]),
+  phrases: z.array(z.object({ text: z.string().max(TEXT_MAX), id: z.string().max(40) })).default([]),
 });
 // NHR: memory type
 export type Memory = z.infer<typeof Memory>;
 
 // NHR: an empty memory, also used when a stored record cannot be read
-export const emptyMemory = (): Memory => ({ notes: [], facts: [], journal: [], habits: {}, words: {} });
+export const emptyMemory = (): Memory => ({ notes: [], facts: [], journal: [], habits: {}, words: {}, asked: [], taught: [], phrases: [] });
 // NHR: read memory from the store
 export function readMemory(raw: unknown): Memory {
   const r = Memory.safeParse(raw ?? {});
@@ -109,7 +113,7 @@ export function recall(m: Memory, query: string, limit = 3): Note[] {
 
 // NHR: forget the last note, everything, or whatever matches some words; returns how many things went
 export function forget(m: Memory, what: "last" | "all" | "match", query = ""): { memory: Memory; gone: number } {
-  if (what === "all") return { memory: emptyMemory(), gone: m.notes.length + m.facts.length };
+  if (what === "all") return { memory: emptyMemory(), gone: m.notes.length + m.facts.length + m.taught.length };
   if (what === "last") return { memory: { ...m, notes: m.notes.slice(0, -1) }, gone: Math.min(1, m.notes.length) };
   const q = tokens(query);
   if (!q.length) return { memory: m, gone: 0 };
@@ -120,7 +124,8 @@ export function forget(m: Memory, what: "last" | "all" | "match", query = ""): {
   const notes = m.notes.filter((n) => !hit(n.text));
   const facts = m.facts.filter((f) => !hit(`${f.kind} ${f.subject} ${f.value}`));
   const journal = m.journal.filter((j) => !hit(j.me) && !hit(j.caddy));
-  return { memory: { ...m, notes, facts, journal }, gone: m.notes.length - notes.length + m.facts.length - facts.length };
+  const taught = m.taught.filter((x) => !hit(`${x.q} ${x.a}`));
+  return { memory: { ...m, notes, facts, journal, taught, asked: m.asked.filter((x) => !hit(x.q)) }, gone: m.notes.length - notes.length + m.facts.length - facts.length + m.taught.length - taught.length };
 }
 
 // NHR: write down one exchange; lines with secrets or health details are left out
