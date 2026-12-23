@@ -2,7 +2,7 @@
   "expo": {
     "name": "MyCaddy",
     "slug": "mycaddy",
-    "version": "0.15.1",
+    "version": "0.15.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,7 +11,7 @@
     "android": {
       "package": "my.nhr.mycaddy",
       "allowBackup": false,
-      "versionCode": 1501,
+      "versionCode": 1502,
       "adaptiveIcon": { "foregroundImage": "./assets/android-icon-foreground.png", "monochromeImage": "./assets/android-icon-monochrome.png", "backgroundColor": "#0a5a45" },
       "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "VIBRATE", "RECORD_AUDIO", "ACTIVITY_RECOGNITION"],
       "blockedPermissions": ["android.permission.READ_CONTACTS", "android.permission.ACCESS_BACKGROUND_LOCATION", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]

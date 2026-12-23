@@ -247,6 +247,13 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.15.2: it hears you, or says why not**
+
+- **Speak after the buzz.** The page that learns the name used to say "speak" before the microphone was open, so three quick letters were lost. It now waits, buzzes, and shows how loud you are.
+- **Words are no longer dropped** when the phone ends a phrase with a blank result.
+- **A second way of listening** is tried by itself when the first hears sound but gives no words.
+- **The real reason is shown**: microphone access off, another app using it, a busy speech service, or sound with no words. **Share the voice check** (Me, Voice, "Teach it how I say NHR") lists what the speech service did. It holds the spellings heard on that page, and nothing else you said.
+
 **New in v0.15.1: say NHR**
 
 - **It asks once** whether to start when you say "NHR", and then waits for the name whenever the app is open and the screen is on. A bar shows that it is waiting, that it heard the name, or why it cannot listen. Off is always one tap away.

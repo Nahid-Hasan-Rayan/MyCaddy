@@ -2,6 +2,7 @@
 // wake.ts: waits for the caddy's name with one long listening session, and hands over what was said from the name on
 import type { Heard, Recognizer, Unavailable } from "./listen";
 import { calledIn } from "./mishear";
+import { everHeard } from "./voiceLog";
 import { isEcho, MAX_FAULTS, micFresh, micStep } from "./session";
 
 // NHR: what the waiting microphone is doing: off, waiting, name heard and still listening, or the reason it cannot
@@ -11,6 +12,8 @@ export type Waiting = "off" | "waiting" | "called" | Unavailable | "keeps_stoppi
 export const PAUSE_MS = 1600;
 // NHR: a quiet session is started afresh now and then, in case the phone stopped listening without telling
 export const RENEW_MS = 120_000;
+// NHR: until this phone has given its first word, a session is renewed sooner, so another way of listening gets its turn
+export const FIRST_MS = 20_000;
 
 export interface WakeParts {
   mic: Recognizer;
@@ -89,7 +92,7 @@ export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
       ended: () => finish(null),
       failed: (w) => finish(w),
     }, { continuous: !health.single });
-    renew = setTimeout(() => !called && again(100), RENEW_MS);
+    renew = setTimeout(() => !called && again(100), everHeard() ? RENEW_MS : FIRST_MS);
   };
 
   void open();

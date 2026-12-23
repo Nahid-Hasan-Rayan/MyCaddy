@@ -17,16 +17,20 @@ export interface ListenOptions {
   record?: boolean;
   // NHR: keep one listening session open through silence; no start and stop sound, and less battery than restarting
   continuous?: boolean;
+  // NHR: use the long session even when it has given no words before, for the voice check
+  sure?: boolean;
 }
 
 // NHR: recognizer port; speech is turned into text on the phone only, never sent to a server
 export interface Recognizer {
   ready(lang: "en" | "ms"): Promise<{ ok: true } | { ok: false; why: Unavailable }>;
-  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void }, opts?: ListenOptions): () => void;
+  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void }, opts?: ListenOptions): () => void;
   // NHR: ask the phone to download offline speech; false when the phone cannot offer it
   getPack?(lang: "en" | "ms"): Promise<boolean>;
   // NHR: whether this phone can keep the sound for voice ID (Android 13 and later)
   canRecord?(): boolean;
+  // NHR: facts about this phone's speech service, for the voice check the golfer can share
+  about?(): Promise<string[]>;
 }
 
 // NHR: names and number words help the recogniser pick "Ayham four" over "I am for"
