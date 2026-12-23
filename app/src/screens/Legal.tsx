@@ -1,6 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // Legal.tsx: read the terms and privacy notice in English or Malay, and accept a new version
 import React, { useState } from "react";
+import { useOnTop } from "../ui/onTop";
 import { Modal, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../state";
@@ -31,8 +32,9 @@ export function LegalReader({ kind, onClose }: { kind: LegalKind | null; onClose
   const { p } = useLook();
   const { top, bottom } = useSafeAreaInsets();
   const [lang, setLang] = useState<LegalLang>(app.settings.lang);
+  const up = useOnTop(kind !== null);
   return (
-    <Modal visible={kind !== null} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={up} animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: p.bg, paddingTop: top }}>
         <Row style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
           <IconButton name="back" label="Close" onPress={onClose} />

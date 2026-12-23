@@ -1,0 +1,5 @@
+<!-- NHR - Nahid Hasan Rayan -->
+<!-- AndroidManifest.xml: the microphone is the only thing the ears need -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+</manifest>

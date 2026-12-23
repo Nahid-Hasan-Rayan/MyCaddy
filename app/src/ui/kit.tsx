@@ -1,9 +1,10 @@
 // NHR - Nahid Hasan Rayan
 // kit.tsx: the shared building blocks; 48 dp touch targets, scaled text, theme colours
 import React, { createContext, memo, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signal, useSignal, type Signal } from "../live";
+import { useOnTop } from "./onTop";
 import { smooth } from "../core/smooth";
 import { useSpokenScroll } from "./spokenScroll";
 import { NUMERALS, PALETTES, radius, space, TOUCH, type, type Palette } from "./theme";
@@ -230,19 +231,24 @@ export function Badge({ text, tone = "normal" }: { text: string; tone?: "normal"
 // NHR: row component
 export const Row = ({ children, gap = space.sm, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) => <View style={[{ flexDirection: "row", alignItems: "center", gap }, style]}>{children}</View>;
 
+// NHR: Android makes room for the keyboard by itself; an iPhone lays it over the page, so the page is lifted
+export const KeyboardRoom = ({ children, offset = 0 }: { children: ReactNode; offset?: number }) => (Platform.OS === "ios" ? <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={offset} style={{ flex: 1 }}>{children}</KeyboardAvoidingView> : <>{children}</>);
+
 // NHR: sheet component
 export function Sheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
   const { p } = useLook();
   const { bottom } = useSafeAreaInsets();
-  const shown = useContext(OnShow) && open;
+  const shown = useOnTop(useContext(OnShow) && open);
   const scroll = useSpokenScroll(shown);
   return (
     <Modal visible={shown} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardRoom>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
       <View style={[styles.sheet, { backgroundColor: p.bg, paddingBottom: space.lg + bottom }]}>
         <View style={[styles.grab, { backgroundColor: p.line }]} />
         <ScrollView {...scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
       </View>
+      </KeyboardRoom>
       <Toast bottom={24 + bottom} />
     </Modal>
   );

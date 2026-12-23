@@ -27,6 +27,8 @@ export interface Recognizer {
   listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void }, opts?: ListenOptions): () => void;
   // NHR: ask the phone to download offline speech; false when the phone cannot offer it
   getPack?(lang: "en" | "ms"): Promise<boolean>;
+  // NHR: load the speech engine ahead of the first use
+  warm?(lang: "en" | "ms"): Promise<void>;
   // NHR: whether this phone can keep the sound for voice ID (Android 13 and later)
   canRecord?(): boolean;
   // NHR: facts about this phone's speech service, for the voice check the golfer can share

@@ -32,6 +32,8 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npm ci
         working-directory: app
+      # NHR: the app's own speech engine and its model are too big for the repository; each file is checked against its fingerprint
+      - run: node tools/ears/get.mjs
       # NHR: call notes need notification access, and Play Protect blocks downloads that ask for it,
       # so the public build leaves that code out completely
       - name: add call notes
@@ -63,6 +65,12 @@ jobs:
           fi
           ./gradlew assembleRelease --no-daemon
           rm -f "$RUNNER_TEMP/release.p12" ~/.gradle/gradle.properties
+      - name: the app has its own ears
+        run: |
+          unzip -l app/android/app/build/outputs/apk/release/app-release.apk > files.txt
+          grep -q "assets/ears/encoder.onnx" files.txt
+          grep -q "lib/arm64-v8a/libsherpa-onnx-jni.so" files.txt
+          unzip -p app/android/app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -ac 'my/nhr/ears/EarsModule'
       - name: who signed it
         run: |
           signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)

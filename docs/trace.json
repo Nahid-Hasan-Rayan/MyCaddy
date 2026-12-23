@@ -1159,6 +1159,12 @@
   },
   {
     "tag": "M07",
+    "title": "@M07 on an iPhone the newest sheet is on top, and a safety alert is above every sheet",
+    "file": "app/test/ownEars.test.ts",
+    "line": 72
+  },
+  {
+    "tag": "M07",
     "title": "@M07 every simulated ball is counted once and the shares add up to one",
     "file": "app/test/smart.test.ts",
     "line": 75
@@ -2908,6 +2914,36 @@
     "title": "@S02 change your voice changes the voice",
     "file": "app/test/oneVoice.test.ts",
     "line": 83
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 passes on what was heard, without the marks the engine puts before a sentence",
+    "file": "app/test/ownEars.test.ts",
+    "line": 24
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a late word from an old session is dropped, and closing is final",
+    "file": "app/test/ownEars.test.ts",
+    "line": 38
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 says why it ended, and gives the sound for voice ID before the words",
+    "file": "app/test/ownEars.test.ts",
+    "line": 50
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the name is found in every spelling the engine gave for real spoken clips, and not in talk",
+    "file": "app/test/ownEars.test.ts",
+    "line": 64
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 golf words the engine half caught are put right, and whole sentences are left alone",
+    "file": "app/test/ownEars.test.ts",
+    "line": 68
   },
   {
     "tag": "S02",

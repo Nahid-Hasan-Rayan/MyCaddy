@@ -11,6 +11,22 @@ const FIXES: [RegExp, string][] = [
   [/\b(three|four|five|six|seven|eight|nine|[3-9]) (?:iran|irene|ion)\b/gi, "$1 iron"],
   [/\bpitching which\b/gi, "pitching wedge"],
   [/\bsand which\b/gi, "sand wedge"],
+  // NHR: how the app's own engine writes golf words it did not catch cleanly
+  [/^(nhr|caddy)[ ,]*(?:how )?(?:for|far|fur|have|have a|have far|how fall|hawfa|haffa|hafa|huffa|huffle|huff|hoffer|halfa)$/i, "$1 how far"],
+  [/^(?:how for|how fur|hawfa|haffa|huffle)$/i, "how far"],
+  [/\b(double|triple|a) (?:bog[iy]e?|bugie|bugy|boogey|boogie|boge|bugger|body|boggy|bogy|bogie)\b/gi, "$1 bogey"],
+  [/\b(?:school|score|goal) ?(?:card|kad|kart|car|coat|curd|cart|guard|code|cord)s?\b/gi, "scorecard"],
+  [/\b(what|which|that|this) (?:clutch|clip|cup|culture|cub|plub)\b/gi, "$1 club"],
+  [/\b(got|made|had) (?:day|they|the) (three|four|five|six|seven|eight|nine)\b/gi, "$1 a $2"],
+  [/\b(round|start(?:ed)?) (?:a )?(?:run|around)$/i, "start a round"],
+  [/\b(nhr,? )started (?:a )?round\b/i, "$1start a round"],
+  [/\b(?:witch|which) ?(?:club|clip|clop|clap|col|help|clubs)\b/gi, "which club"],
+  [/\b(what(?:'s| is|'s) (?:a|an|he,?)|made a|got a|for a) (?:buddy|baby|baddie|bertie|birdy|body)\b/gi, "$1 birdie"],
+  [/\bhit (?:a ?dr(?:il|o|aw|all|awer)|a drawer)\b/gi, "hit a draw"],
+  [/\b(?:i've )?open(?:ed)? my back\b/gi, "open my bag"],
+  [/\bhow (?:dry|do you i) (hit|play|get)\b/gi, "how do i $1"],
+  [/\bis (?:it|a|the) (?:a )?going to (?:rain|reign|ring|rein|re|read|ray|run)$/i, "is it going to rain"],
+  [/\bnext (?:toll|hall|tool|whole)\b/gi, "next hole"],
   [/\bhow (?:for|fire) (is it|to the (?:pin|green|flag))\b/gi, "how far $1"],
 ];
 
@@ -20,9 +36,9 @@ const H = "(?:h|aitch|haitch|hatch|age|each|itch|edge|eight|hey)";
 const R = "(?:r|are|our|ar|or|hour|ah)";
 const HI = "(?:(?:hey|hi|ok|okay|yo|hello)[ ,]+)?";
 // NHR: spellings that can be nothing else, wherever they stand in a sentence
-const CLEAR = String.raw`(?:n\.? ?h\.? ?r|en ?h\.? ?r|n ?hr|n ?(?:aitch|haitch) ?${R}|(?:and|in|an|any|end|en) hr|nhra)`;
+const CLEAR = String.raw`(?:n\.? ?h\.? ?r|en ?h\.? ?r|n ?hr|n ?(?:aitch|haitch) ?${R}|(?:and|in|an|any|end|en) hr|[a-z]{0,2}[nmd]hr[a-z]?|[ie]n ?har)`;
 // NHR: spellings that could also be ordinary words, so they count only at the start of what was said
-const LOOSE = String.raw`(?:${CLEAR}|${N} (?:h|aitch|haitch|age|each) (?:r|are|our|ar)|n ?${H} ?${R}|nh ${R}|nh|nhl|nhs|hr|h r)`;
+const LOOSE = String.raw`(?:${CLEAR}|${N} (?:h|aitch|haitch|age|each) (?:r|are|our|ar)|n ?${H} ?${R}|nh ${R}|(?:in|an|and) each (?:of|al|all|are|our)(?! (?:the|these|those|them|us|my|our|you|your|of)\b)|nh|nhl|nhs|hr|h r)`;
 const START = new RegExp(String.raw`^(${HI})${LOOSE}\b\.?(?!'s)`, "i");
 const ANYWHERE = new RegExp(String.raw`\b${CLEAR}\b\.?(?!'s)`, "i");
 
@@ -38,6 +54,8 @@ function ownAt(text: string, atStart: boolean): [number, number] | null {
   }
   return null;
 }
+// NHR: the name said alone, taken for a word
+const ALONE = /^(?:(?:and|an|a|in) (?:nature|nateshaw)|energ|enhance)[.?!]*$/i;
 const isNhr = (name: string) => name.trim().toUpperCase() === "NHR";
 
 // NHR: write the caddy's name the way it is spelled when it was heard as something else at the start
@@ -45,6 +63,7 @@ export function nameHeard(text: string, caddyName: string): string {
   const t = text.trim();
   const o = ownAt(t, true);
   if (o) return `${t.slice(0, o[0])}${caddyName}${t.slice(o[1])}`;
+  if (isNhr(caddyName) && ALONE.test(t)) return caddyName;
   return isNhr(caddyName) ? t.replace(START, "$1NHR") : text;
 }
 

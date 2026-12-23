@@ -47,6 +47,7 @@ function codeWhy(code: string): string {
   if (code === "audio-capture") return "Another app is using the microphone. Close it, then try again.";
   if (code === "busy" || code === "too-many-requests" || code === "client") return "The phone's speech service is busy. Wait a few seconds, then try again.";
   if (code === "service-not-allowed" || code === "not-allowed") return "The microphone is not allowed. Open the phone's settings, Apps, MyCaddy, Permissions, and allow it.";
+  if (code === "engine" || code === "no-start") return "The speech engine did not start. Close the app fully and open it again.";
   if (code === "language-not-supported") return "Offline English speech is not installed on this phone.";
   if (code === "network") return "The phone's speech service stopped answering. Restart the phone, then try again.";
   return `The phone's speech service gave an error (${code}). Try again, and share the voice check if it stays.`;

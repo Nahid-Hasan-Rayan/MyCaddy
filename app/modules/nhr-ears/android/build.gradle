@@ -1,0 +1,26 @@
+// NHR - Nahid Hasan Rayan
+// build.gradle: builds the app's own ears; the engine and its model are fetched and checked by tools/ears/get.mjs first
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'my.nhr'
+version = '1.0.0'
+
+android {
+  namespace "my.nhr.ears"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  implementation files('libs/sherpa.jar')
+}
+
+// NHR: a build without the engine would install and then hear nothing, so it stops here instead
+if (!file('libs/sherpa.jar').exists() || !file('src/main/assets/ears/encoder.onnx').exists()) {
+  throw new GradleException('The speech engine is missing. Run: node tools/ears/get.mjs')
+}

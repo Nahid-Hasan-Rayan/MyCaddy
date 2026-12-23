@@ -247,6 +247,13 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.16.0: its own ears**
+
+- **MyCaddy no longer needs the phone's speech service.** English speech is understood by an engine inside the Android app. It opens the microphone itself, never beeps, has no gaps, needs no language pack and works in airplane mode. The app is about 80 MB bigger for it.
+- **Tested with sound, not only with text.** Clips of 109 computer-made voices, many with added wind noise, were played into the same engine and settings the phone runs. See `docs/evidence/ears.md`.
+- **If the engine cannot load**, the phone's own on-device service takes over. Malay still uses that service.
+- **iPhone groundwork.** Text boxes stay above the keyboard, a safety alert is never hidden behind an open sheet, and the `ios-app` action builds the app, starts it on a simulated iPhone and keeps an unsigned copy. It uses Apple's on-device speech. It has not been tested on a real iPhone.
+
 **New in v0.15.2: it hears you, or says why not**
 
 - **Speak after the buzz.** The page that learns the name used to say "speak" before the microphone was open, so three quick letters were lost. It now waits, buzzes, and shows how loud you are.
