@@ -247,6 +247,14 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.15.1: say NHR**
+
+- **It asks once** whether to start when you say "NHR", and then waits for the name whenever the app is open and the screen is on. A bar shows that it is waiting, that it heard the name, or why it cannot listen. Off is always one tap away.
+- **It learns how you say it.** Phones write three spoken letters in many ways. Say the name three times and the spelling your phone uses is kept, never the sound.
+- **One long listen, no gaps.** The wait used to be many short ones, and the name was missed in between.
+- **No name needed inside a talk.** For 20 seconds after an answer, whatever you say next is taken as part of it.
+- **Fixed:** the first request after waking, or typed on the Caddy page, was sometimes refused with "I can't do that from here yet".
+
 **New in v0.15.0: quick again, and a new look**
 
 - **The pause is gone.** Working out hazard risk took about 50 to 85 ms for each GPS fix on a server running the phone's own script engine, longer on a phone, and up to five times a second in the demo walk. Taps had to wait behind it. The same number now comes from an exact formula in under 1 ms, and "What club?" from about 250 ms to under 2 ms.

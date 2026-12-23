@@ -17,7 +17,7 @@ const TAB_WORD: Record<Tab, [string, string]> = { play: ["Play", "Main"], improv
 const VIEW_WORD: Record<string, [string, string]> = { hole: ["The hole", "Lubang"], scorecard: ["Scorecard", "Kad skor"], bag: ["Your bag", "Beg anda"], practice: ["Practice", "Latihan"], tees: ["Best club off each tee", "Kayu terbaik dari tee"], recall: ["Recall questions", "Soalan ingatan"], plan: ["Shot plan", "Pelan pukulan"] };
 
 // NHR: registers the app-wide handlers at the lowest priority, so a screen that can answer always does first
-export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, closeTop }: { setTab: (t: Tab) => void; openSafety: () => void; openVoiceSetup: () => void; openMemory: () => void; closeTop: () => boolean }) {
+export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, openName, closeTop }: { setTab: (t: Tab) => void; openSafety: () => void; openVoiceSetup: () => void; openMemory: () => void; openName: () => void; closeTop: () => boolean }) {
   const app = useApp();
   const hub = useVoiceHub();
   const s = app.settings;
@@ -49,6 +49,7 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, cl
       if (c.what === "safety") return (openSafety(), ms ? "Pusat keselamatan." : "Safety centre.");
       if (c.what === "guide") return (app.setGuide(true), ms ? "Panduan demo kelas." : "Classroom demo guide.");
       if (c.what === "voice") return (openVoiceSetup(), ms ? "Tetapan ID suara." : "Voice ID setup.");
+      if (c.what === "name") return (openName(), ms ? "Kata nama saya beberapa kali." : "Say my name a few times.");
       if (c.what === "memory") return (openMemory(), ms ? "Ini yang saya ingat." : "Here is what I remember.");
       setTab(c.what === "terms" || c.what === "privacy" ? "me" : "play");
       return RETRY;

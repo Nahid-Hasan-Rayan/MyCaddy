@@ -13,6 +13,7 @@ import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type Speaker
 import { turns } from "../core/oneVoice";
 import { attend, calledFirst, isEcho, isRepeat, isSilence, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
 import { nameHeard } from "../core/mishear";
+import { waitForName } from "../core/wake";
 import { sayMissed } from "../core/missed";
 import { aboutMe, searchLog, addFact, addNote, addTurn, countHabit, factText, forget, learnPair, recall, shareable, teach, TEACHABLE } from "../core/memory";
 import { keepQuestion, learnAnswer, learnPhrase, unlearnPhrase } from "../brain/learn";
@@ -204,6 +205,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     const before = app.outbox.transcript.length;
     app.outbox.mute = true;
     try {
+      if (t.micOff && s.voice.handsFree) reply = ms ? `Baik. Panggil ${s.caddyName} bila perlu.` : `Okay. Say ${s.caddyName} when you need me.`;
       if (t.gate) reply = gated(t.gate, reply);
       if (t.open) {
         const a = await within(openAnswer(t.open, reply));
@@ -601,54 +603,25 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     },
   }, 2);
 
-  // NHR: hands-free: listen for the caddy's name while no session is running and the app is on screen
+  // NHR: hands-free: wait for the caddy's name while no session is running and the app is on screen
   useEffect(() => {
     if (hub.live || hub.hold || !s.voice.handsFree || !app.mic || !s.onboarded) return;
-    let on = true;
-    let stop: (() => void) | null = null;
-    let active = AppState.currentState === "active";
-    const loop = async () => {
-      if (!on) return;
-      if (!active || speaking.current || app.talking.get()) return void setTimeout(loop, 1500);
-      const r = await app.mic!.ready(lang).catch(() => ({ ok: false as const }));
-      if (!r.ok || !on) return;
-      let text = "";
-      stop = app.mic!.listen(lang, [s.caddyName, "caddy", "hey"], {
-        heard: (h) => {
-          if (h.final) text = h.alternatives.find((a) => named(a, s.caddyName)) ?? "";
-        },
-        ended: () => {
-          stop = null;
-          if (!on) return;
-          if (text) hub.wake(text);
-          else setTimeout(loop, 400);
-        },
-        failed: () => {
-          stop = null;
-          if (on) setTimeout(loop, 1500);
-        },
-      });
-    };
-    const sub = AppState.addEventListener("change", (st) => {
-      active = st === "active";
-      if (!active) {
-        stop?.();
-        stop = null;
-        if (on) setTimeout(loop, 1500);
-      }
+    const w = waitForName({
+      mic: app.mic, lang, name: s.caddyName,
+      free: () => AppState.currentState === "active" && !speaking.current && !app.talking.get(),
+      said: () => saidLately.current,
+      show: hub.waiting.set,
+      wake: (text) => {
+        app.haptic();
+        hub.wake(text);
+      },
     });
-    const hush = app.talking.subscribe(() => {
-      if (!app.talking.get() || !stop) return;
-      stop();
-      stop = null;
-      setTimeout(loop, 1500);
-    });
-    void loop();
+    const sub = AppState.addEventListener("change", w.nudge);
+    const hush = app.talking.subscribe(w.nudge);
     return () => {
-      on = false;
-      hush();
-      stop?.();
       sub.remove();
+      hush();
+      w.stop();
     };
   }, [hub.live, hub.hold, s.voice.handsFree, s.caddyName, lang, s.onboarded]);
 

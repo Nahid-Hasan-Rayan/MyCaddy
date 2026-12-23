@@ -2,6 +2,7 @@
 // voiceHub.tsx: lets each screen answer the voice commands it owns; one place decides who carries out a command
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { signal, useSignal, type Signal } from "./live";
+import type { Waiting } from "./core/wake";
 import type { Command, Tab, View } from "./core/dialog";
 
 // NHR: a handler carries out one command and returns what the caddy should say back, null for nothing,
@@ -44,6 +45,8 @@ interface Hub {
   // NHR: its own signal, so the many changes during a talk redraw only the bar and the conversation
   status: Signal<SessionStatus>;
   setStatus(s: SessionStatus): void;
+  // NHR: whether the caddy waits for its name, and why not when it cannot
+  waiting: Signal<Waiting>;
 }
 
 // NHR: what the microphone session is doing, for the bar at the bottom of the screen
@@ -66,14 +69,15 @@ export const useVoiceStatus = () => useSignal(useVoiceHub().status);
 
 // NHR: register handlers for as long as a screen is on show; the latest values are always used
 export function useVoiceHandlers(h: Handlers, priority = 1) {
-  const hub = useVoiceHub();
+  // NHR: only the register function, which never changes, so the commands are never missing for a moment while a talk starts
+  const { register } = useVoiceHub();
   const ref = useRef(h);
   ref.current = h;
   useEffect(() => {
     const proxy: Handlers = {};
     for (const k of Object.keys(h) as Command["do"][]) (proxy as Record<string, unknown>)[k] = (c: Command) => (ref.current as Record<string, ((x: Command) => unknown) | undefined>)[k]?.(c);
-    return hub.register(proxy, priority);
-  }, [hub, priority, Object.keys(h).sort().join(",")]);
+    return register(proxy, priority);
+  }, [register, priority, Object.keys(h).sort().join(",")]);
 }
 
 // NHR: the view a screen should switch to, for screens with tabs of their own
@@ -96,6 +100,7 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const [live, setLive] = useState(false);
   const [hold, setHold] = useState(false);
   const status = useRef(signal<SessionStatus>({ phase: "idle", line: "" })).current;
+  const waiting = useRef(signal<Waiting>("off")).current;
   const [seed, setSeed] = useState<{ text: string; n: number; typed: boolean } | null>(null);
 
   const register = useCallback((h: Handlers, priority = 1) => {
@@ -133,6 +138,6 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
     setLive(true);
   }, []);
 
-  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith, live, setLive, wake, hold, setHold, status, setStatus: status.set }), [register, run, has, view, requestView, open, seed, openWith, live, wake, hold]);
+  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith, live, setLive, wake, hold, setHold, status, setStatus: status.set, waiting }), [register, run, has, view, requestView, open, seed, openWith, live, wake, hold]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -25,6 +25,7 @@ import { VoiceGlobal } from "./screens/VoiceGlobal";
 import { MicBar } from "./screens/MicBar";
 import { MemoryView } from "./screens/MemoryView";
 import { LogView } from "./screens/LogView";
+import { WakeSetup } from "./screens/WakeSetup";
 import { VoiceSetup } from "./screens/VoiceSetup";
 import { VoiceHubProvider, useVoiceHub } from "./voiceHub";
 
@@ -108,6 +109,7 @@ function Shell() {
   const [voiceSetup, setVoiceSetup] = useState(false);
   const [memory, setMemory] = useState(false);
   const [log, setLog] = useState(false);
+  const [called, setCalled] = useState(false);
   const hub = useVoiceHub();
   // NHR: one tap turns the microphone on and the next turns it off; with "stay on" off, a tap opens the conversation
   const tapMic = () => (!app.settings.voice.stayOn ? hub.setOpen(true) : hub.setLive(!hub.live));
@@ -141,7 +143,7 @@ function Shell() {
           <View style={styles.fill}>
             {TABS.filter((t) => made.has(t)).map((t) => <Page key={t} tab={t} shown={t === shown} />)}
           </View>
-          <MicBar />
+          <MicBar onTeach={() => setCalled(true)} />
           <SafeAreaView edges={["bottom"]} style={[styles.tabs, { borderTopColor: p.line, backgroundColor: p.surface }]}>
             {TABS.map((t) => {
               const on = t === tab;
@@ -156,7 +158,7 @@ function Shell() {
         </>
       )}
       <Safety open={safety} onClose={() => setSafety(false)} />
-      {app.settings.onboarded ? <><Conversation openLog={() => setLog(true)} /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} openMemory={() => setMemory(true)} closeTop={() => { const was = safety || voiceSetup || memory || log; setLog(false); setSafety(false); setVoiceSetup(false); setMemory(false); return was; }} /><MemoryView open={memory} onClose={() => setMemory(false)} onLog={() => { setMemory(false); setLog(true); }} /><LogView open={log} onClose={() => setLog(false)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
+      {app.settings.onboarded ? <><Conversation openLog={() => setLog(true)} /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} openMemory={() => setMemory(true)} openName={() => setCalled(true)} closeTop={() => { const was = safety || voiceSetup || memory || log || called; setCalled(false); setLog(false); setSafety(false); setVoiceSetup(false); setMemory(false); return was; }} /><MemoryView open={memory} onClose={() => setMemory(false)} onLog={() => { setMemory(false); setLog(true); }} /><LogView open={log} onClose={() => setLog(false)} /><WakeSetup open={called} onClose={() => setCalled(false)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
       {app.settings.onboarded ? <DemoGuide open={app.guide} onClose={() => app.setGuide(false)} onGo={setTab} /> : null}
       <Modal visible={!!app.alert} transparent animationType="fade" onRequestClose={app.dismiss}>
         <View style={styles.center}>

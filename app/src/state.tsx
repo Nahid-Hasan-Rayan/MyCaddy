@@ -23,6 +23,7 @@ import { VoiceId } from "./voiceId";
 import { signal, type Signal } from "./live";
 import { word } from "./core/wording";
 import { emptyMemory, readMemory, type Memory } from "./core/memory";
+import { knowCalls } from "./core/mishear";
 import { hearSpeaker } from "./core/oneVoice";
 import { useMissed } from "./missed";
 import { askOnline, fetchForecast, FORECAST_MS, lookUp, type Forecast } from "./core/online";
@@ -134,6 +135,7 @@ interface Api {
   speak(text: string, done?: () => void): void;
   voiceId: VoiceId;
   stopSpeaking(): void;
+  haptic(): void;
   // NHR: calls and messages noted during the round
   missed: ReturnType<typeof useMissed>;
   // NHR: true while the caddy talks, whoever asked it to
@@ -230,7 +232,10 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const dataNow = useRef(data);
   const roundNow = useRef(round);
   const eventsNow = useRef(events);
-  const putSettings = (x: Settings) => setSettings((settingsNow.current = x));
+  const putSettings = (x: Settings) => {
+    knowCalls(x.voice.calls);
+    setSettings((settingsNow.current = x));
+  };
   const putData = (x: Persisted) => setData((dataNow.current = x));
   const putRound = (x: Round | null) => setRound((roundNow.current = x));
   const putEvents = (x: StoredEvent[]) => setEvents((eventsNow.current = x));
@@ -713,7 +718,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, talking: voice.talking, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, haptic: () => ports.haptic.tick(), talking: voice.talking, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
