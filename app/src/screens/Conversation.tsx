@@ -397,8 +397,10 @@ export function Conversation({ openLog }: { openLog: () => void }) {
   // NHR: the model is made ready in small steps soon after start, so the first question is not kept waiting
   useEffect(() => {
     const id = setTimeout(() => void warm(), 1500);
-    return () => clearTimeout(id);
-  }, []);
+    // NHR: the speech engine loads on a thread of its own, once the first screen has settled
+    const ear = setTimeout(() => void app.mic?.warm?.(lang), 2500);
+    return () => (clearTimeout(id), clearTimeout(ear));
+  }, [lang]);
 
   // NHR: someone asks to join: the caddy says who, and a plain yes or no answers it; without the microphone a message shows
   const told = useRef(new Set<string>());

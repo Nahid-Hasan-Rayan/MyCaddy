@@ -1,9 +1,11 @@
 // NHR - Nahid Hasan Rayan
-// recognizer.ts: on-device speech recognition; refuses to fall back to a network recogniser
+// recognizer.ts: speech to text on the phone only: the app's own engine for English, the phone's on-device service for the rest; never a network recogniser
 import { ExpoSpeechRecognitionModule as Mic } from "expo-speech-recognition";
 import { Platform } from "react-native";
 import type { Recognizer } from "../core/listen";
 import { oneSession, packFor } from "../core/micEvents";
+import { ownListen } from "../core/ownEars";
+import { ears } from "./ears";
 import { longIsDeaf, newListen } from "../core/voiceLog";
 
 const LOCALE = { en: "en-GB", ms: "ms-MY" } as const;
@@ -26,14 +28,30 @@ async function installed(lang: "en" | "ms"): Promise<boolean> {
 // NHR: the phone has one microphone, and every listener hears every event, so a new session always closes the last
 let closeLast: (() => void) | null = null;
 
+// NHR: the app's own engine knows English; if it cannot load on this phone, the phone's service is used instead
+let loading: Promise<boolean> | null = null;
+let trouble = "";
+const own = (lang: "en" | "ms"): Promise<boolean> => {
+  if (!ears || lang !== "en") return Promise.resolve(false);
+  return (loading ??= ears.load().then(() => true, (e: unknown) => {
+    trouble = String(e).slice(0, 120);
+    return false;
+  }));
+};
+
 // NHR: recognizer
 export const recognizer: Recognizer = {
   async ready(lang) {
-    if (!Mic.isRecognitionAvailable()) return { ok: false, why: "no_service" };
     const perm = await Mic.requestMicrophonePermissionsAsync();
     if (!perm.granted) return { ok: false, why: "no_permission" };
+    if (await own(lang)) return { ok: true };
+    if (!Mic.isRecognitionAvailable()) return { ok: false, why: "no_service" };
     if (!Mic.supportsOnDeviceRecognition() || !(await installed(lang))) return { ok: false, why: "no_offline_pack" };
     return { ok: true };
+  },
+
+  async warm(lang) {
+    await own(lang);
   },
 
   async getPack(lang) {
@@ -46,6 +64,7 @@ export const recognizer: Recognizer = {
   },
 
   canRecord() {
+    if (ears) return true;
     try {
       return Mic.supportsRecording();
     } catch {
@@ -57,11 +76,20 @@ export const recognizer: Recognizer = {
     const packs = await Mic.getSupportedLocales({}).then((x) => x.installedLocales.join(" ") || "none told", () => "not told");
     const services = (() => { try { return Mic.getSpeechRecognitionServices().join(" ") || "none"; } catch { return "not told"; } })();
     const allowed = await Mic.getMicrophonePermissionsAsync().then((x) => x.granted, () => false);
-    return [`Android ${Platform.Version}, microphone ${allowed ? "allowed" : "not allowed"}`, `Offline packs: ${packs}`, `Using ${use.en}`, `Services: ${services}`];
+    return [`Own engine: ${!ears ? "not in this build" : ears.isReady() ? "ready" : trouble || "not loaded"}`, `${Platform.OS} ${Platform.Version}, microphone ${allowed ? "allowed" : "not allowed"}`, `Offline packs: ${packs}`, `Using ${use.en}`, `Services: ${services}`];
   },
 
   listen(lang, hints, on, opts) {
     closeLast?.();
+    if (ears?.isReady() && lang === "en") {
+      const stop = ownListen(ears, on, opts);
+      const end = () => {
+        if (closeLast !== end) return;
+        closeLast = null;
+        stop();
+      };
+      return (closeLast = end);
+    }
     const record = !!opts?.record && recognizer.canRecord!();
     const one = oneSession(on);
     const long = !record && !!opts?.continuous && (opts.sure || !longIsDeaf()) && (Platform.OS !== "android" || Number(Platform.Version) >= 33);

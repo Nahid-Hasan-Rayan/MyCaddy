@@ -11,3 +11,8 @@ coverage/
 
 apk/
 fail.log
+
+# the speech engine and its model: fetched and checked by tools/ears/get.mjs
+app/modules/nhr-ears/android/libs/
+app/modules/nhr-ears/android/src/main/jniLibs/
+app/modules/nhr-ears/android/src/main/assets/

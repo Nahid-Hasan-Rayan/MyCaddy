@@ -6,8 +6,9 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-
 import { StatusBar } from "expo-status-bar";
 import { AppProvider, Hold, useApp } from "./state";
 import { composePorts } from "./compose";
-import { Button, OnShow, T, ThemeProvider, Toast, ToastCtx, useLook } from "./ui/kit";
+import { Button, KeyboardRoom, OnShow, T, ThemeProvider, Toast, ToastCtx, useLook } from "./ui/kit";
 import { Icon, Mark } from "./ui/icons";
+import { useOnTop } from "./ui/onTop";
 import { MotionProvider } from "./ui/motion";
 import { BEAT_MS, smooth } from "./core/smooth";
 import { shownName } from "./core/settings";
@@ -101,6 +102,7 @@ function Shell() {
   const [tab, setTab] = useState<Tab>("play");
   // NHR: the tab bar answers the tap at once, and the screen follows as soon as it is ready
   const shown = useDeferredValue(tab);
+  const alertUp = useOnTop(!!app.alert, true);
   const inside = app.ready && app.settings.onboarded && !needsAcceptance(app.settings.legal);
   const made = useMade(shown, inside);
   useSmooth(app.ready);
@@ -113,7 +115,7 @@ function Shell() {
   const hub = useVoiceHub();
   // NHR: one tap turns the microphone on and the next turns it off; with "stay on" off, a tap opens the conversation
   const tapMic = () => (!app.settings.voice.stayOn ? hub.setOpen(true) : hub.setLive(!hub.live));
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, top } = useSafeAreaInsets();
   if (!app.ready) return <View style={[styles.fill, { backgroundColor: p.bg, alignItems: "center", justifyContent: "center" }]}><ActivityIndicator color={p.accent} /></View>;
   const name = shownName(app.settings);
   const competition = app.round?.handicapRound || app.settings.mode === "competition";
@@ -140,10 +142,12 @@ function Shell() {
             </Pressable>
           </View>
           {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.settings.caddyName} is quiet. Safety alerts still sound.</Text></View> : (app.demo.on && app.round) || app.settings.demoData ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open the classroom demo guide.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{[app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
+          <KeyboardRoom offset={top}>
           <View style={styles.fill}>
             {TABS.filter((t) => made.has(t)).map((t) => <Page key={t} tab={t} shown={t === shown} />)}
           </View>
           <MicBar onTeach={() => setCalled(true)} />
+          </KeyboardRoom>
           <SafeAreaView edges={["bottom"]} style={[styles.tabs, { borderTopColor: p.line, backgroundColor: p.surface }]}>
             {TABS.map((t) => {
               const on = t === tab;
@@ -160,7 +164,7 @@ function Shell() {
       <Safety open={safety} onClose={() => setSafety(false)} />
       {app.settings.onboarded ? <><Conversation openLog={() => setLog(true)} /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} openMemory={() => setMemory(true)} openName={() => setCalled(true)} closeTop={() => { const was = safety || voiceSetup || memory || log || called; setCalled(false); setLog(false); setSafety(false); setVoiceSetup(false); setMemory(false); return was; }} /><MemoryView open={memory} onClose={() => setMemory(false)} onLog={() => { setMemory(false); setLog(true); }} /><LogView open={log} onClose={() => setLog(false)} /><WakeSetup open={called} onClose={() => setCalled(false)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
       {app.settings.onboarded ? <DemoGuide open={app.guide} onClose={() => app.setGuide(false)} onGo={setTab} /> : null}
-      <Modal visible={!!app.alert} transparent animationType="fade" onRequestClose={app.dismiss}>
+      <Modal visible={alertUp} transparent animationType="fade" onRequestClose={app.dismiss}>
         <View style={styles.center}>
           <View accessibilityRole="alert" style={[styles.alert, { backgroundColor: p.surface, borderTopColor: p.danger }]}>
             <T size={24} weight="800" color={p.danger}>{app.alert?.title}</T>
