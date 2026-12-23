@@ -5,9 +5,9 @@ import { AppState, Linking, Pressable, TextInput, View } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useApp } from "../state";
 import { Button, H2, IconButton, Row, Sheet, Small, T, Toggle, useField, useLook } from "../ui/kit";
-import { Icon } from "../ui/icons";
 import { radius } from "../ui/theme";
 import { numbersIn, type MessageType } from "../engine";
+import { shortDay } from "../core/dates";
 import { whyText } from "../core/listen";
 import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
 import { turns } from "../core/oneVoice";
@@ -19,6 +19,9 @@ import { keepQuestion, learnAnswer, learnPhrase, unlearnPhrase } from "../brain/
 import { warm } from "../brain/think";
 import { forecastText } from "../core/online";
 import { shownName } from "../core/settings";
+import { useSignal } from "../live";
+import { Orb } from "../ui/motion";
+import { smooth } from "../core/smooth";
 import { RETRY, useVoiceHandlers, useVoiceHub, useVoiceStatus } from "../voiceHub";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -27,6 +30,14 @@ const MAX_MISSES = 2;
 // NHR: commands that show something, so the sheet moves out of the way
 const SHOWS = ["log", "go", "open", "hole", "holeN", "startRound", "scroll", "close", "endRound"];
 const AWAKE = "mycaddy-voice";
+// NHR: an answer that takes longer than this is given up, so the microphone can never stay shut
+const GIVE_UP_MS = 20_000;
+// NHR: a microphone that has heard nothing for this long is started afresh, in case the phone quietly stopped listening
+const DEAF_MS = 90_000;
+const within = <V,>(work: Promise<V>): Promise<V> => {
+  let id: ReturnType<typeof setTimeout>;
+  return Promise.race([work, new Promise<V>((_, no) => (id = setTimeout(() => no(new Error("too long")), GIVE_UP_MS)))]).finally(() => clearTimeout(id));
+};
 
 // NHR: the conversation: the microphone session, the sheet, and hands-free listening for the caddy's name
 export function Conversation({ openLog }: { openLog: () => void }) {
@@ -62,6 +73,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
   const unknown = useRef<{ text: string; ts: number } | null>(null);
   const hinted = useRef(false);
   const { phase } = useVoiceStatus();
+  useSignal(app.lines);
   const setPhase = (x: typeof phase, line = hub.status.get().line) => hub.setStatus({ phase: x, line });
   const health = useRef(micFresh());
   const [cannotWhy, setCannotWhy] = useState("");
@@ -194,7 +206,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     try {
       if (t.gate) reply = gated(t.gate, reply);
       if (t.open) {
-        const a = await openAnswer(t.open, reply);
+        const a = await within(openAnswer(t.open, reply));
         reply = a.text;
         // NHR: an online answer settles the question, so nobody is asked to teach it
         if (a.found) dialog.current = { ...dialog.current, pending: null };
@@ -203,10 +215,11 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       } else if (t.command && PRIVATE.includes(t.command.do) && !owner()) {
         reply = ownerOnly;
       } else if (t.command) {
-        let r = await hub.run(t.command);
+        smooth.note(`asking: ${t.command.do}`);
+        let r = await within(hub.run(t.command));
         for (let k = 0; r.text === RETRY && k < 2; k++) {
           await wait(500);
-          r = await hub.run(t.command);
+          r = await within(hub.run(t.command));
         }
         if (r.text === RETRY) r = { text: ms ? "Buka skrin itu dan tanya semula." : "Open that screen and ask again.", handled: true };
         reply = r.handled ? r.text ?? "" : ms ? "Saya belum boleh buat itu di sini." : "I can't do that from here yet.";
@@ -300,9 +313,21 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     let fault: string | null = null;
     const began = Date.now();
     const again = later;
+    let deaf: ReturnType<typeof setTimeout> | undefined;
+    // NHR: any sign of words puts the clock back
+    const awake = () => {
+      clearTimeout(deaf);
+      deaf = setTimeout(() => {
+        if (!ears.is(ear) || !live.current) return;
+        stopListening();
+        later(300);
+      }, DEAF_MS);
+    };
+    awake();
     const finish = async () => {
       if (done || !ears.is(ear)) return;
       done = true;
+      clearTimeout(deaf);
       stopListening();
       if (run !== session.current || !live.current) {
         if (uri) app.voiceId.whoSaid(uri).catch(() => {});
@@ -346,6 +371,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     };
     stopMic.current = app.mic.listen(lang, hints(), {
       heard: (h) => {
+        awake();
         const words = h.alternatives[0] ?? "";
         if (sheetOpen.current && !isEcho(words, saidLately.current, Date.now())) setHeard(words);
         if (!h.final) return;
@@ -367,7 +393,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
 
   // NHR: the model is made ready in small steps soon after start, so the first question is not kept waiting
   useEffect(() => {
-    const id = setTimeout(() => void warm(), 2500);
+    const id = setTimeout(() => void warm(), 1500);
     return () => clearTimeout(id);
   }, []);
 
@@ -473,7 +499,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     return () => sub.remove();
   }, []);
 
-  const when = (ts: number) => new Date(ts).toLocaleDateString(ms ? "ms-MY" : "en-GB", { day: "numeric", month: "long" });
+  const when = (ts: number) => shortDay(ts, ms);
   const memoryOff = ms ? 'Ingatan dimatikan. Kata "hidupkan ingatan" dahulu.' : 'My memory is off. Say "turn on memory" first.';
 
   // NHR: commands only the conversation can answer
@@ -639,8 +665,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
   return (
     <Sheet open={hub.open} onClose={() => hub.setOpen(false)}>
       <Row gap={14}>
-        <Pressable accessibilityRole="button" accessibilityLabel={phase === "listening" ? title : "Listen again"} onPress={() => { app.stopSpeaking(); misses.current = 0; if (hub.live) { live.current = true; later(200); } else hub.setLive(true); }} style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: phase === "listening" ? p.accent : p.surface2 }}>
-          <Icon name={phase === "speaking" ? "sound" : "mic"} size={30} color={phase === "listening" ? p.onAccent : p.ink} width={2.4} />
+        <Pressable accessibilityRole="button" accessibilityLabel={phase === "listening" ? title : "Listen again"} onPress={() => { app.stopSpeaking(); misses.current = 0; if (hub.live) { live.current = true; later(200); } else hub.setLive(true); }} style={{ width: 84, height: 84, alignItems: "center", justifyContent: "center" }}>
+          <Orb phase={phase} size={60} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <H2>{title}</H2>

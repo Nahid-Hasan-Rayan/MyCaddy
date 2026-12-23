@@ -1,9 +1,11 @@
 // NHR - Nahid Hasan Rayan
 // LogView.tsx: the written log: everything said to the caddy and every answer, by day, searchable, each line deletable
-import React, { useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import { TextInput, View } from "react-native";
 import { useApp } from "../state";
 import { Button, H2, H3, IconButton, Row, Seg, Sheet, Small, T, useField, useLook } from "../ui/kit";
+import { clock, longDay } from "../core/dates";
+import { useSignal } from "../live";
 import { LEFT_OUT, searchLog } from "../core/memory";
 
 const PAGE = 40;
@@ -20,13 +22,15 @@ function LogViewBody({ open, onClose }: { open: boolean; onClose: () => void }) 
   const field = useField();
   const ms = app.settings.lang === "ms";
   const name = app.settings.caddyName;
+  const memory = useSignal(app.learned);
   const [words, setWords] = useState("");
   const [only, setOnly] = useState<"all" | "called">("all");
   const [count, setCount] = useState(PAGE);
-  const found = searchLog(app.memory, { words, called: only === "called" });
+  // NHR: typing stays quick: the list follows a moment later
+  const wanted = useDeferredValue(words);
+  const found = useMemo(() => searchLog(memory, { words: wanted, called: only === "called" }), [memory, wanted, only]);
   const shown = found.slice(0, count);
-  const day = (ts: number) => new Date(ts).toLocaleDateString(ms ? "ms-MY" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
-  const time = (ts: number) => new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const day = (ts: number) => longDay(ts, ms);
   return (
     <Sheet open={open} onClose={onClose}>
       <H2>{ms ? "Semua yang kita cakap" : "Everything we said"}</H2>
@@ -40,7 +44,7 @@ function LogViewBody({ open, onClose }: { open: boolean; onClose: () => void }) 
           {i === 0 || day(shown[i - 1]!.ts) !== day(j.ts) ? <H3>{day(j.ts)}</H3> : null}
           <Row style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: p.line, alignItems: "flex-start" }}>
             <View style={{ flex: 1 }}>
-              <Small>{time(j.ts)}</Small>
+              <Small>{clock(j.ts)}</Small>
               <T weight="600" muted={j.me === LEFT_OUT}>{j.me === LEFT_OUT && ms ? "Kata-kata peribadi, tidak ditulis" : j.me}</T>
               {j.caddy ? <T muted>{j.caddy}</T> : null}
             </View>
@@ -49,7 +53,7 @@ function LogViewBody({ open, onClose }: { open: boolean; onClose: () => void }) 
         </View>
       ))}
       {found.length > count ? <Button style={{ marginTop: 12 }} kind="alt" title={ms ? "Tunjuk lagi" : "Show more"} onPress={() => setCount(count + PAGE)} /> : null}
-      {found.length ? <Button style={{ marginTop: 12 }} kind="ghost" title={ms ? "Kongsi senarai ini" : "Share this list"} onPress={() => void app.shareText(found.slice(0, 200).reverse().map((j) => `${new Date(j.ts).toLocaleString("en-GB")}\nMe: ${j.me}\n${name}: ${j.caddy}`).join("\n\n"))} /> : null}
+      {found.length ? <Button style={{ marginTop: 12 }} kind="ghost" title={ms ? "Kongsi senarai ini" : "Share this list"} onPress={() => void app.shareText(found.slice(0, 200).reverse().map((j) => `${longDay(j.ts, false)}, ${clock(j.ts)}\nMe: ${j.me}\n${name}: ${j.caddy}`).join("\n\n"))} /> : null}
     </Sheet>
   );
 }

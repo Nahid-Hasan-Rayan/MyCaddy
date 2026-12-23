@@ -5,8 +5,10 @@ import { TextInput, View } from "react-native";
 import { useApp } from "../state";
 import { Button, H1, H2, IconButton, Num, Row, Screen, Sheet, Small, T, useField, useLook } from "../ui/kit";
 import { radius } from "../ui/theme";
+import { clock } from "../core/dates";
 import { cardNote } from "../core/caddy";
 import { show } from "../core/settings";
+import { useSignal } from "../live";
 import { useVoiceHub } from "../voiceHub";
 
 const LABEL: Record<string, string> = { club_advice: "club", layup: "lay up", distance: "distance", pace: "reminder", routine: "routine", tee_insight: "insight", safety_alert: "safety", scoring: "note", request: "you" };
@@ -20,6 +22,7 @@ export function Caddy() {
   const [card, setCard] = useState(false);
   const [text, setText] = useState("");
   const hub = useVoiceHub();
+  useSignal(app.lines);
   const lines = app.outbox.transcript.slice(-12);
   const ms = app.settings.caddieLang === "ms";
   const ms0 = app.settings.lang === "ms";
@@ -33,7 +36,7 @@ export function Caddy() {
     hub.openWith(t, true);
   };
   return (
-    <Screen footer={<><TextInput accessibilityLabel="Type to the caddy" placeholder="how far, scorecard, I got a four" placeholderTextColor={field.placeholderTextColor} value={text} onChangeText={setText} onSubmitEditing={() => command()} style={[field.style, { flex: 1 }]} /><IconButton tone="filled" name="send" label="Send" disabled={!text.trim()} onPress={() => command()} /><IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} /></>}>
+    <Screen follow={app.outbox.transcript.length} footer={<><TextInput accessibilityLabel="Type to the caddy" placeholder="how far, scorecard, I got a four" placeholderTextColor={field.placeholderTextColor} value={text} onChangeText={setText} onSubmitEditing={() => command()} style={[field.style, { flex: 1, minWidth: 0 }]} /><IconButton tone="filled" name="send" label="Send" disabled={!text.trim()} onPress={() => command()} /><IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} /></>}>
       <H1>{app.settings.caddyName}</H1>
       <T muted>{mode}</T>
       {(() => {
@@ -64,7 +67,7 @@ export function Caddy() {
             <View style={{ paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md + 4, borderBottomLeftRadius: me ? radius.md + 4 : 4, borderBottomRightRadius: me ? 4 : radius.md + 4, backgroundColor: me ? p.accent : l.who === "system" ? p.surface2 : p.surface }}>
               <T color={me ? p.onAccent : undefined}>{l.text}</T>
             </View>
-            <Small style={{ marginTop: 3, alignSelf: me ? "flex-end" : "flex-start" }}>{`${new Date(l.ts).toTimeString().slice(0, 5)}, ${LABEL[l.type] ?? l.type.replace(/_/g, " ")}`}</Small>
+            <Small style={{ marginTop: 3, alignSelf: me ? "flex-end" : "flex-start" }}>{`${clock(l.ts)}, ${LABEL[l.type] ?? l.type.replace(/_/g, " ")}`}</Small>
           </View>
         );
       })}

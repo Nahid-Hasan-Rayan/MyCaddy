@@ -1110,6 +1110,12 @@
     "line": 260
   },
   {
+    "tag": "M06",
+    "title": "@M06 the outbox tells what shows it after every line and every decision",
+    "file": "app/test/smooth.test.ts",
+    "line": 57
+  },
+  {
     "tag": "M07",
     "title": "@M07 someone in trouble always reaches the safety screen",
     "file": "app/test/brain.test.ts",
@@ -1180,6 +1186,12 @@
     "title": "@M07 the forecast is checked, called a forecast, and warns about storms",
     "file": "app/test/smartTalk.test.ts",
     "line": 213
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 overlapping ponds drawn as one shape stay filled",
+    "file": "app/test/smooth.test.ts",
+    "line": 74
   },
   {
     "tag": "M08",
@@ -1426,6 +1438,24 @@
     "title": "@M10 a control gives a new position at once, not at the next second",
     "file": "app/test/live.test.ts",
     "line": 133
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 notes a pause the golfer can feel, with the page and the last tap, and ignores small ones",
+    "file": "app/test/smooth.test.ts",
+    "line": 13
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 time in the background is not a pause",
+    "file": "app/test/smooth.test.ts",
+    "line": 24
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 keeps only the newest pauses",
+    "file": "app/test/smooth.test.ts",
+    "line": 32
   },
   {
     "tag": "Q3",
@@ -2077,15 +2107,27 @@
   },
   {
     "tag": "R3",
-    "title": "@R3 a wider sideways spread makes a side hazard more likely",
+    "title": "@R3 an odd, hollow shape matches a slow count over 10 cm squares, whichever way it was drawn",
     "file": "engine/test/hazards.test.ts",
     "line": 142
   },
   {
     "tag": "R3",
+    "title": "@R3 is quick enough to run at every GPS fix: a thousand shapes in well under a second",
+    "file": "engine/test/hazards.test.ts",
+    "line": 156
+  },
+  {
+    "tag": "R3",
+    "title": "@R3 a wider sideways spread makes a side hazard more likely",
+    "file": "engine/test/hazards.test.ts",
+    "line": 163
+  },
+  {
+    "tag": "R3",
     "title": "@R3 assessHazards keeps a side hazard that the shot line misses",
     "file": "engine/test/hazards.test.ts",
-    "line": 148
+    "line": 169
   },
   {
     "tag": "R3",
@@ -2902,6 +2944,30 @@
     "title": "@S02 the help list covers the new things to say",
     "file": "app/test/smartTalk.test.ts",
     "line": 280
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the understanding built in short steps is the same as the one built at once",
+    "file": "app/test/smooth.test.ts",
+    "line": 40
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a question asked before it is ready still gets its answer",
+    "file": "app/test/smooth.test.ts",
+    "line": 49
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 days and times are written without the phone's slow date words",
+    "file": "app/test/smooth.test.ts",
+    "line": 64
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the log finds today by the edges of the day",
+    "file": "app/test/smooth.test.ts",
+    "line": 68
   },
   {
     "tag": "S02",

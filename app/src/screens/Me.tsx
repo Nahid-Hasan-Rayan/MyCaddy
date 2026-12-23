@@ -1,16 +1,18 @@
 // NHR - Nahid Hasan Rayan
 // Me.tsx: identity, look, caddy, play settings, alerts, data and privacy
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useApp } from "../state";
 import { useVoiceHandlers, useVoiceHub } from "../voiceHub";
 import { Button, Field, Group, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useLook } from "../ui/kit";
 import { ThemePicker } from "../ui/ThemePicker";
 import { Mark } from "../ui/icons";
-import { shownName } from "../core/settings";
+import { CADDY_NAME, shownName } from "../core/settings";
 import appJson from "../../app.json";
 import { LegalReader } from "./Legal";
 import { MAKER, type LegalKind } from "../core/legal";
+import { shortDay } from "../core/dates";
+import { smooth } from "../core/smooth";
 import { rulesReceipt } from "../core/receipt";
 
 // NHR: me screen
@@ -21,6 +23,7 @@ export function Me() {
   const s = app.settings;
   const [del, setDel] = useState(false);
   const [read, setRead] = useState<LegalKind | null>(null);
+  const slow = smooth.pauses.length;
   const name = shownName(s);
   useVoiceHandlers({
     open: (c) => (c.what === "terms" || c.what === "privacy" ? (setRead(c.what), c.what === "terms" ? "Terms of use." : "Privacy notice.") : undefined),
@@ -41,7 +44,7 @@ export function Me() {
       <H3>Look</H3>
       <ThemePicker />
       <Group title="Caddy">
-        <Item label="Name"><Field label="Caddy name" placeholder="NHR" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || "Bayu" })} /></Item>
+        <Item label="Name"><Field label="Caddy name" placeholder="NHR" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || CADDY_NAME })} /></Item>
         <Item label="Speaks to you in"><Track label="Your language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
         <Item label="Caddie card in" hint="For the person carrying your bag"><Track label="Caddie language" options={[["ms", "Bahasa Melayu"], ["en", "English"]]} value={s.caddieLang} onChange={(v) => void app.update({ caddieLang: v })} /></Item>
         <Item label="How much it talks" hint={s.talk === "auto" ? "Says less when you are busy" : undefined}><Seg label="Talk level" options={[["auto", "Automatic"], ["full", "Full"], ["brief", "Brief"], ["silent", "Only when asked"]]} value={s.talk} onChange={(v) => void app.update({ talk: v })} /></Item>
@@ -92,6 +95,7 @@ export function Me() {
       <Group title="Display and battery">
         <Item label="Text size"><Track label="Text size" options={[[1, "Normal"], [1.15, "Large"], [1.3, "Larger"]]} value={s.textScale} onChange={(v) => void app.update({ textScale: v })} /></Item>
         <Toggle label="Battery saver" hint="Draws a plain map" value={s.saver} onChange={(v) => void app.update({ saver: v })} />
+        <Item label="Speed check" hint={slow ? `${slow} ${slow === 1 ? "pause" : "pauses"} since you opened the app` : "Smooth since you opened the app"}><Button kind="alt" title="Share the speed check" onPress={() => void app.shareText(smooth.report(appJson.expo.version, `Android ${Platform.Version}`))} /></Item>
         <Toggle label="Demo walk" hint="For a classroom or a field: your steps move you along the hole" value={s.demoGps} onChange={(v) => void app.update({ demoGps: v })} />
         <Toggle last={!s.demoData} label="Demo data" hint="A sample golfer fills My Game, tee insight, practice and a group round. Your own data is kept apart and comes back when you switch this off." value={s.demoData} onChange={(v) => void app.setDemoData(v).then(() => app.flash(v ? "Demo data on. Your own history is kept safe." : "Your own history is back"))} />
         {s.demoData ? <Button kind="alt" title="Reset demo data" label="Start the sample golfer again from fresh" onPress={() => void app.setDemoData(true, true).then(() => app.flash("Demo data reset"))} /> : null}
@@ -104,7 +108,7 @@ export function Me() {
         <Button flex={1} kind="ghost" title="Terms of Use" onPress={() => setRead("terms")} />
         <Button flex={1} kind="ghost" title="Privacy Notice" onPress={() => setRead("privacy")} />
       </Row>
-      {s.legal.at ? <Small style={{ marginTop: 6 }}>{`Accepted terms ${s.legal.terms} and privacy notice ${s.legal.privacy} on ${new Date(s.legal.at).toLocaleDateString()}`}</Small> : null}
+      {s.legal.at ? <Small style={{ marginTop: 6 }}>{`Accepted terms ${s.legal.terms} and privacy notice ${s.legal.privacy} on ${shortDay(s.legal.at, false)}`}</Small> : null}
       <Row gap={12} style={{ marginTop: 28, alignItems: "flex-start" }}>
         <Mark size={34} ink={p.accent} flag={p.pin} />
         <View style={{ flex: 1 }}><T size={14} weight="700">{`MyCaddy ${appJson.expo.version}`}</T><Small>{`Made by ${MAKER}. © 2026 Nahid Hasan Rayan. Course map © OpenStreetMap contributors (ODbL). Ditches traced by BSCT from imagery. Not certified for competition use.`}</Small></View>

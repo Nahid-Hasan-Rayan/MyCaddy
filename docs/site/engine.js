@@ -320,25 +320,45 @@ var MyCaddyEngine = (() => {
       return { u: m.x * ux + m.y * uy, v: m.x * uy - m.y * ux };
     });
   }
+  var GX = [-Math.sqrt(0.6), 0, Math.sqrt(0.6)];
+  var GW = [5 / 9, 8 / 9, 5 / 9];
+  var ROOT_2PI = Math.sqrt(2 * Math.PI);
   function pHazard2D(poly, mean, sdAlong, sdAcross) {
-    if (poly.length < 3) return 0;
-    const lo = (f) => Math.min(...poly.map(f));
-    const hi = (f) => Math.max(...poly.map(f));
-    const u0 = Math.max(lo((q) => q.u), mean - 4 * sdAlong);
-    const u1 = Math.min(hi((q) => q.u), mean + 4 * sdAlong);
-    const v0 = Math.max(lo((q) => q.v), -4 * sdAcross);
-    const v1 = Math.min(hi((q) => q.v), 4 * sdAcross);
-    if (u1 <= u0 || v1 <= v0) return 0;
-    const step = Math.max(1, Math.max(u1 - u0, v1 - v0) / 150);
-    const nu = Math.ceil((u1 - u0) / step);
-    const nv = Math.ceil((v1 - v0) / step);
-    const mu = Array.from({ length: nu }, (_, i) => phi((u0 + (i + 1) * step - mean) / sdAlong) - phi((u0 + i * step - mean) / sdAlong));
-    const mv = Array.from({ length: nv }, (_, j) => phi((v0 + (j + 1) * step) / sdAcross) - phi((v0 + j * step) / sdAcross));
-    const xy = poly.map((q) => ({ x: q.u, y: q.v }));
+    const n = poly.length;
+    if (n < 3) return 0;
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const q of poly) {
+      if (q.u < u0) u0 = q.u;
+      if (q.u > u1) u1 = q.u;
+      if (q.v < v0) v0 = q.v;
+      if (q.v > v1) v1 = q.v;
+    }
+    if (u0 > mean + 5 * sdAlong || u1 < mean - 5 * sdAlong || v0 > 5 * sdAcross || v1 < -5 * sdAcross) return 0;
     let total = 0;
-    for (let i = 0; i < nu; i++)
-      for (let j = 0; j < nv; j++) if (inside({ x: u0 + (i + 0.5) * step, y: v0 + (j + 0.5) * step }, xy)) total += mu[i] * mv[j];
-    return Math.min(1, total);
+    for (let i = 0; i < n; i++) {
+      const p = poly[i];
+      const q = poly[(i + 1) % n];
+      const xa = (p.u - mean) / sdAlong;
+      const xb = (q.u - mean) / sdAlong;
+      const dx = xb - xa;
+      if (dx === 0 || xa > 5 && xb > 5 || xa < -5 && xb < -5) continue;
+      const ya = p.v / sdAcross;
+      const dy = q.v / sdAcross - ya;
+      const cuts = Math.max(1, Math.ceil(2 * Math.max(Math.abs(dx), Math.abs(dy))));
+      const half = 0.5 / cuts;
+      let sum = 0;
+      for (let k = 0; k < cuts; k++) {
+        const mid = (2 * k + 1) * half;
+        for (let g = 0; g < 3; g++) {
+          const t = mid + half * GX[g];
+          const x = xa + dx * t;
+          if (x > 5 || x < -5) continue;
+          sum += GW[g] * Math.exp(-0.5 * x * x) * phi(ya + dy * t);
+        }
+      }
+      total += sum * half * dx / ROOT_2PI;
+    }
+    return Math.min(1, Math.abs(total));
   }
   function assessHazards(input) {
     if (input.source === "missing") return [];

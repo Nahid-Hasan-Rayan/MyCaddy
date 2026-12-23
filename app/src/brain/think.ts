@@ -99,7 +99,7 @@ export function brain(): Understanding {
 
 // NHR: get the model ready a little at a time, leaving room for the screen between steps
 export async function warm(): Promise<void> {
-  while (!brain().build(250)) await new Promise((r) => setTimeout(r, 16));
+  while (!brain().build(6)) await new Promise((r) => setTimeout(r, 12));
 }
 
 // NHR: what a sentence most likely means

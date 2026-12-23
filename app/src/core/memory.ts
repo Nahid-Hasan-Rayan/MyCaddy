@@ -140,9 +140,11 @@ export function addTurn(m: Memory, me: string, caddy: string, now: number, calle
 
 // NHR: the log of one day, or of the lines that hold some words, newest first
 export function searchLog(m: Memory, q: { day?: number; words?: string; called?: boolean }): Memory["journal"] {
-  const same = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
+  // NHR: the edges of the day are worked out once, not for every line
+  const from = q.day === undefined ? -Infinity : new Date(q.day).setHours(0, 0, 0, 0);
+  const to = q.day === undefined ? Infinity : new Date(from).setHours(24, 0, 0, 0);
   const w = q.words ? tokens(q.words) : [];
-  return m.journal.filter((j) => (q.day === undefined || same(j.ts, q.day)) && (!q.called || j.called) && w.every((x) => tokens(`${j.me} ${j.caddy}`).includes(x))).reverse();
+  return m.journal.filter((j) => j.ts >= from && j.ts < to && (!q.called || j.called) && w.every((x) => tokens(`${j.me} ${j.caddy}`).includes(x))).reverse();
 }
 
 // NHR: count what the golfer asks for, so the caddy can offer it first

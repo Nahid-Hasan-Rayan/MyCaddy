@@ -1,5 +1,5 @@
 // NHR - Nahid Hasan Rayan
-// ThemePicker.tsx: the five looks, each shown as a small hole in its own colours
+// ThemePicker.tsx: the looks, each shown as a small hole in its own colours
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";

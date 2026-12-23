@@ -73,12 +73,15 @@ export class Outbox {
   lastWhy: string[] = [];
   tally: RoundTally | null = null;
   onTally: ((t: RoundTally) => void) | null = null;
+  // NHR: told after each line or decision, so only what shows them redraws
+  onChange: (() => void) | null = null;
 
   constructor(private speaker: Speaker, private clock: Clock) {}
 
   private note(m: Message, mode: string, result: Result, why: string) {
     this.log.unshift({ ts: this.clock.now(), type: m.type, mode, result, why });
     this.log.length = Math.min(this.log.length, 60);
+    this.onChange?.();
     if (!this.tally) return;
     const t = this.tally;
     this.tally = { ...t, [result]: t[result] + 1, modes: add(t.modes, mode), blockedTypes: result === "blocked" ? add(t.blockedTypes, m.type) : t.blockedTypes };
@@ -88,6 +91,7 @@ export class Outbox {
   say(who: Line["who"], text: string, type: string) {
     this.transcript.push({ ts: this.clock.now(), who, text, type });
     if (this.transcript.length > 200) this.transcript.shift();
+    this.onChange?.();
   }
 
   // NHR: returns what happened so the caller can show a decline or the why

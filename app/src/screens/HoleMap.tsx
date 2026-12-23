@@ -5,6 +5,7 @@ import { Pressable, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Text as Label } from "react-native-svg";
 import { centroidOf, toMeters, fromMeters, type LatLng } from "../engine";
 import type { PackHole } from "../core/course";
+import { sameWay } from "../core/shape";
 import { useLook } from "../ui/kit";
 
 interface Props {
@@ -57,26 +58,32 @@ function crossing(line: { x: number; y: number }[], c: { x: number; y: number },
 interface Still {
   line: string;
   green: string;
-  water: string[];
-  sand: string[];
+  water: string;
+  sand: string;
   width: number;
   plain: boolean;
+  arcs: string;
+  labels: { n: number; x: number; y: number }[];
+  w: number;
+  height: number;
 }
-// NHR: the ground never moves, so it is drawn once and left alone while the golfer walks
-const Ground = memo(function Ground({ line, green, water, sand, width, plain }: Still) {
+// NHR: the ground never moves, so it is a picture of its own: drawn once and left alone while the golfer walks
+const Ground = memo(function Ground({ line, green, water, sand, width, plain, arcs, labels, w, height }: Still) {
   const { p } = useLook();
   return (
-    <>
+    <Svg width={w} height={height}>
       {line ? <Polyline points={line} fill="none" stroke={plain ? p.muted : p.fairway} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" opacity={plain ? 0.2 : 1} /> : null}
-      {water.map((h, i) => <Polygon key={`w${i}`} points={h} fill={plain ? "none" : p.water} stroke={p.water} strokeWidth={plain ? 2 : 0} />)}
+      {water ? <Path d={water} fill={plain ? "none" : p.water} stroke={p.water} strokeWidth={plain ? 2 : 0} /> : null}
       <Polygon points={green} fill={plain ? "none" : p.green} stroke={plain ? p.ink : p.green} strokeWidth={2} strokeLinejoin="round" />
-      {sand.map((h, i) => <Polygon key={`b${i}`} points={h} fill={plain ? "none" : p.sand} stroke={p.sand} strokeWidth={1} />)}
-    </>
+      {sand ? <Path d={sand} fill={plain ? "none" : p.sand} stroke={p.sand} strokeWidth={1} /> : null}
+      {arcs ? <Path d={arcs} stroke={p.ink} strokeOpacity={0.45} strokeWidth={1.2} fill="none" /> : null}
+      {labels.map((l) => <Label key={l.n} x={l.x} y={l.y} fill={p.ink} fillOpacity={0.75} fontSize={12} fontWeight="600" fontFamily="sans-serif">{String(l.n)}</Label>)}
+    </Svg>
   );
-}, (a, b) => a.line === b.line && a.green === b.green && a.width === b.width && a.plain === b.plain && a.water === b.water && a.sand === b.sand);
+});
 
 // NHR: hole map screen; inset keeps the left side clear for the distances
-export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, plain, inset = 0, band, marks, units = "m", dots, facing }: Props) {
+export const HoleMap = memo(function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, plain, inset = 0, band, marks, units = "m", dots, facing }: Props) {
   const { p } = useLook();
   const [w, setW] = useState(340);
   const f = useMemo(() => frame(hole), [hole]);
@@ -102,16 +109,7 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
   const X = (x: number) => ox + (x - x0) * scale;
   const Y = (y: number) => oy + (y1 - y) * scale;
   const str = (a: { x: number; y: number }[]) => a.map((q) => `${X(q.x).toFixed(1)},${Y(q.y).toFixed(1)}`).join(" ");
-  const ground = useMemo(() => ({
-    line: shapes.line.length > 1 ? str(shapes.line) : "",
-    green: str(shapes.green),
-    water: shapes.hz.filter((h) => h.t === "water").map((h) => str(h.pts)),
-    sand: shapes.hz.filter((h) => h.t === "bunker").map((h) => str(h.pts)),
-    width: Math.max(14, 34 * scale),
-  }), [shapes, x0, x1, y0, y1, w, height, inset]);
-  const me = at;
-  const pn = f.fwd(pin);
-  const tp = tap ? f.fwd(tap) : null;
+  const perUnit = units === "yd" ? 0.9144 : 1;
   // NHR: a short arc around c at radius r, centred on the direction of q
   const arc = (c: { x: number; y: number }, q: { x: number; y: number }, r: number, halfWidth: number) => {
     const a = Math.atan2(q.y - c.y, q.x - c.x);
@@ -119,6 +117,29 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
     const at = (t: number) => `${X(c.x + r * Math.cos(t)).toFixed(1)} ${Y(c.y + r * Math.sin(t)).toFixed(1)}`;
     return `M${at(a - h)}A${(r * scale).toFixed(1)} ${(r * scale).toFixed(1)} 0 0 0 ${at(a + h)}`;
   };
+  // NHR: many shapes of one colour are one path, which the phone draws far quicker than one view for each
+  const path = (l: { x: number; y: number }[][]) => l.map(sameWay).map((a) => `M${str(a).replace(/ /g, "L")}Z`).join("");
+  const found = useMemo(() => (marks ? [100, 150, 200, 250].flatMap((n) => {
+    const q = crossing(shapes.line, shapes.centre, n * perUnit);
+    return q ? [{ n, q }] : [];
+  }) : []), [marks, shapes, perUnit]);
+  const ground = useMemo(() => ({
+    line: shapes.line.length > 1 ? str(shapes.line) : "",
+    green: str(shapes.green),
+    water: path(shapes.hz.filter((h) => h.t === "water").map((h) => h.pts)),
+    sand: path(shapes.hz.filter((h) => h.t === "bunker").map((h) => h.pts)),
+    width: Math.max(14, 34 * scale),
+    arcs: found.map(({ n, q }) => arc(shapes.centre, q, n * perUnit, 20)).join(""),
+    labels: found.map(({ n, q }) => ({ n, x: Math.min(w - 26, X(q.x) + 22 * scale + 5), y: Y(q.y) + 4 })),
+  }), [shapes, found, x0, x1, y0, y1, w, height, inset]);
+  // NHR: hundreds of simulated balls, as two paths: the safe ones and the ones in trouble
+  const balls = useMemo(() => {
+    const ring = (d: { x: number; y: number }) => `M${(X(d.x) - 2.6).toFixed(1)} ${Y(d.y).toFixed(1)}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0`;
+    return { ok: dotXY.filter((d) => !d.bad).map(ring).join(""), bad: dotXY.filter((d) => d.bad).map(ring).join("") };
+  }, [dotXY, x0, x1, y0, y1, w, height, inset]);
+  const me = at;
+  const pn = f.fwd(pin);
+  const tp = tap ? f.fwd(tap) : null;
   let ell: React.ReactNode = null;
   if (oval && me) {
     const dx = pn.x - me.x;
@@ -138,26 +159,16 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
     if (!Number.isFinite(px) || !Number.isFinite(py)) return;
     onTap(f.back((px! - ox) / scale + x0, y1 - (py! - oy) / scale));
   };
-  const perUnit = units === "yd" ? 0.9144 : 1;
   return (
     <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ overflow: "hidden", backgroundColor: plain ? p.surface2 : p.rough }}>
       <Pressable accessibilityLabel={`Map of hole ${hole.n}. Tap to measure to a point.`} onPress={press}>
         {/* NHR: touches go to the map itself, not to a shape inside it, so the measured point is where the finger is */}
         <View pointerEvents="none">
-        <Svg width={w} height={height}>
-          <Ground {...ground} plain={!!plain} />
-          {marks ? [100, 150, 200, 250].map((n) => {
-            const r = n * perUnit;
-            const q = crossing(shapes.line, shapes.centre, r);
-            return q ? (
-              <G key={n}>
-                <Path d={arc(shapes.centre, q, r, 20)} stroke={p.ink} strokeOpacity={0.45} strokeWidth={1.2} fill="none" />
-                <Label x={Math.min(w - 26, X(q.x) + 22 * scale + 5)} y={Y(q.y) + 4} fill={p.ink} fillOpacity={0.75} fontSize={12} fontWeight="600" fontFamily="sans-serif">{String(n)}</Label>
-              </G>
-            ) : null;
-          }) : null}
+        <Ground {...ground} plain={!!plain} w={w} height={height} />
+        <Svg width={w} height={height} style={{ position: "absolute", left: 0, top: 0 }}>
           {ell}
-          {dotXY.map((d, i) => <Circle key={`d${i}`} cx={X(d.x)} cy={Y(d.y)} r={2.6} fill={d.bad ? p.danger : p.ink} fillOpacity={d.bad ? 0.85 : 0.55} />)}
+          {balls.ok ? <Path d={balls.ok} fill={p.ink} fillOpacity={0.55} /> : null}
+          {balls.bad ? <Path d={balls.bad} fill={p.danger} fillOpacity={0.9} /> : null}
           {band && me && band.distance > 5 ? <Path d={arc(me, pn, band.distance, 26)} stroke={p.pin} strokeOpacity={0.32} strokeWidth={Math.max(4, 2 * band.giveOrTake * scale)} fill="none" /> : null}
           {me && tp ? (
             <G>
@@ -187,4 +198,4 @@ export function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, pla
       </Pressable>
     </View>
   );
-}
+});
