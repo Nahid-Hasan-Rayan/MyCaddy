@@ -149,6 +149,12 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, cl
       void app.update({ voice: { ...s.voice, rate: Math.round(r * 100) / 100 } });
       return c.rate === "slower" ? (ms ? "Saya cakap lebih perlahan." : "Speaking slower.") : c.rate === "faster" ? (ms ? "Lebih cepat." : "Speaking faster.") : ms ? "Kelajuan biasa." : "Normal speed.";
     },
+    voice: (c) => {
+      const calm = c.to === "other" ? !s.voice.calm : c.to === "calm";
+      void app.update({ voice: { ...s.voice, calm } });
+      if (ms) return "Dalam Bahasa Melayu saya guna suara telefon anda.";
+      return calm ? "This is my own calm voice." : `This is your phone's voice. Say "change your voice" to go back.`;
+    },
     safety: (c) => {
       if (c.event === "flash") return app.sawFlash();
       if (c.event === "thunder") return app.heardThunder();

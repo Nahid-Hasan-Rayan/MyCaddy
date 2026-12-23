@@ -7,6 +7,8 @@ import { factIn, meaningOf, recall, refuseToKeep, type Fact, type Memory } from 
 import { crisisText, greeting, isCrisis, ruleAnswer, smallTalk } from "./smalltalk";
 import { ASKS, brain, ENTRIES, isAdvice, offer, SURE, think, type Decision } from "../brain/think";
 import { NEAR_AT, bareAnswer, phraseFor, refuseToLearn, taughtFor, taughtInOne } from "../brain/learn";
+import { unmishear } from "./mishear";
+import type { WeatherPart } from "./online";
 import { spokenSetting, type SpokenSetting } from "./voiceSettings";
 
 // NHR: the four tabs and the views inside them that voice can open
@@ -38,6 +40,7 @@ export type Command =
   | { do: "walk"; action: "start" | "step" | "back" | "auto_on" | "auto_off" | "trees_on" | "trees_off" | "left" | "right" | "face" }
   | { do: "safety"; event: "flash" | "thunder" | "siren" | "unwell" | "clear" | "emergency" }
   | { do: "speech"; rate: "slower" | "faster" | "normal" }
+  | { do: "voice"; to: "calm" | "phone" | "other" }
   | { do: "repeat" }
   | { do: "whoami" }
   | { do: "help" }
@@ -49,7 +52,7 @@ export type Command =
   | { do: "aboutMe" }
   | { do: "forget"; what: "last" | "all" | "match"; q: string }
   | { do: "teach"; say: string; means: string }
-  | { do: "weather"; when: "now" | "tomorrow" | "sunset" }
+  | { do: "weather"; when: "now" | "tomorrow" | "sunset"; about?: WeatherPart }
   | { do: "lookup"; q: string }
   | { do: "online"; on: boolean }
   | { do: "set"; change: SpokenSetting }
@@ -187,13 +190,18 @@ const wideNumber = (t: string): number | null => {
 const SAFETY = /\b(siren|hon kelab|saw (a )?flash|lightning|kilat|thunder|guruh|all clear|clear to play|unwell|dizzy|faint|pening|tak sihat|emergency|ambulance|call (for )?help|kecemasan|unconscious|heart attack|seizure|choking|(not|isn t|stopped) (breathing|moving|responding)|collapsed|fainted|passed out|pengsan)\b/;
 // NHR: "will there be thunder later" asks for a forecast; "I heard thunder" does not
 const FORECAST = /\b(weather|forecast|cuaca|ramalan|umbrella|raining|rain|hujan|temperature|suhu|how (hot|windy|cold|humid)|windy|sunset|matahari terbenam|gelap)\b|^(will|is|are|any)\b.*\b(lightning|thunder|storms?)\b.*\b(today|later|tonight|tomorrow|coming|forecast|expected)\b|\bwill (there be|it) (a )?(storm|thunder|lightning)\b/;
+// NHR: the one thing asked about the weather, so a question about the temperature is not answered with the wind
+function weatherPart(t: string): { about?: WeatherPart } {
+  const parts = ([["heat", /\b(temperature|suhu|how (hot|cold|warm)|panas|sejuk)\b/], ["wind", /\b(wind|windy|angin)\b/], ["rain", /\b(rain|raining|umbrella|hujan|payung)\b/]] as const).filter(([, re]) => re.test(t));
+  return parts.length === 1 ? { about: parts[0]![0] } : {};
+}
 const SEEN = /\b(saw|heard|hear|see|flash|nampak|dengar)\b/;
 
 const list = (t: string) => t.split(/,| and | dan |&/i).map((x) => x.trim()).filter((x) => x && x.length <= 24).slice(0, 3);
 
 // NHR: requests beyond a shot: memory, forecast, settings, moving around; said is the golfer's own spelling, t is tidy
 function widerRequest(said: string, t: string, c: DialogContext, s: DialogState): Command | null {
-  if (FORECAST.test(t) && !SEEN.test(t)) return { do: "weather", when: /\b(tomorrow|esok)\b/.test(t) ? "tomorrow" : /\b(sunset|matahari terbenam|gelap)\b/.test(t) ? "sunset" : "now" };
+  if (FORECAST.test(t) && !SEEN.test(t)) return { do: "weather", when: /\b(tomorrow|esok)\b/.test(t) ? "tomorrow" : /\b(sunset|matahari terbenam|gelap)\b/.test(t) ? "sunset" : "now", ...weatherPart(t) };
   if (SAFETY.test(t)) return null;
   let m = said.match(/^(?:please )?when i say (.+?),? (?:i mean|it means|that means|do) (.+?)[.!]?$/i);
   if (m) return { do: "teach", say: m[1]!, means: m[2]! };
@@ -239,6 +247,9 @@ const PHRASES: [RegExp, (t: string, c: DialogContext) => Command | null][] = [
   [/\b(safety)\b/, () => ({ do: "open", what: "safety" })],
   [/\b(speak|talk|say it)? ?(more )?slow(er|ly)?\b|\bperlahan\b/, () => ({ do: "speech", rate: "slower" })],
   [/\b(speak |talk )?(faster|quicker)\b|\bcepat\b/, () => ({ do: "speech", rate: "faster" })],
+  [/\b(change|switch|use) (to )?(your|the|a|another|different) (other |different )?(speaking )?voice\b|\btukar suara\b/, () => ({ do: "voice", to: "other" })],
+  [/\b(use|switch to|change to) (the |your )?(phone s|phones|phone) voice\b/, () => ({ do: "voice", to: "phone" })],
+  [/\b(use|switch to|change to|go back to) (the |your )?(calm|own|normal|old) voice\b/, () => ({ do: "voice", to: "calm" })],
   [/\bnormal speed\b/, () => ({ do: "speech", rate: "normal" })],
   [/\b(say (that|it) again|repeat( that)?|come again|pardon|ulang)\b/, () => ({ do: "repeat" })],
   [/\b(who am i|who is (speaking|talking)|whose voice|know my voice|siapa saya)\b/, () => ({ do: "whoami" })],
@@ -379,7 +390,8 @@ const others = (said: string, id: string) => brain().guess(said, 4).filter((x) =
 
 // NHR: one turn of the conversation; pure, so every path is tested without a microphone.
 // Key words answer short requests at once. For a whole sentence the model has the last word, so "why do I slice" is not taken as "why"
-export function turn(state: DialogState, raw: string, c: DialogContext): Turn {
+export function turn(state: DialogState, heard: string, c: DialogContext): Turn {
+  const raw = unmishear(heard);
   const base = keywordTurn(state, raw, c);
   const t = tidy(raw);
   const said = raw.replace(/[’‘]/g, "'").trim();

@@ -1123,6 +1123,18 @@
   },
   {
     "tag": "M07",
+    "title": "@M07 a weather question gets the part it asked about, in the caddy's own voice",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 89
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 the word beside a risk agrees with the percent shown",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 110
+  },
+  {
+    "tag": "M07",
     "title": "@M07 every simulated ball is counted once and the shares add up to one",
     "file": "app/test/smart.test.ts",
     "line": 75
@@ -2677,6 +2689,54 @@
   },
   {
     "tag": "S02",
+    "title": "@S02 only the newest of two questions may answer",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 22
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the caddy counts as talking until the newest sentence ends, even when it cuts off an older one",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 28
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a phone that never says it finished cannot keep the microphone closed",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 46
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 scraps heard on the phone are left alone, and real short words still work",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 54
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 one sentence reported twice is one question; the same words later are a new one",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 63
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 its own forecast coming back through the microphone is an echo",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 69
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 misheard golf words are put right, and ordinary sentences are not touched",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 76
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 change your voice changes the voice",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 83
+  },
+  {
+    "tag": "S02",
     "title": "@S02 stays on by default, also for settings saved before this version",
     "file": "app/test/smartTalk.test.ts",
     "line": 31
@@ -2854,6 +2914,12 @@
     "title": "@S05 fixed wording exists in Malay for every kind",
     "file": "server/ai-proxy/test/word.test.ts",
     "line": 70
+  },
+  {
+    "tag": "S09",
+    "title": "@S09 a page that is not about the question is not read out",
+    "file": "app/test/oneVoice.test.ts",
+    "line": 103
   },
   {
     "tag": "S09",

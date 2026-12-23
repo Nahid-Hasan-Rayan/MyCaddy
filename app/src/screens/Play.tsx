@@ -9,7 +9,7 @@ import { radius } from "../ui/theme";
 import { playOrder, playingHandicap, holeLength } from "../core/course";
 import { cellKey, scoreName } from "../core/round";
 import { adviceExpired, isOffHole, readHole, pinPoint, shotProblem, steady, viaPoint, type Reading } from "../core/distance";
-import { spokenWhy, clubAdvice, weighClubs, distancesMessage, hazardsMessage, layupMessage, teeStrategy, untestedTee } from "../core/caddy";
+import { shownRisk, spokenWhy, clubAdvice, weighClubs, distancesMessage, hazardsMessage, layupMessage, teeStrategy, untestedTee } from "../core/caddy";
 import { tendency } from "../core/twin";
 import type { Message } from "../core/outbox";
 import { PHRASES } from "../core/phrases";
@@ -431,7 +431,7 @@ function Hole() {
                 <Row key={h.hazard.id} style={{ minHeight: 62, borderTopWidth: i ? 1 : 0, borderTopColor: p.bg }} gap={12}>
                   <View style={{ width: 14, height: 14, borderRadius: h.hazard.type === "water" ? 7 : 4, backgroundColor: h.hazard.type === "water" ? p.water : p.sand, borderWidth: 1, borderColor: p.muted }} />
                   <View style={{ flex: 1 }}><T weight="600">{h.hazard.type === "water" ? "Water" : "Bunker"}</T><Small>{`${show(h.near, u)} to reach, ${show(h.far, u)} to carry`}</Small></View>
-                  {riskOk ? <View style={{ alignItems: "flex-end" }}><Num size={24} color={h.p > 0.3 ? p.danger : p.ink}>{`${Math.round(h.p * 100)}%`}</Num><T size={14} weight="600" color={h.p > 0.3 ? p.danger : p.muted}>{band(h.p)}</T></View> : null}
+                  {riskOk ? <View style={{ alignItems: "flex-end" }}><Num size={24} color={band(shownRisk(h.p)) === "high" ? p.danger : p.ink}>{`${Math.round(h.p * 100)}%`}</Num><T size={14} weight="600" color={band(shownRisk(h.p)) === "high" ? p.danger : p.muted}>{band(shownRisk(h.p))}</T></View> : null}
                 </Row>
               ))}
             </View>
@@ -503,12 +503,15 @@ function Debrief({ onNew }: { onNew: () => void }) {
           <Small style={{ marginTop: 6 }}>Over par above the line, under par below.</Small>
         </View>
       ) : null}
+      {s.holes ? null : <T muted style={{ marginTop: 18 }}>This round ended before a hole was scored, so there is nothing to share.</T>}
       <H3>One lesson</H3>
       <T>{worst ? `On hole ${worst.h} you missed ${worst.way} on ${worst.v.filter((x) => x === worst.way).length} of ${worst.v.length} tee shots. Allow for that when you pick your target.` : "Log your tee shots next round and a pattern will show here."}</T>
+      {s.holes ? <>
       <H3>For the MGA WHS app</H3>
       <T muted>{r.handicapRound ? "Played under the Rules. MyCaddy is not an official handicap, so post this score in the MGA WHS app." : "This round was played with caddy advice switched on, which the Rules do not allow in a handicap round."}</T>
       <Card><T size={14}>{summary}</T></Card>
       <Button style={{ marginTop: 10 }} kind="alt" title="Share summary" onPress={() => void app.shareText(summary)} />
+      </> : null}
     </Screen>
   );
 }

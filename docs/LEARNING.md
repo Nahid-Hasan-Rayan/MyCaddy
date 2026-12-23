@@ -68,3 +68,7 @@ A blend of three stock voices of Kokoro 82M (Apache 2.0), recorded ahead of time
 ## Rebuild
 
 The steps are at the top of `tools/brain/train.py` and `tools/voice/speak.py`. After a new answer is added to `knowledge.ts`, run both, then `npm run brain:measure`.
+
+## Adding wordings without training again
+
+Add the wording to `tools/brain/more.ts`, then run `npx tsx tools/brain/list.ts sentences.json` and `npx tsx tools/brain/refresh.ts sentences.json`. It stops if a word is new to the model, because then `train.py` must be run. v0.13.1 added seven wordings of "should I hit it hard or soft?" this way, after the phone showed that question got the answer about golf balls.

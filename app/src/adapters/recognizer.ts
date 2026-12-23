@@ -22,6 +22,9 @@ async function installed(lang: "en" | "ms"): Promise<boolean> {
   }
 }
 
+// NHR: the phone has one microphone, and every listener hears every event, so a new session always closes the last
+let closeLast: (() => void) | null = null;
+
 // NHR: recognizer
 export const recognizer: Recognizer = {
   async ready(lang) {
@@ -50,6 +53,7 @@ export const recognizer: Recognizer = {
   },
 
   listen(lang, hints, on, opts) {
+    closeLast?.();
     const record = !!opts?.record && recognizer.canRecord!();
     const one = oneSession(on);
     const subs = [
@@ -73,10 +77,14 @@ export const recognizer: Recognizer = {
       contextualStrings: hints.slice(0, 40),
       ...(record ? { recordingOptions: { persist: true, outputSampleRate: 16000, outputEncoding: "pcmFormatInt16" as const } } : {}),
     });
-    return () => {
+    const close = () => {
+      if (closeLast !== close) return;
+      closeLast = null;
       one.drop();
       Mic.abort();
       for (const s of subs) s.remove();
     };
+    closeLast = close;
+    return close;
   },
 };

@@ -54,13 +54,13 @@ export function Me() {
         <Toggle label="Keep listening" hint='When the microphone does not stay on: after each answer, until you say "thanks"' value={s.voice.conversation} onChange={(v) => void app.update({ voice: { ...s.voice, conversation: v } })} />
         <Toggle label="Hands-free" hint={`Say "${s.caddyName}" to start talking, while the app is open. Uses more battery.`} value={s.voice.handsFree} onChange={(v) => void app.update({ voice: { ...s.voice, handsFree: v } })} />
         <Item label="Speaking voice" hint={s.lang === "ms" ? "The calm voice speaks English only, so Malay uses your phone's voice" : "Calm is the caddy's own voice. Words it never recorded, such as names, use your phone's voice."}><Track label="Speaking voice" options={[["calm", "Calm"], ["phone", "Phone's voice"]]} value={s.voice.calm ? "calm" : "phone"} onChange={(v) => void app.update((x) => ({ voice: { ...x.voice, calm: v === "calm" } }))} /></Item>
-        <Button kind="alt" icon="sound" title="Hear the voice" onPress={() => app.speak("One shot at a time, then.")} />
+        <Button kind="alt" icon="sound" style={{ marginVertical: 10 }} title="Hear the voice" onPress={() => app.speak("One shot at a time, then.")} />
         <Item label="Speaking speed"><Track label="Speaking speed" options={[[0.85, "Slower"], [1, "Normal"], [1.15, "Faster"]]} value={[0.85, 1, 1.15].reduce((a, b) => (Math.abs(b - s.voice.rate) < Math.abs(a - s.voice.rate) ? b : a), 1)} onChange={(v) => void app.update({ voice: { ...s.voice, rate: v } })} /></Item>
-        <Button kind="alt" icon="mic" title="Voice ID" label="Set up voice ID so the caddy knows who is speaking" onPress={() => void hub.run({ do: "open", what: "voice" })} />
+        <Button kind="alt" icon="mic" style={{ marginVertical: 10 }} title="Voice ID" label="Set up voice ID so the caddy knows who is speaking" onPress={() => void hub.run({ do: "open", what: "voice" })} />
       </Group>
       <Group title="Conversation" note="Forecast by Open-Meteo.com (CC BY 4.0). Look-ups from Wikipedia (CC BY-SA). Online answers can be wrong.">
         <Toggle label="Remember what I tell you" hint="Notes, likes and goals, encrypted on this phone" value={s.memory} onChange={(v) => void app.update({ memory: v })} />
-        <Button kind="alt" title="See what I remember" onPress={() => void hub.run({ do: "open", what: "memory" })} />
+        <Button kind="alt" style={{ marginVertical: 10 }} title="See what I remember" onPress={() => void hub.run({ do: "open", what: "memory" })} />
         <Toggle label="Online answers" hint="Weather, look-ups and open conversation. Sends your question, never your name, location or scores. Off in Competition, except the forecast." value={s.online.answers} onChange={(v) => void app.update({ online: { ...s.online, answers: v } })} />
         <Toggle last label="Personal online answers" hint="Also sends your likes and goals with a question" value={s.online.about} disabled={!s.online.answers} onChange={(v) => void app.update({ online: { ...s.online, about: v } })} />
       </Group>
@@ -90,7 +90,7 @@ export function Me() {
         {s.demoData ? <Button kind="alt" title="Reset demo data" label="Start the sample golfer again from fresh" onPress={() => void app.setDemoData(true, true).then(() => app.flash("Demo data reset"))} /> : null}
       </Group>
       <H3>Your data</H3>
-      <T muted>{s.online.answers ? "In a solo round, only the questions you ask leave this phone." : "Nothing leaves this phone in a solo round."}{" "} There is no account and no analytics. Your location measures distances and is never stored.</T>
+      <T muted>{s.online.answers ? "In a solo round, only the questions you ask leave this phone." : "Nothing leaves this phone in a solo round."}{" "}There is no account and no analytics. Your location measures distances and is never stored.</T>
       <Button style={{ marginTop: 14 }} kind="alt" title="Export my data" onPress={() => void app.exportAll()} />
       <Button style={{ marginTop: 10 }} kind="ghost" title="Delete everything" onPress={() => setDel(true)} />
       <Row gap={10} style={{ marginTop: 10 }}>

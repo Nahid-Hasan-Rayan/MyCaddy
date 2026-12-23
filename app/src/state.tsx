@@ -23,6 +23,7 @@ import { VoiceId } from "./voiceId";
 import { signal, type Signal } from "./live";
 import { word } from "./core/wording";
 import { emptyMemory, readMemory, type Memory } from "./core/memory";
+import { hearSpeaker } from "./core/oneVoice";
 import { askOnline, fetchForecast, FORECAST_MS, lookUp, type Forecast } from "./core/online";
 
 const ENDPOINTS = require("../../contracts/endpoints.json") as { proxy: string };
@@ -128,6 +129,8 @@ interface Api {
   speak(text: string, done?: () => void): void;
   voiceId: VoiceId;
   stopSpeaking(): void;
+  // NHR: true while the caddy talks, whoever asked it to
+  talking: Signal<boolean>;
   storm: Storm;
   heat: { temp: number; rh: number };
   setHeat(temp: number, rh: number): void;
@@ -188,7 +191,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const stormTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const voiceId = useRef(new VoiceId(ports.store, ports.audio)).current;
   const [, setVersion] = useState(0);
-  const outbox = useRef(new Outbox(ports.speaker, ports.clock)).current;
+  const voice = useRef(hearSpeaker(ports.speaker)).current;
+  const outbox = useRef(new Outbox(voice, ports.clock)).current;
   const fixes = useRef(new FixWindow()).current;
   const walk = useRef(new WalkGps()).current;
   const field = useRef(new FieldGps(ports.gps, ports.steps, ports.compass)).current;
@@ -574,22 +578,16 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
 
   // NHR: a spoken reply in a conversation; with speech off it is only written, and done runs at once
   const speak = useCallback((text: string, done?: () => void) => {
-    if (!settings.speak || !text) {
+    // NHR: the settings of this moment, so "change your voice" is answered in the new voice
+    const now = settingsNow.current;
+    if (!now.speak || !text) {
       done?.();
       return;
     }
-    ports.speaker.rate = settings.voice.rate;
-    ports.speaker.calm = settings.voice.calm;
-    // NHR: done runs once, when speech ends or after a generous time limit if the phone never says it ended
-    let once = false;
-    const end = () => {
-      if (once) return;
-      once = true;
-      done?.();
-    };
-    setTimeout(end, 2500 + (text.length * 95) / settings.voice.rate);
-    ports.speaker.say(text, settings.lang, end);
-  }, [settings.speak, settings.lang, settings.voice.rate, settings.voice.calm, ports]);
+    voice.rate = now.voice.rate;
+    voice.calm = now.voice.calm;
+    voice.say(text, now.lang, done);
+  }, [voice]);
 
   // NHR: safety and other messages that speak by themselves use the same voice and speed
   useEffect(() => {
@@ -598,7 +596,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     if (settings.speak && settings.voice.calm) ports.speaker.prepare?.();
   }, [settings.speak, settings.voice.rate, settings.voice.calm, ports]);
 
-  const stopSpeaking = useCallback(() => ports.speaker.stop(), [ports]);
+  const stopSpeaking = useCallback(() => voice.stop(), [voice]);
 
   // NHR: switch between the golfer's own history and the sample golfer; the other record is never touched
   const setDemoData = useCallback(async (on: boolean, fresh = false) => {
@@ -668,12 +666,16 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [ports, flash]);
 
   // NHR: one forecast for the course is kept for a short while, so asking again costs nothing
+  const asking = useRef<Promise<Forecast | null> | null>(null);
   const forecast = useCallback(async () => {
     if (!settings.online.answers || !ports.net) return null;
+    const net = ports.net;
     const now = ports.clock.now();
     if (lastForecast.current && now - lastForecast.current.at < FORECAST_MS) return lastForecast.current;
     const g = course.pack.holes[0]!.green[0]!;
-    const f = await fetchForecast(ports.net, g, now);
+    // NHR: questions close together share one request, and one failed try is repeated once
+    asking.current ??= (async () => (await fetchForecast(net, g, now)) ?? (await fetchForecast(net, g, now)))().finally(() => (asking.current = null));
+    const f = await asking.current;
     if (f) lastForecast.current = f;
     return f;
   }, [ports, settings.online.answers, course]);
@@ -693,7 +695,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, talking: voice.talking, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

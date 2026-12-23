@@ -247,6 +247,17 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.13.1: one question, one answer**
+
+Found on the phone, with the microphone on:
+
+- **One question could be answered twice, over itself.** The microphone could be opened twice at once. Now there is one listener, one answer, and a newer question replaces an older one.
+- **The caddy heard itself.** The microphone now rests whenever the caddy talks, also after a tapped button or a storm warning.
+- **Scraps such as "in" and "now" were answered.** They are now left alone, and golf words that phones often mishear are put right ("heat the ball").
+- **"What is the temperature?"** gets the temperature, not the whole forecast. Questions close together share one request, and a failed one is tried once more.
+- **"Change your voice"** changes it.
+- A look-up that is not about the question is not read out. Percentages on a screen add up, and the word beside a risk agrees with its number.
+
 **New in v0.12.1: tested from the start, and lighter**
 
 - **Every control on 22 screens and states was pressed by a script** in a browser build, along with full flows: setup, a round killed and reopened, a two-phone group, faults of the microphone and of GPS.

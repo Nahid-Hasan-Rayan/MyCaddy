@@ -10,7 +10,8 @@ import { radius } from "../ui/theme";
 import { numbersIn, type MessageType } from "../engine";
 import { whyText } from "../core/listen";
 import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
-import { attend, isEcho, isSilence, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
+import { turns } from "../core/oneVoice";
+import { attend, isEcho, isRepeat, isSilence, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
 import { aboutMe, addFact, addNote, addTurn, countHabit, factText, forget, learnPair, recall, shareable, teach, TEACHABLE } from "../core/memory";
 import { keepQuestion, learnAnswer, learnPhrase, unlearnPhrase } from "../brain/learn";
 import { warm } from "../brain/think";
@@ -46,6 +47,12 @@ export function Conversation() {
   const misses = useRef(0);
   const lastSpeaker = useRef<SpeakerGuess | null>(null);
   const speaking = useRef(false);
+  // NHR: one microphone and one answer at a time: a newer listen or question makes the older one harmless
+  const ears = useRef(turns()).current;
+  const asks = useRef(turns()).current;
+  const busy = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastHeard = useRef<{ text: string; ts: number } | null>(null);
   const readyAt = useRef(0);
   const usedSeed = useRef(0);
   const lastTalk = useRef(0);
@@ -100,8 +107,17 @@ export function Conversation() {
   };
 
   const stopListening = () => {
+    ears.next();
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
     stopMic.current?.();
     stopMic.current = null;
+  };
+
+  // NHR: one waiting start at most; a second request to listen replaces the first
+  const later = (ms: number) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void now.current.listen(), ms);
   };
 
   // NHR: send a reply through the outbox and rules gate, and return what may be said
@@ -145,6 +161,11 @@ export function Conversation() {
   // NHR: one turn: words go through the dialog, a command goes to whichever screen owns it, and the reply is spoken
   const respond = async (text: string) => {
     const run = session.current;
+    const mine1 = asks.next();
+    stopListening();
+    busy.current = true;
+    speaking.current = false;
+    app.stopSpeaking();
     setPhase("thinking", text);
     setHeard("");
     app.outbox.say("me", text, "request");
@@ -174,8 +195,13 @@ export function Conversation() {
     } catch {
       reply = ms ? "Itu tidak berjaya. Cuba lagi." : "That didn't work. Please try again.";
     } finally {
-      app.outbox.mute = false;
+      if (asks.is(mine1)) {
+        app.outbox.mute = false;
+        busy.current = false;
+      }
     }
+    // NHR: a newer question arrived while this one was being looked up, so this answer is not given
+    if (!asks.is(mine1)) return;
     const last = app.outbox.transcript[app.outbox.transcript.length - 1];
     const recorded = app.outbox.transcript.length > before && last?.text === reply;
     dialog.current = { ...dialog.current, lastSaid: reply || dialog.current.lastSaid };
@@ -198,12 +224,19 @@ export function Conversation() {
     setPhase(reply ? "speaking" : "idle", reply || text);
     speaking.current = true;
     app.speak(reply, () => {
+      if (!asks.is(mine1)) return;
       speaking.current = false;
       lastTalk.current = Date.now();
       if (reply) saidLately.current = [...saidLately.current, { text: reply, ts: Date.now() }].slice(-4);
       if (run !== session.current) return;
-      if (stays && live.current) setTimeout(() => void now.current.listen(), 300);
-      else {
+      if (stays && live.current) {
+        later(400);
+        // NHR: an old answer does not stay on the bar as if it had just been said
+        setTimeout(() => {
+          const st = hub.status.get();
+          if (st.phase === "listening" && st.line === reply) hub.setStatus({ phase: "listening", line: "" });
+        }, 8000);
+      } else {
         setPhase("idle", "");
         hub.setLive(false);
         if (t.end) setTimeout(() => hub.setOpen(false), 900);
@@ -214,8 +247,10 @@ export function Conversation() {
   // NHR: listen once, or through one long session on newer phones; what is not meant for the caddy is dropped at once
   const listen = async () => {
     const run = session.current;
-    if (!live.current || hub.hold || AppState.currentState !== "active") return;
+    // NHR: never while an answer is being worked out or spoken; listening starts again by itself afterwards
+    if (!live.current || hub.hold || busy.current || speaking.current || app.talking.get() || AppState.currentState !== "active") return;
     stopListening();
+    const ear = ears.next();
     setWhy("");
     const cannot = (code: string) => {
       const text = whyText(code);
@@ -230,11 +265,12 @@ export function Conversation() {
     if (!app.mic) return cannot("no_service");
     if (Date.now() - readyAt.current > 60_000) {
       const r = await app.mic.ready(lang).catch(() => ({ ok: false as const, why: "no_service" as const }));
+      if (!ears.is(ear)) return;
       if (!r.ok) return cannot(r.why);
       readyAt.current = Date.now();
     }
     await app.voiceId.load();
-    if (run !== session.current || !live.current) return;
+    if (!ears.is(ear) || run !== session.current || !live.current) return;
     const record = s.voice.voiceId && app.voiceId.profiles.length > 0 && !!app.mic.canRecord?.();
     setPhase("listening");
     setHeard("");
@@ -243,9 +279,9 @@ export function Conversation() {
     let done = false;
     let fault: string | null = null;
     const began = Date.now();
-    const again = (delay: number) => setTimeout(() => void now.current.listen(), delay);
+    const again = later;
     const finish = async () => {
-      if (done) return;
+      if (done || !ears.is(ear)) return;
       done = true;
       stopListening();
       if (run !== session.current || !live.current) {
@@ -277,7 +313,10 @@ export function Conversation() {
         lastSpeaker.current = g;
         setSpeaker(g);
       }
-      const forMe = attend({ text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending && dialog.current.pending.kind !== "teach", sinceLast: Date.now() - lastTalk.current });
+      // NHR: the same sentence reported twice is one question
+      const twice = isRepeat(text, lastHeard.current, Date.now());
+      lastHeard.current = { text, ts: Date.now() };
+      const forMe = !twice && attend({ teaching: dialog.current.pending?.kind === "teach", text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending && dialog.current.pending.kind !== "teach", sinceLast: Date.now() - lastTalk.current });
       if (!forMe || (isEcho(text, [...saidLately.current, ...app.outbox.transcript.slice(-5).filter((l) => l.who === "caddy")], Date.now()) && !named(text, s.caddyName))) {
         setHeard("");
         again(250);
@@ -287,7 +326,8 @@ export function Conversation() {
     };
     stopMic.current = app.mic.listen(lang, hints(), {
       heard: (h) => {
-        if (sheetOpen.current) setHeard(h.alternatives[0] ?? "");
+        const words = h.alternatives[0] ?? "";
+        if (sheetOpen.current && !isEcho(words, saidLately.current, Date.now())) setHeard(words);
         if (!h.final) return;
         finalText = pick(h.alternatives);
         // NHR: a long session does not end by itself, so the answer starts as soon as a phrase is complete
@@ -311,6 +351,13 @@ export function Conversation() {
     return () => clearTimeout(id);
   }, []);
 
+  // NHR: the caddy also talks when a button is tapped or a storm is near; the microphone rests until it has finished
+  useEffect(() => app.talking.subscribe(() => {
+    if (!live.current || speaking.current || busy.current) return;
+    if (app.talking.get()) stopListening();
+    else later(400);
+  }), []);
+
   const sheetOpen = useRef(hub.open);
   sheetOpen.current = hub.open;
 
@@ -328,6 +375,9 @@ export function Conversation() {
       app.outbox.mute = false;
       // NHR: with no microphone the golfer types, so an open question such as "save it?" is kept
       if (hub.status.get().phase !== "unavailable") {
+        asks.next();
+        busy.current = false;
+        speaking.current = false;
         dialog.current = fresh();
         setPhase("idle", "");
       }
@@ -440,7 +490,7 @@ export function Conversation() {
       if (!s.online.answers) return ms ? 'Ramalan perlukan internet. Kata "hidupkan jawapan dalam talian".' : 'The forecast needs the internet. Say "turn on online answers", and I\'ll check it.';
       const f = await app.forecast();
       if (!f) return ms ? "Saya tak dapat ramalan sekarang. Perhatikan langit dan dengar siren kelab." : "I can't reach the forecast right now. Watch the sky and listen for the club siren.";
-      const w = forecastText(f, c.when, lang);
+      const w = forecastText(f, c.when, lang, c.about);
       return gated("weather", w.text, w.facts);
     },
     lookup: async (c) => {
@@ -464,7 +514,7 @@ export function Conversation() {
     let active = AppState.currentState === "active";
     const loop = async () => {
       if (!on) return;
-      if (!active || speaking.current) return void setTimeout(loop, 1500);
+      if (!active || speaking.current || app.talking.get()) return void setTimeout(loop, 1500);
       const r = await app.mic!.ready(lang).catch(() => ({ ok: false as const }));
       if (!r.ok || !on) return;
       let text = "";
@@ -492,9 +542,16 @@ export function Conversation() {
         if (on) setTimeout(loop, 1500);
       }
     });
+    const hush = app.talking.subscribe(() => {
+      if (!app.talking.get() || !stop) return;
+      stop();
+      stop = null;
+      setTimeout(loop, 1500);
+    });
     void loop();
     return () => {
       on = false;
+      hush();
       stop?.();
       sub.remove();
     };
@@ -513,7 +570,7 @@ export function Conversation() {
   return (
     <Sheet open={hub.open} onClose={() => hub.setOpen(false)}>
       <Row gap={14}>
-        <Pressable accessibilityRole="button" accessibilityLabel={phase === "listening" ? title : "Listen again"} onPress={() => { app.stopSpeaking(); misses.current = 0; if (hub.live) { live.current = true; void now.current.listen(); } else hub.setLive(true); }} style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: phase === "listening" ? p.accent : p.surface2 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={phase === "listening" ? title : "Listen again"} onPress={() => { app.stopSpeaking(); misses.current = 0; if (hub.live) { live.current = true; later(200); } else hub.setLive(true); }} style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: phase === "listening" ? p.accent : p.surface2 }}>
           <Icon name={phase === "speaking" ? "sound" : "mic"} size={30} color={phase === "listening" ? p.onAccent : p.ink} width={2.4} />
         </Pressable>
         <View style={{ flex: 1 }}>
