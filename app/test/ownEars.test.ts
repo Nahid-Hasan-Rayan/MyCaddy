@@ -12,7 +12,7 @@ afterEach(clearListens);
 function engine() {
   const fs = new Set<(e: EarEvent) => void>();
   const e = { id: 0, stops: 0, args: [] as unknown[], tell: (kind: EarEvent["kind"], text = "", level = 0, id = e.id) => [...fs].forEach((f) => f({ id, kind, text, level })) };
-  const ears: Ears = { start: (id, once, record) => void ((e.id = id), e.args.push([once, record])), stop: () => void e.stops++, on: (f) => (fs.add(f), { remove: () => void fs.delete(f) }) };
+  const ears: Ears = { start: (id, once, record, how) => void ((e.id = id), e.args.push([once, record, how])), stop: () => void e.stops++, on: (f) => (fs.add(f), { remove: () => void fs.delete(f) }) };
   return { e, ears, listeners: () => fs.size };
 }
 const hear = () => {
@@ -28,11 +28,11 @@ describe("the app's own ears", () => {
     e.tell("partial", "too early");
     e.tell("open");
     e.tell("level", "", 7);
-    e.tell("partial", "NHR");
-    e.tell("final", ". NHR how far");
+    e.tell("partial", "Mango");
+    e.tell("final", ". Mango how far");
     e.tell("final", "?");
-    expect(l).toEqual(["open", "part:NHR", "final:NHR how far"]);
-    expect(e.args).toEqual([[false, false]]);
+    expect(l).toEqual(["open", "part:Mango", "final:Mango how far"]);
+    expect(e.args).toEqual([[false, false, "talk"]]);
     expect(lastListen()).toMatchObject({ mode: "long", loudest: 7, results: 3 });
   });
   it("@S02 a late word from an old session is dropped, and closing is final", () => {
@@ -46,6 +46,18 @@ describe("the app's own ears", () => {
     e.tell("open");
     e.tell("final", "old words", 0, old);
     expect([a.l, b.l, e.stops, listeners()]).toEqual([[], ["open"], 1, 1]);
+  });
+  it("@S02 while the caddy speaks, stop and the name are told by their sound, except words the caddy is saying itself", () => {
+    const { e, ears } = engine();
+    const l: string[] = [];
+    ownListen(ears, { ...hear().on, name: () => l.push("name"), stop: () => l.push("stop"), alone: () => l.push("alone") }, { continuous: true, how: "guard", deafTo: ["name"] });
+    e.tell("stop");
+    e.tell("open");
+    e.tell("stop");
+    e.tell("name");
+    e.tell("alone");
+    expect([l, e.args]).toEqual([["stop", "name", "alone"], [[false, false, "guard-name"]]]);
+    expect(lastListen()!.names).toBe(1);
   });
   it("@S02 says why it ended, and gives the sound for voice ID before the words", () => {
     const { e, ears } = engine();
@@ -62,11 +74,11 @@ describe("the app's own ears", () => {
     expect(lastListen()!.error).toBe("audio-capture");
   });
   it("@S02 the name is found in every spelling the engine gave for real spoken clips, and not in talk", () => {
-    for (const x of ["ANHR, open the scorecard", "MHR I got a five", "INHR", "ADHR", "and nature", "PNHR open the scorecard", "inhar next hole", "In each of I got a five", "an HR start a round"]) expect(calledIn(x, "NHR"), x).toMatch(/^NHR/);
-    for (const x of ["in each of us there is hope", "in each of the holes", "in harmony", "the nature here is lovely", "now I go it was raining", "He is in the water again"]) expect(calledIn(x, "NHR"), x).toBeNull();
+    for (const x of ["Hey mango", "Hey Mingo, how far is it?", "Hey, mang", "He mango how far is it", "He mangle how far is it", "Amen Go", "Hey Mengeo, how far is it", "He men go how far is it"]) expect(calledIn(x, "Mango"), x).toMatch(/^Mango/);
+    for (const x of ["there is a mangrove by the lake", "the men got home", "he made up his mind", "now I go it was raining", "He is in the water again"]) expect(calledIn(x, "Mango"), x).toBeNull();
   });
   it("@S02 golf words the engine half caught are put right, and whole sentences are left alone", () => {
-    for (const [a, b] of [["NHR have", "NHR how far"], ["NHR witchclub", "NHR which club"], ["NHR opened my back", "NHR open my bag"], ["What is a buddy", "What is a birdie"], ["How do I hit Adro", "How do I hit a draw"], ["I made a double body", "I made a double bogey"], ["open the school card", "open the scorecard"], ["NHR started round", "NHR start a round"], ["NHR is a going to reign", "NHR is it going to rain"], ["what culture should I hit", "what club should I hit"], ["NHR I got day five", "NHR I got a five"]]) expect(unmishear(a!)).toBe(b);
+    for (const [a, b] of [["Mango have", "Mango how far"], ["Mango witchclub", "Mango which club"], ["Mango opened my back", "Mango open my bag"], ["What is a buddy", "What is a birdie"], ["How do I hit Adro", "How do I hit a draw"], ["I made a double body", "I made a double bogey"], ["open the school card", "open the scorecard"], ["Mango started round", "Mango start a round"], ["Mango is a going to reign", "Mango is it going to rain"], ["what culture should I hit", "what club should I hit"], ["Mango I got day five", "Mango I got a five"]]) expect(unmishear(a!)).toBe(b);
     for (const x of ["my body hurts", "they have a car", "the school is next to the course", "is it going to rain tomorrow"]) expect(unmishear(x)).toBe(x);
   });
   it("@M07 on an iPhone the newest sheet is on top, and a safety alert is above every sheet", () => {

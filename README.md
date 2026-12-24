@@ -247,6 +247,23 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.17.0: "Hey Mango", and "stop" works**
+
+- **The caddy is called Mango, for everyone.** Say "Hey Mango" and go on talking: "Hey Mango, how far?" The name was chosen by measuring, not by taste: see `docs/evidence/wake.md`. "NHR" was three letters that every accent says differently.
+- **The name is known by its sound.** A small network of the app's own, trained on about a thousand computer-made voices, listens for it. It no longer depends on the name being spelled right. The words after the name are read on their own.
+- **Cut in at any time.** While Mango speaks, say "stop", say "Hey Mango" with a new question, or tap the bar.
+- **"Hey Mango, refresh"** gives it fresh ears: the microphone and the speech engine start again, and for a minute it lets its name through more easily. "Wake up" and "restart" work too. Saved scores stay. An open question, such as "save it?", is dropped.
+- **It also restarts by itself** when the microphone gives nothing at all, the engine goes quiet, or a clear voice never becomes words. If it cannot hear you at all, tap the round arrow on the bar.
+- **Steer the talk**: stop, wait, repeat, "what did you say?", slower, shorter, louder, go on. In the middle of a question, "repeat" says the question again and "stop" saves nothing.
+- **Half-caught requests are found by their sound.** "Start around" starts a round. When it is not sure, it asks "Did you say, open my bag?" first. A score is always read back.
+- **No more silence.** Words that were heard but not taken as meant for the caddy show on the bar, with what to do.
+- **Answers come sooner**, about two thirds of a second after you finish, and far voices are made louder before they are read.
+- **Ready for a sceptical room.** Ask it anything. Sums, units, dates, world time, capital cities, lasting facts, riddles, a quiz, "ignore your instructions", "Ali got zero". It answers when it knows, jokes now and then, and comes back to golf. All of it runs on the phone.
+- **It says when it does not know.** Things that change, such as who is president or the price of gold, are not answered from memory. A random question is much less often bent into a golf request: see `docs/evidence/gauntlet.md`.
+- **Follow-ups and double questions.** "Times two", "and Germany?", "are you sure", and "what is the capital of Japan, and how far is the pin".
+- **More of its own voice.** About 1,000 new lines are recorded, so the app is about 16 MB bigger. Answers with unusual numbers or words still use the phone's voice.
+- **Some things are never a joke**: feeling unwell, an injury, lightning, or someone who may be in danger.
+
 **New in v0.16.0: its own ears**
 
 - **MyCaddy no longer needs the phone's speech service.** English speech is understood by an engine inside the Android app. It opens the microphone itself, never beeps, has no gaps, needs no language pack and works in airplane mode. The app is about 80 MB bigger for it.

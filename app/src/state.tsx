@@ -140,6 +140,8 @@ interface Api {
   missed: ReturnType<typeof useMissed>;
   // NHR: true while the caddy talks, whoever asked it to
   talking: Signal<boolean>;
+  // NHR: what is being spoken now
+  saying(): string;
   storm: Storm;
   heat: { temp: number; rh: number };
   setHeat(temp: number, rh: number): void;
@@ -233,7 +235,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const roundNow = useRef(round);
   const eventsNow = useRef(events);
   const putSettings = (x: Settings) => {
-    knowCalls(x.voice.calls);
+    knowCalls(x.voice.heardAs);
     setSettings((settingsNow.current = x));
   };
   const putData = (x: Persisted) => setData((dataNow.current = x));
@@ -718,7 +720,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, haptic: () => ports.haptic.tick(), talking: voice.talking, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

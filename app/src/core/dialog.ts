@@ -1,14 +1,21 @@
 // NHR - Nahid Hasan Rayan
 // dialog.ts: a short spoken conversation with the caddy; turns words into one command and remembers context
+import { banter, CHANGED, DONT_KNOW, FUN, impossible, JOKES, NOT_CAUGHT, otherTongue, phoneJob, QUIZ, RIDDLES } from "./banter";
+import { direct, meant } from "./direct";
+import { figures, general } from "./general";
+import { mayHaveChanged, worldAnswer } from "../brain/world";
+import { controlIn, inShort, wantsRestart, type Control } from "./control";
 import { understand, tidy } from "./assistant";
 import { numbersIn } from "../engine";
 import type { Player } from "./round";
-import { factIn, meaningOf, recall, refuseToKeep, type Fact, type Memory } from "./memory";
+import { factIn, factOf, meaningOf, recall, refuseToKeep, type Fact, type Memory } from "./memory";
 import { crisisText, greeting, isCrisis, ruleAnswer, smallTalk } from "./smalltalk";
-import { ASKS, brain, ENTRIES, isAdvice, offer, SURE, think, type Decision } from "../brain/think";
+import { ASKS, brain, CHATS, ENTRIES, isAdvice, offer, SURE, think, type Decision } from "../brain/think";
 import { NEAR_AT, bareAnswer, phraseFor, refuseToLearn, taughtFor, taughtInOne } from "../brain/learn";
 import { nameHeard, unmishear } from "./mishear";
 import { calledFirst } from "./session";
+import { oftenLike } from "./askedOften";
+import { soundsLike } from "./soundalike";
 import { groupAct, spellCode, spokenCode, type GroupAct } from "./spokenGroup";
 import { askedLog, askedMissed, clearsMissed } from "./spokenPhone";
 import type { MissedKind } from "./missed";
@@ -53,7 +60,7 @@ export type Command =
   | { do: "ballHere" }
   | { do: "walk"; action: "start" | "step" | "back" | "auto_on" | "auto_off" | "trees_on" | "trees_off" | "left" | "right" | "face" }
   | { do: "safety"; event: "flash" | "thunder" | "siren" | "unwell" | "clear" | "emergency" }
-  | { do: "speech"; rate: "slower" | "faster" | "normal" }
+  | { do: "speech"; rate: "slower" | "faster" | "normal"; again?: string }
   | { do: "voice"; to: "calm" | "phone" | "other" }
   | { do: "repeat" }
   | { do: "whoami" }
@@ -86,7 +93,9 @@ export type Command =
   | { do: "teachAnswer"; q: string; a: string }
   | { do: "toLearn" }
   | { do: "foundAnswer" }
-  | { do: "wrong" };
+  | { do: "wrong" }
+  // NHR: the caddy's ears start afresh
+  | { do: "restart" };
 
 // NHR: who the voice belongs to, when voice ID is on; confidence is 0 to 1
 export interface SpeakerGuess {
@@ -129,6 +138,11 @@ export type Pending =
   | { kind: "confirm_forget" }
   | { kind: "confirm_online" }
   | { kind: "did_you_mean"; text: string; ids: string[] }
+  // NHR: words that only sounded like a request; it is asked before it is done
+  | { kind: "sounded_like"; text: string }
+  // NHR: a riddle or quiz question waiting for its answer, and a knock-knock joke told by the golfer
+  | { kind: "riddle"; from: "riddle" | "quiz"; i: number }
+  | { kind: "knock"; step: 1 | 2; who: string }
   | { kind: "teach"; q: string; at: number }
   | { kind: "confirm_teach"; q: string; a: string };
 
@@ -140,6 +154,12 @@ export interface DialogState {
   turns: number;
   // NHR: the last words the model answered and what else they could have meant, for "that's not what I asked"
   guess?: { text: string; ids: string[] } | null;
+  // NHR: the golfer's last few sentences in this talk, how many jokes and riddles were told, what was last asked for, and how often there was no answer
+  asked?: string[];
+  told?: { joke: number; riddle: number; quiz: number; fun: number; last: "joke" | "fun" | "riddle" | "quiz" | null };
+  missed?: number;
+  // NHR: the last answer that was not about golf, so "times two", "and Germany?" and "are you sure" can follow it
+  wit?: { num?: number; capital?: boolean } | null;
 }
 
 // NHR: the answer to one turn: something to say now, a command to carry out, and whether to keep listening
@@ -151,6 +171,9 @@ export interface Turn {
   end?: boolean;
   // NHR: the golfer asked for the microphone to go off, not just for the talk to end
   micOff?: boolean;
+  // NHR: two questions in one breath: the answer to the part that is not golf, said before or after the golf answer
+  first?: string;
+  after?: string;
   // NHR: nothing on the phone could answer this; it may go online when the golfer allows that
   open?: string;
   // NHR: a ready reply found from a key word, which a better match may replace
@@ -162,6 +185,8 @@ export interface Turn {
   unlearn?: string;
   // NHR: a question to keep until somebody knows the answer
   asked?: string;
+  // NHR: only about the talk itself, such as stop or repeat; nothing is learned or written down from it
+  control?: Control;
 }
 
 // NHR: a voice match counts only above this; below it the caddy asks who the score is for
@@ -209,7 +234,7 @@ const wideNumber = (t: string): number | null => {
   return n !== undefined && Number.isInteger(n) && n >= 0 && n < 100 ? n : null;
 };
 
-const SAFETY = /\b(siren|hon kelab|saw (a )?flash|lightning|kilat|thunder|guruh|all clear|clear to play|unwell|dizzy|faint|pening|tak sihat|emergency|ambulance|call (for )?help|kecemasan|unconscious|heart attack|seizure|choking|(not|isn t|stopped) (breathing|moving|responding)|collapsed|fainted|passed out|pengsan)\b/;
+const SAFETY = /\b(bleeding|broke (his|her|their|my) |chest pain|chest hurts|(is it|are we) safe to (play|go on|continue|be out)|my (back|neck|head|knee|wrist|elbow|shoulder|ankle|arm|leg|hip|foot|hand|finger|stomach|eye|heart) (is |really |so )*(hurts?|hurting|aches?|sore|broken|bleeding|killing me|swollen)|i (hurt|broke|twisted|sprained) my|can(not| t| not) breathe|siren|hon kelab|saw (a )?flash|lightning|kilat|thunder|guruh|all clear|clear to play|unwell|dizzy|faint|pening|tak sihat|emergency|ambulance|call (for )?help|kecemasan|unconscious|heart attack|seizure|choking|(not|isn t|stopped) (breathing|moving|responding)|collapsed|fainted|passed out|pengsan)\b/;
 // NHR: "will there be thunder later" asks for a forecast; "I heard thunder" does not
 const FORECAST = /\b(weather|forecast|cuaca|ramalan|umbrella|raining|rain|hujan|temperature|suhu|how (hot|windy|cold|humid)|windy|sunset|matahari terbenam|gelap)\b|^(will|is|are|any)\b.*\b(lightning|thunder|storms?)\b.*\b(today|later|tonight|tomorrow|coming|forecast|expected)\b|\bwill (there be|it) (a )?(storm|thunder|lightning)\b/;
 // NHR: the one thing asked about the weather, so a question about the temperature is not answered with the wind
@@ -266,10 +291,12 @@ const PHRASES: [RegExp, (t: string, c: DialogContext) => Command | null][] = [
   [/\b(thunder|heard thunder|guruh)\b/, () => ({ do: "safety", event: "thunder" })],
   [/\b(all clear|clear to play)\b/, () => ({ do: "safety", event: "clear" })],
   [/\b(feel (unwell|sick|dizzy|faint)|not feeling well|pening|tak sihat)\b/, () => ({ do: "safety", event: "unwell" })],
+  [/\bchest (pain|hurts)\b|\bmy heart (hurts|aches)\b|\bcan(not| t| not) breathe\b|\bbleeding (a lot|badly|heavily)\b/, () => ({ do: "safety", event: "emergency" })],
+  [/\b(is it|are we) safe to (play|go on|continue|be out)\b/, () => ({ do: "open", what: "safety" })],
   [/\b(emergency|call (for )?help|ambulance|kecemasan|unconscious|heart attack|seizure|choking|(not|isn t|stopped) (breathing|moving|responding)|collapsed|fainted|passed out|pengsan)\b/, () => ({ do: "safety", event: "emergency" })],
   [/\b(safety)\b/, () => ({ do: "open", what: "safety" })],
   [/\b(speak|talk|say it)? ?(more )?slow(er|ly)?\b|\bperlahan\b/, () => ({ do: "speech", rate: "slower" })],
-  [/\b(speak |talk )?(faster|quicker)\b|\bcepat\b/, () => ({ do: "speech", rate: "faster" })],
+  [/\b(speak |talk )?(faster|quicker)\b|\b(speed up|talk fast|speak fast)\b|\bcepat\b/, () => ({ do: "speech", rate: "faster" })],
   [/\b(change|switch|use) (to )?(your|the|a|another|different) (other |different )?(speaking )?voice\b|\btukar suara\b/, () => ({ do: "voice", to: "other" })],
   [/\b(use|switch to|change to) (the |your )?(phone s|phones|phone) voice\b/, () => ({ do: "voice", to: "phone" })],
   [/\b(use|switch to|change to|go back to) (the |your )?(calm|own|normal|old) voice\b/, () => ({ do: "voice", to: "calm" })],
@@ -409,6 +436,8 @@ function otherRequest(t: string, s: DialogState, c: DialogContext): Turn | null 
 
 // NHR: carry out one meaning found by the model
 function act(id: string, text: string, others: string[], s: DialogState, c: DialogContext): Turn {
+  if (id === "b:help") return { state: { ...s, pending: null }, command: { do: "help" }, expect: "any" };
+  if (id.startsWith("b:")) return answer({ ...s, turns: s.turns - 1, pending: null }, CHATS[id.slice(2)]!, CHATS[id.slice(2)]!, c);
   const guess = { text, ids: others };
   if (id.startsWith("k:")) {
     const e = ENTRIES[id.slice(2)]!;
@@ -475,9 +504,10 @@ const others = (said: string, id: string) => brain().guess(said, 4).filter((x) =
 export function turn(state: DialogState, heard: string, c: DialogContext): Turn {
   const named = nameHeard(heard, c.caddyName);
   const bare = withoutName(named, c.caddyName);
-  const t = answer(state, unmishear(named), unmishear(bare), c);
+  const plain = meant(unmishear(bare));
+  const t = answer(state, plain === unmishear(bare) ? unmishear(named) : plain, plain, c);
   // NHR: said to the caddy by name, not a question, and nothing to carry out: it is written down
-  if (t.open && !t.command && !t.asked && c.memory && calledFirst(named, c.caddyName) && !isQuestion(bare) && tidy(bare).split(" ").length >= 3) {
+  if (t.open && !t.command && !t.asked && c.memory && calledFirst(named, c.caddyName) && !isQuestion(bare) && isRemark(bare)) {
     const no = refuseToKeep(bare);
     const st = { ...t.state, pending: null };
     if (no) return { state: { ...st, lastSaid: notKept(no, c.lang) }, say: notKept(no, c.lang), expect: "any" };
@@ -486,18 +516,189 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
   return t;
 }
 
+// NHR: something told, not something asked for: "we are playing with Ali today" is kept, "roll the big dice" is not
+const isRemark = (x: string): boolean => {
+  const t = tidy(direct(x));
+  return t.split(" ").length >= 3 && !isQuestion(t) && /^(i|we|my|our|the|he|she|they|it|this|that|there|today|yesterday|last|next|just|note|on|at|in|hole|ball|green|ali|\p{L}+ (is|was|has|had|hit|won|lost|and|will))\b/u.test(t) && !/^(i|we) (need|want|would|d|wanna|wish|am trying|am looking|am needing) /.test(t) && !/^(the|my) (volume|music|phone|alarm|timer)\b/.test(t);
+};
+
 // NHR: a sentence without the caddy's name in front
 export const withoutName = (text: string, caddyName: string): string => {
   const x = text.replace(new RegExp(`^(?:hey |hi |ok |okay |yo |hello )?(?:${caddyName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|caddy|kedi)(?![\\p{L}])[\\s,.!?:]*`, "iu"), "").trim();
   return x || text;
 };
 
+// NHR: an injury gets first aid for that injury, before anything else; an emergency goes to the emergency page instead
+const PART = "back|neck|knee|wrist|elbow|shoulder|ankle|arm|leg|hip|foot|hand|finger|toe|rib|ribs|eye";
+const INJURED = new RegExp(`\\bmy (?:left |right |lower |upper )?(?:${PART}) (?:is |really |so |still |a bit )*(?:hurts?|hurting|aches?|aching|sore|broken|killing me|swollen|sprained)\\b|\\b(?:hurt|broke|broken|twisted|sprained|pulled) (?:my|his|her|their) (?:left |right )?(?:${PART})\\b`);
+const URGENT = /\bbleeding (a lot|badly|heavily)\b|\bwon t stop bleeding\b|\bchest\b|\bbreath|\bunconscious\b/;
+function hurt(state: DialogState, t: string, c: DialogContext): Turn | null {
+  if (URGENT.test(t)) return null;
+  const ms = c.lang === "ms", bleeding = /\bbleeding\b|\bi (?:have |ve )?(?:just )?cut my\b/.test(t);
+  if (!bleeding && !INJURED.test(t)) return null;
+  const text = bleeding
+    ? ms ? "Tekan luka dengan kain bersih dan terus tekan. Jika darah tidak berhenti atau anda rasa mahu pengsan, hubungi 999." : "Press on it firmly with something clean, and keep pressing. If it doesn't stop in ten minutes, or you feel faint, call 999."
+    : ms ? "Berhenti dahulu dan jangan hayun menahan sakit. Rehatkan dan sejukkan. Jika anda tidak boleh menggerakkannya atau berdiri, dapatkan bantuan atau hubungi 999." : "Stop there, and don't swing through pain. Rest it and cool it. If you can't move it, can't stand on it, or it looks out of shape, get help or call 999.";
+  return { state: { ...state, turns: state.turns + 1, wit: null, lastSaid: text }, say: text, expect: "any" };
+}
+
+// NHR: words that mean nothing as written may still sound like a request the speech engine half caught
 function answer(state: DialogState, raw: string, plain: string, c: DialogContext): Turn {
+  // NHR: a restart comes before everything, even an open question; that question is dropped and nothing of it is saved
+  if (wantsRestart(plain, calledFirst(raw, c.caddyName) || (state.turns > 0 && !state.pending))) return { state: fresh(), command: { do: "restart" }, expect: "any" };
+  const said = tidy(plain);
+  const asked = said ? [...(state.asked ?? []), plain].slice(-6) : state.asked;
+  const w = hurt(state, said, c) ?? witty(state, plain, c);
+  let t = w ?? byGolf({ ...state, wit: null }, raw, plain, c);
+  // NHR: nothing fitted the words, but they may sound like something people often ask; no request is ever carried out this way
+  if (!w && !t.command && !t.control && !state.pending && c.lang === "en" && (!t.state.pending || ["did_you_mean", "sounded_like", "teach"].includes(t.state.pending.kind)) && !t.gate) {
+    const like = SAFETY.test(said) || isCrisis(said) ? null : oftenLike(plain);
+    const found = like?.sure ? witty(state, like.text, c) : null;
+    if (found && !found.command) t = found;
+    else if (like && t.open) {
+      const q = `Did you say, ${like.text}?`;
+      t = { state: { ...state, turns: state.turns + 1, pending: { kind: "sounded_like", text: like.text }, lastSaid: q }, say: q, expect: "yes_no" };
+    }
+  }
+  return t.control ? t : { ...t, state: { ...t.state, asked } };
+}
+
+const JOKE = /\b(jokes?|make me laugh|something funny|lawak|jenaka)\b/;
+const ANOTHER = /^(?:(?:tell|give|ask) me )?(?:another|one more|next one)(?: one| joke| riddle| question)?(?: please)?$|^(?:satu )?lagi$/;
+const GIVE_UP = /\b(don t know|no idea|give up|tell me|what is it|skip|pass|not sure|answer|who knows|surrender)\b/;
+
+// NHR: everything that is not golf but still deserves a good answer: tricks, teasing, sums, facts, riddles. Safety, open questions and what the golfer taught come first
+function witty(state: DialogState, said: string, c: DialogContext): Turn | null {
+  // NHR: "I'd like to know what your name is" is "what is your name"
+  const core = direct(said);
+  if (core !== said) {
+    const x = witty(state, core, c);
+    if (x) return x;
+  }
+  const t = tidy(said).replace(/^(?:hey |hi |ok |okay )?(?:mango|caddy) /, "");
+  if (!t || SAFETY.test(t) || isCrisis(t)) return null;
+  // NHR: two questions in one breath are both answered, if both can be
+  const two = !state.pending ? said.match(/^(.{6,}?)[,?.]? and (?:also )?((?:what|who|how|when|where|which|why|is|are|can|tell|spell|flip|roll)\b.{5,})$/i) : null;
+  if (two) {
+    const a = witty(state, two[1]!, c), b = a && !a.command && !a.state.pending ? witty(a.state, two[2]!, c) : null;
+    if (a && b && !b.command && !b.state.pending) return { ...b, state: { ...b.state, turns: state.turns + 1, lastSaid: `${a.say} ${b.say}` }, say: `${a.say} ${b.say}` };
+    // NHR: one part is golf: it is done as usual, with the other answer beside it
+    const other = a && !a.command && !a.state.pending ? "first" : witty({ ...state }, two[2]!, c);
+    const side = other === "first" ? a!.say : other && !other.command && !other.state.pending ? other.say : undefined;
+    if (side) {
+      const part = other === "first" ? two[2]! : two[1]!, g = byGolf({ ...state, wit: null }, part, tidy(part), c);
+      if ((g.command || g.say) && !g.open && !g.state.pending) return { ...g, ...(other === "first" ? { first: side } : { after: side }) };
+    }
+  }
+  const ms = c.lang === "ms";
+  const s: DialogState = { ...state, turns: state.turns + 1 };
+  const told = state.told ?? { joke: 0, riddle: 0, quiz: 0, fun: 0, last: null };
+  const say = (text: string, patch: Partial<DialogState> = {}): Turn => ({ state: { ...s, ...patch, lastSaid: text }, say: text, expect: "any" });
+  const english = (text: string) => (ms ? `Saya hanya ada ini dalam bahasa Inggeris. ${text}` : text);
+  const p = state.pending;
+  if (p?.kind === "riddle" && !controlIn(said, false)) {
+    const r = (p.from === "quiz" ? QUIZ : RIDDLES)[p.i]!;
+    const right = r.a.some((a) => ` ${t} `.includes(` ${a} `));
+    if (right || GIVE_UP.test(t) || !isQuestion(said)) return say(`${right ? "Correct. " : GIVE_UP.test(t) ? "" : "Not quite. "}${r.say}`, { pending: null });
+  }
+  if (p?.kind === "knock") return p.step === 1 ? say(`${t[0]!.toUpperCase()}${t.slice(1)} who?`, { pending: { kind: "knock", step: 2, who: t } }) : say("Good one. I'm keeping that for the back nine.", { pending: null });
+  // NHR: an open question about a score, a round or a request keeps its place; only a real question gets an answer in between
+  if (p && (p.kind === "teach" ? !isQuestion(said) && (/^(i don t know|dunno|not sure|maybe|sorry)$/.test(t) || !banter(said, { lang: c.lang, turns: s.turns })) : !isQuestion(said) || p.kind === "did_you_mean")) return null;
+  if (c.memory?.taught.length && taughtFor(c.memory, said, brain())) return null;
+  const free = p && p.kind !== "teach" ? {} : { pending: null };
+
+  if (/^(?:no )?(?:you|that|it|this) (?:are|re|is|s|was) (?:totally |completely |just |so )?(?:wrong|incorrect|not (?:right|correct|true))$/.test(t) && !p) return wrongAnswer(s, c);
+  if (/^knock knock$/.test(t)) return say("Who's there?", { pending: { kind: "knock", step: 1, who: "" } });
+  const again = ANOTHER.test(t) ? told.last ?? (/^tell me another( one)?$/.test(t) ? "joke" : null) : null;
+  if ((JOKE.test(t) && !/\b(professors?|lecturers?|teachers?|not|bad|terrible|worst|you are|this is|it is|that is)\b/.test(t)) || again === "joke") {
+    if (!ms) return say(JOKES[told.joke % JOKES.length]!, { ...free, told: { ...told, joke: told.joke + 1, last: "joke" } });
+  }
+  if (!ms && (/\b(fun|golf|random|interesting|cool|amazing|weird) facts?\b|\btell me (a fact|something (interesting|new|cool|funny|i don t know|amazing|i do not know))\b|^(surprise|amaze|entertain) me$|\bmake me smile\b|\bdid you know\b/.test(t) || again === "fun")) return say(FUN[told.fun % FUN.length]!, { ...free, told: { ...told, fun: told.fun + 1, last: "fun" } });
+  if (/\b(riddles?|brain ?teasers?)\b/.test(t) || again === "riddle") return say(english(RIDDLES[told.riddle % RIDDLES.length]!.q), { pending: { kind: "riddle", from: "riddle", i: told.riddle % RIDDLES.length }, told: { ...told, riddle: told.riddle + 1, last: "riddle" } });
+  if (/\b(quiz|trivia)\b|\b(test|ask) me (something|a question|a golf question|on golf|on the rules|about golf)\b|^test me$/.test(t) || again === "quiz") return say(english(QUIZ[told.quiz % QUIZ.length]!.q), { pending: { kind: "riddle", from: "quiz", i: told.quiz % QUIZ.length }, told: { ...told, quiz: told.quiz + 1, last: "quiz" } });
+
+  // NHR: what was said in this talk, and who the golfer is
+  if (/\b(what|which) (did i|was i|have i) (just |last )?(ask|asked|say|said)( you)?( just now| before| earlier)?$|\bwhat was my last question\b/.test(t)) return state.asked?.length ? say(`You said: "${state.asked[state.asked.length - 1]}".`, free) : null;
+  if (/\bwhat was (my|the) first (question|thing i (said|asked))\b/.test(t)) return state.asked?.length ? say(`The earliest I still have in mind is: "${state.asked[0]}".`, free) : null;
+  if (/^(what is|what s|do you know|tell me|say) my name$|^who am i( to you)?$/.test(t) && !/^who am i$/.test(t)) {
+    const name = (c.memory ? factOf(c.memory, "name") : null) ?? c.players.find((x) => x.me && !/^you$/i.test(x.name))?.name;
+    return say(name ? (ms ? `Anda ${name}.` : `You're ${name}.`) : ms ? 'Anda belum beritahu. Kata "nama saya" dan nama anda.' : 'You haven\'t told me yet. Say "my name is", and then your name.', free);
+  }
+
+  const n = figures(t).match(/\d+(?:\.\d+)?/);
+  // NHR: how the group stands is on the card; alone, the answer is easy
+  if (/\bwho( s| is)? (winning|leading|ahead|in the lead)\b|\bwhat (did|has|is) \p{L}+( s)? (score|scored|get|got|score so far)\b/u.test(t) && c.inRound && !/\b(i|you|the)\b/.test(t.replace(/^who/, ""))) return c.players.length > 1 ? { state: { ...s, ...free }, command: { do: "go", tab: "play", view: "scorecard" }, expect: "any" } : say(ms ? "Cuma anda di sini, jadi andalah yang mendahului." : "It's only you out here, so you are.", free);
+  const no = impossible(t, n ? Number(n[0]) : null);
+  if (no) return say(english(no), free);
+  const facts = { now: c.now ?? Date.now(), name: c.caddyName, par: c.par };
+  const numberOf = (x: string) => { const v = x.match(/^(?:Minus )?[\d,.]*\d(?=\.|$)/)?.[0]; return v ? { num: Number(v.replace("Minus ", "-").replace(/,/g, "")) } : {}; };
+  // NHR: "times two" and "divide that by four" go on from the last number
+  const on = state.wit?.num !== undefined && !p ? t.match(/^(?:and |now |then )*(?:(?:multiply|divide|times|double|square|halve|half)\b.*|(?:plus|minus|add|subtract|divided by|multiplied by|take away) .+)$/) : null;
+  if (on) {
+    const last = plainNumber(state.wit!.num!), f = figures(t).replace(/^(?:and |now |then )+/, "").replace(/ (?:that|it|this)\b/g, "").replace(/ to$/, "");
+    const x = /^double$/.test(f) ? `${last} times 2` : /^(halve|half)$/.test(f) ? `${last} over 2` : /^square$/.test(f) ? `${last} squared` : `${last} ${f.replace(/^multiply by|^multiplied by/, "times").replace(/^divide by|^divided by/, "over").replace(/^add/, "plus").replace(/^(subtract|take away)/, "minus")}`;
+    const more = general(x, facts);
+    if (more) return say(english(more), { ...free, wit: numberOf(more) });
+  }
+  const out = general(said, facts);
+  if (out) return say(english(out), { ...free, wit: numberOf(out) });
+  if (state.wit?.capital) {
+    const k = t.match(/^(?:and |what about |how about |and what about |ok |now )+(?:of |for |in )?(?:the )?([a-z ]{3,30})$/)?.[1];
+    const next = k ? worldAnswer(`what is the capital of ${k}`) : null;
+    if (next) return say(english(next), { ...free, wit: { capital: true } });
+  }
+  if (state.wit && /^(?:are you (?:really |very |absolutely )?(?:sure|certain)|is that (?:right|true|correct|a fact)|how do you know( that)?|says who|who told you( that)?)$/.test(t)) return say(ms ? "Ya. Itu dikira atau disemak sebelum saya dibawa ke padang. Kalau anda tahu yang lebih tepat, kata \"itu salah\"." : "Yes. I either worked it out just now, or it was checked before I left the clubhouse. If you know better, say \"that was wrong\".", { ...free, wit: state.wit });
+  const b = banter(said, { lang: c.lang, turns: s.turns });
+  if (b) return say(b, free);
+  const hello = otherTongue(said);
+  if (hello) return say(hello, free);
+  const known = worldAnswer(said);
+  if (known) return say(english(known), { ...free, wit: { capital: /\bcapital\b/.test(t) } });
+  // NHR: a sum with a number lost on the way: ask for it again rather than say sums were not learned
+  if (!p && !ms && /^(?:what is |what s |whats |calculate )?(?:a |an )?\S+(?: \S+){0,3} (?:times|plus|minus|divided by|multiplied by|percent of)(?: \S+){1,3}$/.test(figures(t)) && /\d/.test(figures(t)) && !/\b(i|my|ball|club|score|par|hole)\b/.test(t)) return say("I missed a number there. Say the sum once more?", free);
+  if (NEWS.test(t)) return { ...say(english(CHANGED[s.turns % CHANGED.length]!), free), open: said };
+  if (OTHER_APPS.test(t)) {
+    const job = phoneJob(t, s.turns);
+    if (job) return say(english(job), free);
+  }
+  return null;
+}
+// NHR: clearly about today's world, not about this round
+const plainNumber = (n: number): string => String(n).replace(/e\+?/, " times 10 to the power of ");
+const NEWS = /\bwho is (the )?(current |new )?(president|prime minister|king|queen|sultan|agong|ceo|minister|governor|mayor|richest|world number one|number one golfer)\b|\b(stock|share|bitcoin|gold|petrol|house) prices?\b|\b(price|value) of (bitcoin|gold|apple|tesla|a |the )|\b(latest|today s|the) news\b|\bwho won (the |last |yesterday)(?!.*\b(19|20)\d\d\b)|\bwho is winning\b|\bexchange rate\b/;
+const OTHER_APPS = /\b(music|songs?|playlist|track|youtube|spotify|whatsapp|instagram|facebook|tiktok|netflix|google|chrome|pizza|food|lunch|dinner|taxi|uber|alarm|timer|lights?|email|flight|ticket|hotel|restaurant|photo|picture|selfie|camera|mom|mum|dad|mother|father|wife|husband|brother|sister|boss|bluetooth|wifi|torch|flashlight|calculator|calendar|appointment|meeting)\b/;
+
+function byGolf(state: DialogState, raw: string, plain: string, c: DialogContext): Turn {
+  const r = asWritten(state, raw, plain, c);
+  const lost = r.open || r.asked || r.state.pending?.kind === "did_you_mean";
+  // NHR: a sentence that is clearly about something else is not bent into a request
+  // NHR: a golf answer or a note is given up only for a request that sounds nearly the same
+  const loose = !lost && !!r.gate && !r.command;
+  if (!(lost || loose) || c.lang !== "en") return r;
+  const like = soundsLike(plain);
+  if (loose) {
+    const better = like?.sure && tidy(like.text) !== tidy(plain) ? asWritten(state, like.text, like.text, c) : null;
+    return better?.command ? better : r;
+  }
+  if (!like || tidy(like.text) === tidy(plain)) return r.state.pending?.kind === "did_you_mean" && offTopic(plain) ? unanswered(r, state, plain, c) : r;
+  if (like.sure) return asWritten(state, like.text, like.text, c);
+  if (offTopic(plain) || phoneJob(tidy(plain), 0)) return unanswered(r, state, plain, c);
+  const q = `Did you say, ${like.text}?`;
+  return { state: { ...state, turns: state.turns + 1, pending: { kind: "sounded_like", text: like.text }, lastSaid: q }, say: q, expect: "yes_no" };
+}
+
+function asWritten(state: DialogState, raw: string, plain: string, c: DialogContext): Turn {
   const base = keywordTurn(state, raw, c);
   const t = tidy(plain);
   const said = plain.replace(/[’‘]/g, "'").trim();
-  if (t.split(" ").length < 5 || SAFETY.test(t) || NOT_KNOWLEDGE.test(t) || !(base.soft || (base.command && (WEAK.has(base.command.do) || (base.command.do === "set" && /^(why|how|what|when|who)\b/.test(t)))))) return base;
+  if (t.split(" ").length < 5 || SAFETY.test(t) || NOT_KNOWLEDGE.test(t) || SAFETY_FIRST(base) || !(base.soft || offTopic(said, 0.09) || (base.command && (WEAK.has(base.command.do) || (base.command.do === "set" && /^(why|how|what|when|who)\b/.test(t)))))) return base;
   const s: DialogState = { ...state, turns: state.turns + 1 };
+  // NHR: "play the next song" holds a request's key word, but the sentence as a whole is about something else
+  const taken = base.command && !SAID_FREELY.has(base.command.do);
+  const asks = base.state.pending !== state.pending && ["confirm_score", "who_for", "confirm_online"].includes(base.state.pending?.kind ?? "");
+  const n = t.split(" ").length;
+  const wide = asks && n >= 7 && (base.state.pending?.kind === "confirm_online" ? !/\b(turn|switch|go|enable|allow)\b/.test(t) : isQuestion(said));
+  if (wide || ((taken || asks) && offTopic(said, 0.09))) return notLearned(said, s, c);
   const d = think(said);
   const doing = (id: string) => id.startsWith("r:") && ASKS[id.slice(2)]!.command.do === base.command?.do;
   if (d.kind === "sure") return doing(d.id) ? base : act(d.id, said, others(said, d.id), s, c);
@@ -516,8 +717,27 @@ function answer(state: DialogState, raw: string, plain: string, c: DialogContext
   return top?.id === "none" && top.score >= 0.6 ? notLearned(said, s, c) : base;
 }
 
+// NHR: what the caddy does when it is told to stop, wait, repeat and so on
+function steered(k: Control, before: DialogState, s: DialogState, c: DialogContext): Turn | null {
+  const ms = c.lang === "ms";
+  const last = before.lastSaid;
+  // NHR: the last answer itself stays the last answer, so "repeat" works again after "stop"
+  const say = (text: string, state = s): Turn => ({ state, say: text, control: k, expect: "any" });
+  if (k === "stop") {
+    const p = before.pending;
+    // NHR: "stop" to an open question is a no, in that question's own words
+    if (p && p.kind !== "did_you_mean" && p.kind !== "who_for") return { ...keywordTurn(before, ms ? "tidak" : "no", c), control: k };
+    return say(ms ? "Baik." : "Okay.", { ...s, pending: null });
+  }
+  if (k === "wait") return say(ms ? "Baik, saya tunggu." : "Okay, take your time.");
+  if (k === "louder") return say(ms ? "Tekan butang kelantangan di sisi telefon. Saya tak boleh ubahnya sendiri." : "Press the volume button on the side of the phone. I can't change it myself.");
+  if (!last) return say(ms ? "Belum ada apa-apa untuk diulang." : "Nothing to repeat yet.");
+  if (k === "slower") return { state: s, command: { do: "speech", rate: "slower", again: last }, control: k, expect: "any" };
+  return say(k === "shorter" ? inShort(last) : last);
+}
+
 function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
-  const strip = (x: string) => x.replace(new RegExp(`^(?:hey |hi |ok |okay )?${tidy(c.caddyName)}(?![\\p{L}])[\\s,.!?]*`, "iu"), "").replace(/^(?:hey |hi |ok |okay )?(?:caddy|kedi)\b[\s,.!?]*/i, "").trim();
+  const strip = (x: string) => x.replace(new RegExp(`^(?:hey |hi |ok |okay |yo |hello )?${tidy(c.caddyName)}(?![\\p{L}])[\\s,.!?]*`, "iu"), "").replace(/^(?:hey |hi |ok |okay |yo |hello )?(?:caddy|kedi)\b[\s,.!?]*/i, "").trim();
   const said = strip(raw.replace(/[’‘]/g, "'").trim());
   const t = strip(tidy(raw));
   const s: DialogState = { ...state, turns: state.turns + 1 };
@@ -528,6 +748,13 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
 
   // NHR: someone in danger is answered before anything else, and nothing is kept or sent
   if (isCrisis(t)) return done(crisisText(c.lang), { pending: null, topic: null });
+
+  // NHR: stop, wait, repeat and the like steer the talk itself, also in the middle of a question
+  const steer = controlIn(said, state.turns > 0);
+  if (steer) {
+    const r = steered(steer, state, s, c);
+    if (r) return r;
+  }
 
   // NHR: answers to an open question come first
   const p = state.pending;
@@ -576,6 +803,10 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
     if (NO.test(t)) return done(ms ? "Baik, kita kekal luar talian." : "Okay, we stay offline.", { pending: null });
   }
 
+  if (p?.kind === "sounded_like") {
+    if (YES.test(t)) return asWritten({ ...state, pending: null }, p.text, p.text, c);
+    if (NO.test(t)) return done(ms ? "Baik. Cuba sebut sekali lagi." : "Okay. Say it once more, a little slower.", { pending: null });
+  }
   if (p?.kind === "did_you_mean") {
     const n = /\b(second|two|latter|other|kedua)\b/.test(t) ? 1 : YES.test(t) || /\b(first|one|former|pertama)\b/.test(t) ? 0 : p.ids.findIndex((i) => t === tidy(offer(i)));
     const id = p.ids[n];
@@ -607,7 +838,7 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
     return { state: { ...fresh(), lastSaid: say }, say, expect: "any", end: true, micOff: true };
   }
   if (/^(thanks?( you)?|thank you|cheers|that s all|that is all|goodbye|bye|stop listening|terima kasih|ok thanks)\b/.test(t)) {
-    const say = ms ? "Sama-sama. Panggil saya bila perlu." : `You're welcome. Say "${c.caddyName}" when you need me.`;
+    const say = /\b(bye|goodbye)\b/.test(t) && !/thank/.test(t) ? (ms ? "Jumpa lagi, dan main dengan baik." : "Goodbye, and play well. Call me when you need me.") : ms ? "Sama-sama. Panggil saya bila perlu." : "You're welcome. Call me when you need me.";
     return { state: { ...fresh(), lastSaid: say }, say, expect: "any", end: true };
   }
   if (/^(hi|hello|hey|good (morning|afternoon|evening)|hai|helo|selamat)\b/.test(t) && t.split(" ").length <= 4) {
@@ -732,22 +963,48 @@ export const TEACH_MS = 45_000;
 // NHR: scores, memory and settings hold words such as "bogey" too, and are not questions about golf
 const NOT_KNOWLEDGE = /^(the )?pin (is )?(at |in )?(the )?(front|back|middle|centre|center)$|^(i (got|made|had|scored|took)|remember|note|forget|when i say|my (goal|name|favou?rite)|call me|use|switch|change|set|turn (on|off)|start (a|the)|log|record)\b/;
 
+// NHR: commands that carry the golfer's own words, which may be about anything
+const SAID_FREELY = new Set<Command["do"]>(["note", "fact", "recall", "teach", "safety", "lookup", "forget", "foundAnswer", "teachAnswer", "startRound", "group", "wipe", "export"]);
+const SAFETY_FIRST = (t: Turn) => t.command?.do === "safety";
+// NHR: true when the nearest thing the model knows is ordinary talk, and nothing about golf comes close
+function offTopic(said: string, by = 0.04): boolean {
+  const g = brain().guess(said, 6);
+  const talk = (x: { id: string }) => x.id === "none" || x.id === "b:phone";
+  const none = g.find(talk), golf = g.find((x) => !talk(x) && !x.id.startsWith("b:"));
+  return !!none && none.score >= 0.55 && (!golf || none.score - golf.score > by);
+}
+// NHR: an answer that did not fit becomes an honest "I don't know"
+const unanswered = (r: Turn, state: DialogState, said: string, c: DialogContext): Turn => (r.open && r.state.pending?.kind !== "did_you_mean" ? r : notLearned(said, { ...state, pending: null, turns: state.turns + 1 }, c));
+
 // NHR: an honest "I don't know", with a way to teach the answer; a remark that is not a question only gets a short reply
 function notLearned(said: string, s: DialogState, c: DialogContext): Turn {
   const ms = c.lang === "ms";
-  if (!isQuestion(said) || tidy(said).split(" ").length < 3) {
-    const say = ms ? 'Maaf, saya tidak faham. Cuba "berapa jauh", "kayu apa" atau "tolong".' : 'Sorry, I did not catch that. Try "how far", "what club", or "help".';
-    return { state: { ...s, pending: null, lastSaid: say }, say, open: said, expect: "any" };
+  const missed = (s.missed ?? 0) + 1;
+  const t = tidy(said);
+  const job = phoneJob(t, s.turns);
+  if (job && !ms) return { state: { ...s, pending: null, lastSaid: job }, say: job, open: said, expect: "any" };
+  if (!isQuestion(said) || t.split(" ").length < 3) {
+    const say = ms ? 'Maaf, saya tidak faham. Cuba "berapa jauh", "kayu apa" atau "tolong".' : missed % 3 === 0 ? `I keep missing you. Say "refresh", and I'll restart my ears.` : NOT_CAUGHT[(missed - 1) % NOT_CAUGHT.length]!;
+    return { state: { ...s, missed, pending: null, lastSaid: say }, say, open: said, expect: "any" };
   }
   const near = c.memory?.taught.length ? taughtFor(c.memory, said, brain(), NEAR_AT) : null;
   if (near) {
     const say = ms ? `Yang paling hampir anda ajar saya: "${near.q}". Jawapannya: ${near.a}.` : `The closest thing you taught me is "${near.q}". The answer was: ${near.a}.`;
     return { state: { ...s, pending: null, lastSaid: say }, say, gate: near.topic === "golf" ? "golf_note" : "small_talk", expect: "any" };
   }
+  if (!ms && mayHaveChanged(said)) {
+    const say = CHANGED[s.turns % CHANGED.length]!;
+    return { state: { ...s, missed, pending: null, lastSaid: say }, say, open: said, expect: "any" };
+  }
+  // NHR: the first time it asks to be taught; after that it stays honest in other words, and a remark is not taken for an answer
+  if (missed > 1 && !ms) {
+    const say = DONT_KNOW[(missed - 2) % DONT_KNOW.length]!;
+    return { state: { ...s, missed, pending: /tell me the answer/.test(say) && c.memory ? { kind: "teach", q: said, at: c.now ?? Date.now() } : null, lastSaid: say }, say, open: said, asked: c.memory ? said : undefined, expect: "any" };
+  }
   const say = c.memory
     ? ms ? "Saya belum belajar yang itu. Kalau anda tahu jawapannya, beritahu saya, dan saya akan ingat." : "I haven't learned that yet. When you find out, tell me the answer and I'll remember it."
     : ms ? "Saya belum belajar yang itu." : "I haven't learned that yet.";
-  return { state: { ...s, pending: c.memory ? { kind: "teach", q: said, at: c.now ?? Date.now() } : null, lastSaid: say }, say, open: said, asked: c.memory ? said : undefined, expect: "any" };
+  return { state: { ...s, missed, pending: c.memory ? { kind: "teach", q: said, at: c.now ?? Date.now() } : null, lastSaid: say }, say, open: said, asked: c.memory ? said : undefined, expect: "any" };
 }
 
 const LOOK_UP = /^(?:who (?:is|was|are|were)|what (?:is|are|was|were)|tell me about|look up|search(?: for)?|google|siapa(?: itu)?|apa itu|cari)\s+(?:an? |the )?(.{2,80}?)[?.!]*$/i;
@@ -802,6 +1059,6 @@ export function notKept(why: "secret" | "health" | "private", lang: "en" | "ms")
 
 // NHR: a full list of what can be said, for the help answer and the help screen
 export function voiceHelp(lang: "en" | "ms", caddyName: string): string[] {
-  if (lang === "ms") return [`"${caddyName}, berapa jauh"`, '"kayu apa", "dan kayu 3?"', '"bahaya", "kenapa"', '"saya lima", "Ayham empat"', '"kad skor", "latihan", "tetapan"', '"lubang seterusnya", "lubang 5"', '"saya nampak kilat", "guruh"', '"diam", "cakap semula", "ulang"', '"terima kasih" untuk tamat', '"macam mana cuaca", "esok?"', '"ingat saya letak kereta di B2", "apa saya cakap tentang kereta"', '"mula pusingan dengan Ali", "skor saya berapa"', '"tukar ke ela", "tulisan besar", "skrol bawah", "tutup"', '"peraturan bola hilang", "lawak"', '"matikan mikrofon"'];
-  return [`"${caddyName}, how far?"`, '"What club?", "and the 3 wood?"', '"Any hazards?", "Why?", "Lay up?"', '"I got a four", "Ayham bogey", "par"', '"Show the scorecard", "my bag", "practice", "settings"', '"Next hole", "go to hole 5", "pin is at the back"', '"Log my 7 iron", "my ball is here"', '"I saw a flash", "thunder", "I feel unwell"', '"Competition mode", "be brief", "speak slower", "say that again"', '"Start here", "turn left", "auto walk on" (demo walk)', '"Who am I?" (voice ID)', '"How is the weather?", "will it rain tomorrow?"', '"Remember I parked at B2", "what did I say about parking?"', '"I like badminton", "what do you know about me?"', '"When I say rocket I mean what club"', '"Start a round with Ali and Ben", "how am I doing?"', '"Use yards", "bigger text", "change the look", "scroll down", "close"', '"I lost my ball, what is the rule?", "tell me a joke"', '"How do I stop slicing?", "what is a dogleg?", "how do I play in wind?"', '"How far do I hit my 7 iron?", "what should I work on?"', '"I found the answer", "what have you not learned?"', '"Thanks" to finish, "mic off" to stop listening'];
+  if (lang === "ms") return [`"${caddyName}, berapa jauh"`, `"${caddyName}, mula semula" jika saya tak dengar dengan baik`, '"kayu apa", "dan kayu 3?"', '"bahaya", "kenapa"', '"saya lima", "Ayham empat"', '"kad skor", "latihan", "tetapan"', '"lubang seterusnya", "lubang 5"', '"saya nampak kilat", "guruh"', '"diam", "cakap semula", "ulang"', '"terima kasih" untuk tamat', '"macam mana cuaca", "esok?"', '"ingat saya letak kereta di B2", "apa saya cakap tentang kereta"', '"mula pusingan dengan Ali", "skor saya berapa"', '"tukar ke ela", "tulisan besar", "skrol bawah", "tutup"', '"peraturan bola hilang", "lawak"', '"matikan mikrofon"'];
+  return [`"${caddyName}, how far?"`, `"${caddyName}, refresh" if I am not hearing you well`, '"What club?", "and the 3 wood?"', '"Any hazards?", "Why?", "Lay up?"', '"I got a four", "Ayham bogey", "par"', '"Show the scorecard", "my bag", "practice", "settings"', '"Next hole", "go to hole 5", "pin is at the back"', '"Log my 7 iron", "my ball is here"', '"I saw a flash", "thunder", "I feel unwell"', '"Competition mode", "be brief", "speak slower", "say that again"', '"Start here", "turn left", "auto walk on" (demo walk)', '"Who am I?" (voice ID)', '"How is the weather?", "will it rain tomorrow?"', '"Remember I parked at B2", "what did I say about parking?"', '"I like badminton", "what do you know about me?"', '"When I say rocket I mean what club"', '"Start a round with Ali and Ben", "how am I doing?"', '"Use yards", "bigger text", "change the look", "scroll down", "close"', '"I lost my ball, what is the rule?", "tell me a joke"', '"How do I stop slicing?", "what is a dogleg?", "how do I play in wind?"', '"How far do I hit my 7 iron?", "what should I work on?"', '"I found the answer", "what have you not learned?"', '"Thanks" to finish, "mic off" to stop listening'];
 }

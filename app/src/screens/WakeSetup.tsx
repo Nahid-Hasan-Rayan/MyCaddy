@@ -1,5 +1,5 @@
 // NHR - Nahid Hasan Rayan
-// WakeSetup.tsx: the golfer says the caddy's name a few times, sees what the phone heard, and the phone's spelling is learned
+// WakeSetup.tsx: the golfer tries the caddy's name a few times and sees what was heard; where the phone writes the name as words, its spelling is learned
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useApp } from "../state";
@@ -57,6 +57,9 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
     const r = await app.mic.ready(s.lang).catch(() => ({ ok: false as const, why: "no_service" as const }));
     if (gone.current) return;
     if (!r.ok) return (setState("idle"), setNote(whyText(r.why)));
+    // NHR: with the app's own ears the name is known by its sound, so there is no spelling to learn
+    const bySound = !!app.mic.knowsName?.();
+    let known = false;
     let text = "";
     let done = false;
     const end = () => {
@@ -67,13 +70,14 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
       stop.current = null;
       setState("idle");
       setLive("");
+      if (bySound && (known || text.trim())) return setTries((l) => [...l, { heard: [...(known ? [name] : []), ...(text.trim() ? [text.trim()] : [])].join(", "), ok: known, note: known ? "I heard my name." : `I heard words, but not my name. Start with "Hey ${name}", a little louder.` }]);
       if (!text.trim()) {
         if (!again) return void setTimeout(() => !gone.current && void listen(!long, true), 500);
         return setNote(silentWhy(lastListen(), name));
       }
       const c = callToLearn(text, name);
       setTries((l) => [...l, { heard: text.trim(), ok: c.ok, note: c.why }]);
-      if (c.learn) void app.update((x) => ({ voice: { ...x.voice, calls: [...new Set([...x.voice.calls, c.learn!])].slice(-8) } }));
+      if (c.learn) void app.update((x) => ({ voice: { ...x.voice, heardAs: [...new Set([...x.voice.heardAs, c.learn!])].slice(-8) } }));
     };
     const wait = (ms: number) => {
       clearTimeout(slow.current);
@@ -88,15 +92,24 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
     // NHR: a phone that never says its microphone is open is taken to be open after a moment
     wait(9000);
     const late = setTimeout(open, 2500);
-    stop.current = app.mic.listen(s.lang, [name, "N H R", `${name} how far`, "how far"], {
+    stop.current = app.mic.listen(s.lang, [`Hey ${name}`, name, `${name} how far`, "how far"], {
       open: () => (clearTimeout(late), open()),
       level: setLevel,
+      name: () => {
+        clearTimeout(late);
+        known = true;
+        text = "";
+        app.haptic();
+        setLive(name);
+        wait(4500);
+      },
+      alone: () => (clearTimeout(late), end()),
       heard: (h) => {
         clearTimeout(late);
         text = h.alternatives[0] || text;
         setLive(text);
         if (h.final) end();
-        else wait(1800);
+        else wait(bySound ? 4500 : 1800);
       },
       ended: () => (clearTimeout(late), end()),
       failed: () => (clearTimeout(late), end()),
@@ -112,11 +125,11 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
   const good = tries.filter((t) => t.ok).length;
   return (
     <Sheet open={open} onClose={onClose}>
-      <H2>{`Teach me how you say ${name}`}</H2>
-      <T muted>{`Tap Listen, wait for the buzz, then say "${name}, how far?". I learn how your phone writes the name. Only the spelling is kept, on this phone, never the sound.`}</T>
+      <H2>{`Try saying "Hey ${name}"`}</H2>
+      <T muted>{`Tap Listen, wait for the buzz, then say "Hey ${name}, how far?". You see what I heard each time. No sound is kept.`}</T>
       <View style={{ alignItems: "center", marginTop: 26, marginBottom: 18 }}><Orb phase={state === "open" ? "listening" : state === "opening" ? "thinking" : "idle"} size={84} /></View>
       <View accessible accessibilityLabel="Sound level" style={{ height: 8, borderRadius: 4, marginBottom: 14, backgroundColor: p.surface2 }}><View style={{ height: 8, borderRadius: 4, backgroundColor: p.accent, width: `${state === "open" ? Math.max(0, Math.min(100, (level + 2) * 9)) : 0}%` }} /></View>
-      <T center weight="700" size={20}>{state === "opening" ? "Wait..." : busy ? live || `Now say "${name}, how far?"` : good >= TRIES ? "Ready" : `${good} of ${TRIES}`}</T>
+      <T center weight="700" size={20}>{state === "opening" ? "Wait..." : busy ? live || `Now say "Hey ${name}, how far?"` : good >= TRIES ? "Ready" : `${good} of ${TRIES}`}</T>
       {tries.slice(-4).map((t, i) => (
         <View key={i} style={{ marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: p.surface }}>
           <T weight="600">{`Heard "${t.heard}"`}</T>
@@ -129,7 +142,7 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
         <Button flex={1} kind={good >= TRIES ? "primary" : "alt"} title={good ? "Done" : "Close"} onPress={() => { if (good) void app.update((x) => ({ voice: { ...x.voice, handsFree: true, wakeAsked: true } })); onClose(); }} />
       </Row>
       <Button style={{ marginTop: 10 }} kind="ghost" title="Share the voice check" onPress={() => void share()} />
-      {s.voice.calls.length ? <Button style={{ marginTop: 10 }} kind="ghost" title="Forget what you learned" onPress={() => { setTries([]); void app.update((x) => ({ voice: { ...x.voice, calls: [] } })); }} /> : null}
+      {s.voice.heardAs.length ? <Button style={{ marginTop: 10 }} kind="ghost" title="Forget what you learned" onPress={() => { setTries([]); void app.update((x) => ({ voice: { ...x.voice, heardAs: [] } })); }} /> : null}
     </Sheet>
   );
 }

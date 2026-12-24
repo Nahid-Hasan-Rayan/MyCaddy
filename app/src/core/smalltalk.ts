@@ -15,11 +15,13 @@ const pick = (list: string[], n: number) => list[Math.abs(n) % list.length]!;
 
 type Entry = { re: RegExp; en: string[]; ms: string[] };
 const TALK: Entry[] = [
+  { re: /\byou (are not|aren t|re not|don t|do not|never|didn t|did not|can t|cannot) (listen|listening|understand|hear|get)( (to )?(me|it|that|anything))?$|\b(awak|anda) tak (faham|dengar)\b/, en: ["Sorry about that. Say it once more, a little slower. I'm listening."], ms: ["Maaf. Cuba sebut sekali lagi, perlahan sedikit. Saya dengar."] },
   { re: /\b(how are you|how re you|how is it going|how s it going|apa khabar)\b/, en: ["Doing well, and glad to be out here. How are you feeling today?", "All good. The bag is light and so am I. How about you?"], ms: ["Khabar baik. Anda pula macam mana hari ini?", "Baik sahaja. Seronok dapat keluar. Anda bagaimana?"] },
   { re: /^(i m |i am |im |i feel )?(very |really )?(good|fine|great|well|not bad|okay|excited|happy)( thanks| thank you| today)?$|^(baik|sihat)$/, en: ["Good to hear. Let's enjoy it.", "Lovely. One shot at a time, then."], ms: ["Bagus. Mari kita nikmati.", "Baguslah. Satu pukulan pada satu masa."] },
   { re: /\b(i m |i am |feeling )?(nervous|tense|under pressure|gemuruh)\b/, en: ["That just means it matters. Breathe out slowly, and look at something far away for a moment.", "Everyone gets that. Slow walk, slow breath, then only the next shot."], ms: ["Itu tanda anda peduli. Hembus nafas perlahan, pandang jauh sekejap.", "Semua orang rasa begitu. Jalan perlahan, nafas perlahan, fikir pukulan seterusnya sahaja."] },
   { re: /\b(bad|terrible|awful|horrible|poor|worst) (shot|putt|drive|hole|round)\b|\b(shanked|duffed|topped) it\b|\bplaying (so )?(badly|terribly)\b|\bi m (so )?(frustrated|angry)\b|\b(teruk|geram)\b/, en: ["That one is gone. Good rounds have bad shots in them too. What's next is all we play.", "It happens to everyone. Same routine, next ball.", "Leave it there. We've got plenty of golf left."], ms: ["Yang itu dah lepas. Pusingan yang baik pun ada pukulan teruk. Kita main yang seterusnya.", "Semua orang pernah kena. Rutin sama, bola seterusnya.", "Tinggalkan di situ. Masih banyak lagi golf."] },
   { re: /\b(good|great|nice|perfect|lovely|best) (shot|putt|drive|hole)\b|\b(nailed|flushed|smashed|striped) it\b|\b(cantik|mantap)\b/, en: ["That was yours. Enjoy it, you earned it.", "Lovely strike. Remember how that felt.", "Great one. Walk tall to that ball."], ms: ["Cantik. Nikmati, memang hasil anda.", "Pukulan yang baik. Ingat rasanya.", "Hebat. Jalan dengan yakin."] },
+  { re: /\bwhy (are you called|is your name|the name|did they call you|do they call you)\b|\bwhy mango\b|\bkenapa nama (awak|anda)\b/, en: ["Because it is easy to say in any accent, and easy to hear in the wind."], ms: ["Kerana mudah disebut dalam apa-apa loghat, dan mudah didengar dalam angin."] },
   { re: /\b(who are you|what are you|what is your name|what s your name|siapa (awak|anda|kamu))\b/, en: ["I'm {name}, your caddy. I run on this phone, I'm software, and I'm honest about what I don't know."], ms: ["Saya {name}, kedi anda. Saya perisian di telefon ini, dan saya jujur tentang apa yang saya tidak tahu."] },
   { re: /\b(are you (a )?(human|real|person|robot|computer|machine))\b/, en: ["I'm software, not a person. The numbers are real though, and I tell you how sure I am."], ms: ["Saya perisian, bukan manusia. Tapi nombor saya betul, dan saya beritahu tahap keyakinannya."] },
   { re: /\b(who made you|who built you|who created you|siapa (buat|cipta))\b/, en: ["Nahid Hasan Rayan built me in Kuala Lumpur."], ms: ["Nahid Hasan Rayan membina saya di Kuala Lumpur."] },
@@ -72,7 +74,7 @@ export function smallTalk(t: string, c: TalkContext): string | null {
     const hm = clockText(c.now);
     return c.lang === "ms" ? `Pukul ${hm}.` : `It's ${hm}.`;
   }
-  if (/\b(what( s| is)? (the |today s )?(date|day)|what day is it|hari apa|tarikh)\b/.test(t)) {
+  if (!/\b(off|free|holiday|when|did|my|our|will|does|payday|expire)\b/.test(t) && /\b(what( s| is)? (the |today s )?(date|day)|what day is it|hari apa|tarikh)\b/.test(t)) {
     const d = new Date(c.now).toLocaleDateString(c.lang === "ms" ? "ms-MY" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
     return c.lang === "ms" ? `Hari ini ${d}.` : `Today is ${d}.`;
   }

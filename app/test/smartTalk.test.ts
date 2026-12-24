@@ -82,7 +82,6 @@ describe("the whole app by voice", () => {
     expect(after("turn off the pace reminders").alerts.pace).toBe(false);
     expect(after("turn on hands free").voice).toMatchObject({ handsFree: true, stayOn: true });
     expect(after("play from the blue tees").tee).toBe("blue");
-    expect(after("call yourself Budi").caddyName).toBe("Budi");
   });
   it("@C5 deleting everything is never done by voice alone, and forgetting asks first", () => {
     expect(cmd("delete everything")).toEqual({ do: "wipe" });

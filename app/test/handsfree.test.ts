@@ -9,51 +9,50 @@ import { attend, calledFirst, named } from "../src/core/session";
 import { readSettings } from "../src/core/settings";
 import { spellCode, spokenCode } from "../src/core/spokenGroup";
 
-const ctx = (over: Partial<DialogContext> = {}): DialogContext => ({ players: [{ id: "p1", name: "Nhr", me: true }], clubs: ["Driver", "3-wood", "7-iron"], par: 4, hole: 5, lang: "en", caddyName: "NHR", inRound: true, speaker: null, memory: emptyMemory(), online: false, now: 1000, pars: { 2: 4, 3: 5 }, requests: [], shares: false, ...over });
+const ctx = (over: Partial<DialogContext> = {}): DialogContext => ({ players: [{ id: "p1", name: "Nhr", me: true }], clubs: ["Driver", "3-wood", "7-iron"], par: 4, hole: 5, lang: "en", caddyName: "Mango", inRound: true, speaker: null, memory: emptyMemory(), online: false, now: 1000, pars: { 2: 4, 3: 5 }, requests: [], shares: false, ...over });
 const say = (text: string, over: Partial<DialogContext> = {}, st: DialogState = fresh()) => turn(st, text, ctx(over));
 
 describe("the caddy's name", () => {
-  it("@M02 is NHR until the golfer chooses another, and a chosen name is kept", () => {
-    expect(readSettings({}).caddyName).toBe("NHR");
-    expect(readSettings({ caddyName: "Bayu" }).caddyName).toBe("Bayu");
+  it("@M02 is Mango for everyone, also where an older version kept another name", () => {
+    expect(readSettings({}).caddyName).toBe("Mango");
+    for (const old of ["NHR", "Bayu", "", 7]) expect(readSettings({ caddyName: old, units: "yd" })).toMatchObject({ caddyName: "Mango", units: "yd" });
   });
 
-  it("@S02 is recognised in the spellings a phone gives three letters", () => {
-    for (const x of ["NHR how far", "N H R how far", "n.h.r. how far", "and HR how far", "in HR how far", "hey N H R, how far", "en HR how far", "NHL how far"]) {
-      expect(nameHeard(x, "NHR"), x).toMatch(/^(hey )?NHR\b/);
-      expect(calledFirst(x, "NHR"), x).toBe(true);
+  it("@S02 is recognised in the spellings a phone gives it", () => {
+    for (const x of ["Mango how far", "Hey Mango, how far", "hey mango how far", "He mango how far", "Hey, mangle how far", "Hey Mingo, how far", "okay man go how far", "Hello mango. how far", "Hi mangoes how far"]) {
+      expect(nameHeard(x, "Mango"), x).toMatch(/^((hey|hi|hello|okay),? )?Mango\b/i);
+      expect(calledFirst(x, "Mango"), x).toBe(true);
       expect(say(x).command, x).toEqual({ do: "distance" });
     }
-    for (const x of ["in here it is wet", "and he hit it", "any hole", "an hour ago"]) expect(nameHeard(x, "NHR"), x).toBe(x);
-    expect(nameHeard("and HR how far", "Bayu")).toBe("and HR how far");
-    expect(named("what do you think n h r", "NHR")).toBe(false);
+    for (const x of ["many balls in here", "the man goes home", "managing the course", "he made a par"]) expect(nameHeard(x, "Mango"), x).toBe(x);
+    expect(named("what do you think of the wind", "Mango")).toBe(false);
   });
 
-  it("@S02 a sentence that starts with NHR is always for the caddy, however long", () => {
-    const o = { caddyName: "NHR", stayOn: true, understood: false, waiting: false, sinceLast: 9e9 };
+  it("@S02 a sentence that starts with Mango is always for the caddy, however long", () => {
+    const o = { caddyName: "Mango", stayOn: true, understood: false, waiting: false, sinceLast: 9e9 };
     const long = "the greens are very slow today and the wind keeps moving around on this side of the course";
     expect(attend({ ...o, text: long })).toBe(false);
-    expect(attend({ ...o, text: `NHR ${long}` })).toBe(true);
+    expect(attend({ ...o, text: `Mango ${long}` })).toBe(true);
   });
 
-  it("@S02 a remark to NHR is written down, a question is answered, and a secret is refused", () => {
-    expect(say("NHR we are playing with Ali and Ben today").command).toEqual({ do: "note", text: "we are playing with Ali and Ben today" });
-    expect(say("NHR what club").command).toMatchObject({ do: "club" });
-    expect(say("NHR").say).toBe("Yes?");
-    expect(say("NHR my locker password is tiger nine").command).toBeUndefined();
+  it("@S02 a remark to Mango is written down, a question is answered, and a secret is refused", () => {
+    expect(say("Mango we are playing with Ali and Ben today").command).toEqual({ do: "note", text: "we are playing with Ali and Ben today" });
+    expect(say("Mango what club").command).toMatchObject({ do: "club" });
+    expect(say("Mango").say).toBe("Yes?");
+    expect(say("Mango my locker password is tiger nine").command).toBeUndefined();
   });
 });
 
 describe("the written log", () => {
   it("@S02 keeps every exchange, marks the ones that began with the name, and leaves private words out", () => {
-    let m = addTurn(emptyMemory(), "NHR how far", "150 to the pin.", 1, true);
+    let m = addTurn(emptyMemory(), "Mango how far", "150 to the pin.", 1, true);
     m = addTurn(m, "nice day", "It is.", 2);
     m = addTurn(m, "my card number is 4111 1111 1111 1111", "I won't keep 4111 1111 1111 1111", 3);
     expect(m.journal).toHaveLength(3);
     expect(JSON.stringify(m)).not.toMatch(/4111/);
     expect(m.journal[2]!.me).toBe(LEFT_OUT);
     expect(searchLog(m, { called: true })).toHaveLength(1);
-    expect(searchLog(m, { words: "pin" })[0]!.me).toBe("NHR how far");
+    expect(searchLog(m, { words: "pin" })[0]!.me).toBe("Mango how far");
     for (let i = 0; i < JOURNAL_MAX + 5; i++) m = addTurn(m, `line ${i}`, "", i);
     expect(m.journal).toHaveLength(JOURNAL_MAX);
   });
@@ -70,7 +69,7 @@ describe("group rounds by voice", () => {
   const ali = { playerId: "p2", name: "Ali" }, ben = { playerId: "p3", name: "Ben" };
 
   it("@S01 lets in the player asked for, and never guesses between two", () => {
-    for (const x of ["let him in", "approve", "accept the request", "let Ali in", "NHR approve the join request"]) expect(say(x, { requests: [ali] }).command, x).toEqual({ do: "group", act: "let", ...ali });
+    for (const x of ["let him in", "approve", "accept the request", "let Ali in", "Mango approve the join request"]) expect(say(x, { requests: [ali] }).command, x).toEqual({ do: "group", act: "let", ...ali });
     expect(say("let Ben in", { requests: [ali, ben] }).command).toEqual({ do: "group", act: "let", ...ben });
     expect(say("let him in", { requests: [ali, ben] }).command).toEqual({ do: "group", act: "who" });
     expect(say("let Carl in", { requests: [ali, ben] }).command).toEqual({ do: "group", act: "who" });
@@ -113,7 +112,7 @@ describe("group rounds by voice", () => {
 
 describe("scores by voice", () => {
   it("@M03 puts right a score on another hole, with that hole's par, after a read-back", () => {
-    for (const [x, hole, strokes] of [["change hole 3 to six", 3, 6], ["hole three was a bogey", 3, 6], ["I got a five on hole 2", 2, 5], ["NHR change my score on hole 2 to four", 2, 4]] as const) {
+    for (const [x, hole, strokes] of [["change hole 3 to six", 3, 6], ["hole three was a bogey", 3, 6], ["I got a five on hole 2", 2, 5], ["Mango change my score on hole 2 to four", 2, 4]] as const) {
       const t = say(x);
       expect(t.command, x).toBeUndefined();
       expect(t.say, x).toBe(`You, ${strokes} on hole ${hole}. Save it?`);
@@ -138,7 +137,7 @@ describe("calls and messages", () => {
   });
 
   it("@S02 is told only when asked, in many wordings, and not for other uses of the words", () => {
-    for (const [x, kind] of [["any calls", "call"], ["did anyone call me", "call"], ["who called", "call"], ["any messages", "message"], ["did anyone text me", "message"], ["what did I miss", "all"], ["any calls or messages", "all"], ["check my notifications", "all"], ["NHR any missed calls", "call"], ["who messaged me while I was playing", "message"]] as const) expect(say(x).command, x).toEqual({ do: "missed", kind });
+    for (const [x, kind] of [["any calls", "call"], ["did anyone call me", "call"], ["who called", "call"], ["any messages", "message"], ["did anyone text me", "message"], ["what did I miss", "all"], ["any calls or messages", "all"], ["check my notifications", "all"], ["Mango any missed calls", "call"], ["who messaged me while I was playing", "message"]] as const) expect(say(x).command, x).toEqual({ do: "missed", kind });
     for (const x of ["what is it called when I hit two under", "what do you call a two under par", "did I miss the green", "call for help", "call yourself Budi"]) expect(say(x).command?.do, x).not.toBe("missed");
     expect(say("clear my calls").command).toEqual({ do: "clearMissed" });
     expect(say("turn on call notes").command).toMatchObject({ do: "set" });

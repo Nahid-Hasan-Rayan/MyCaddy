@@ -115,7 +115,10 @@ export class Understanding {
     for (let i = 0; i < this.text.length; i++) {
       const ws = this.text[i]!.split(" ");
       this.bank.set(this.vector(ws), i * m.dim);
-      for (const w of ws) if (this.tells(w)) (this.seen[this.label[i]!]!.add(stem(w)), this.own.add(w));
+      for (const w of ws) if (this.tells(w)) {
+        this.seen[this.label[i]!]!.add(stem(w));
+        if (m.labels[this.label[i]!] !== "none" && !m.labels[this.label[i]!]!.startsWith("b:")) this.own.add(w);
+      }
       if (i % 40 === 39) yield;
     }
   }

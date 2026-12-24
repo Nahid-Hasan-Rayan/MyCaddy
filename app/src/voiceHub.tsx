@@ -47,6 +47,8 @@ interface Hub {
   setStatus(s: SessionStatus): void;
   // NHR: whether the caddy waits for its name, and why not when it cannot
   waiting: Signal<Waiting>;
+  // NHR: counts up when waiting for the name should start again
+  nudge: Signal<number>;
 }
 
 // NHR: what the microphone session is doing, for the bar at the bottom of the screen
@@ -101,6 +103,7 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const [hold, setHold] = useState(false);
   const status = useRef(signal<SessionStatus>({ phase: "idle", line: "" })).current;
   const waiting = useRef(signal<Waiting>("off")).current;
+  const nudge = useRef(signal(0)).current;
   const [seed, setSeed] = useState<{ text: string; n: number; typed: boolean } | null>(null);
 
   const register = useCallback((h: Handlers, priority = 1) => {
@@ -138,6 +141,6 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
     setLive(true);
   }, []);
 
-  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith, live, setLive, wake, hold, setHold, status, setStatus: status.set, waiting }), [register, run, has, view, requestView, open, seed, openWith, live, wake, hold]);
+  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith, live, setLive, wake, hold, setHold, status, setStatus: status.set, waiting, nudge }), [register, run, has, view, requestView, open, seed, openWith, live, wake, hold]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

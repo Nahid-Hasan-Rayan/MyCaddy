@@ -63,10 +63,6 @@ export function spokenSetting(t: string, tees: string[], number: (t: string) => 
   }
   const tee = tees.find((x) => new RegExp(`\\b(play|use|from|guna)\\b.*\\b${x.toLowerCase()}\\b tees?\\b`).test(t));
   if (tee) return { patch: () => ({ tee }), say: [`The ${tee} tees, from your next round.`, `Tee ${tee}, mulai pusingan seterusnya.`] };
-  const nm = t.match(/^(?:i will call you|call yourself|your name is|change your name to|nama awak) (\p{L}{2,20})$/u);
-  if (nm) {
-    const n = nm[1]!.replace(/^./, (c) => c.toUpperCase());
-    return { patch: () => ({ caddyName: n }), say: [`I like it. I'm ${n} now.`, `Baik. Nama saya ${n} sekarang.`] };
-  }
+  if (/^(?:i will call you|call yourself|your name is|change your name(?: to)?|nama awak)(?: \p{L}{2,20})?$/u.test(t)) return { patch: () => ({}), say: ["My name stays the same, so I always know when you call me.", "Nama saya tetap sama, supaya saya sentiasa tahu bila anda panggil."] };
   return null;
 }

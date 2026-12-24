@@ -5,7 +5,13 @@
 | sherpa-onnx 1.12.26 (k2-fsa) | Runs the speech model inside the Android app | Apache 2.0 |
 | ONNX Runtime (inside sherpa-onnx) | The maths behind it | MIT |
 | Kroko ASR, streaming English, August 2025 (Banafo) | Turns English speech into text | **To confirm.** Sources disagree: a mirror lists the community models as CC BY-SA 4.0, and older pages of the authors say free for non-commercial use with a paid licence for commercial use |
+| melspectrogram and speech_embedding (Google, as packaged by openWakeWord 0.5.1) | The first layers that turn sound into numbers, inside `words/wake.bin` | Apache 2.0 |
+| ESC-10 clips (K. J. Piczak and Freesound authors) | Outdoor sounds the detector was taught to ignore. Not shipped | CC BY |
+| CLINC150 (Larson and others, 2019) | 1,549 everyday sentences, as examples of what is not a golf request, in `tools/brain/offtopic.json`. 2,020 others were used only for measuring | CC BY 3.0 |
+| Computer-made voices: LibriTTS-R, VCTK, CMU Arctic and L2-ARCTIC speakers through Piper and VITS | Taught the detector the name in about a thousand voices. Not shipped | LibriTTS-R and VCTK CC BY 4.0, CMU Arctic free. **L2-ARCTIC is CC BY-NC 4.0** |
 
-The model is not in this repository. `node tools/ears/get.mjs` fetches it for the Android build and checks its fingerprint.
+`words/wake.bin` holds the app's own detector for "Hey Mango" and "stop", trained by `tools/wake/train.py`. Before any commercial use, train it again without the L2-ARCTIC voices, or ask their authors.
+
+The speech model is not in this repository. `node tools/ears/get.mjs` fetches it for the Android build and checks its fingerprint.
 
 **Before MyCaddy is sold, or earns money in any way, ask licensing@banafo.com or use a model with a clear commercial licence.** Changing the model means changing `tools/ears/get.mjs` and running the voice test again.

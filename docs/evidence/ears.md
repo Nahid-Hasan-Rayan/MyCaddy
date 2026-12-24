@@ -14,4 +14,6 @@ In set 3 most misses were two words: "which club" written as "witchclub", and "b
 
 **The Android code itself** (`Session.kt`, `EarsModule.kt`) was run on a computer with the real engine and a pretend microphone: a long session, a single recorded phrase, ten quick restarts (never more than one microphone open), silence, a refused speech source, and no microphone.
 
+**Later finding (24 December).** These voices were mostly native speakers, so the table is too kind. With accented voices the name was heard in about half the clips. See `wake.md`, which replaces the first column.
+
 **Limits.** The voices are made by a computer. Real golfers, real wind, distance from the phone and accents such as Bangladeshi or Malaysian English have not been measured. A field test with real people is still needed.

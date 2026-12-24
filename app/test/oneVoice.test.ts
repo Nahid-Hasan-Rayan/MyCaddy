@@ -11,8 +11,8 @@ import { fresh, turn, type DialogContext } from "../src/core/dialog";
 import { planVoice, type VoiceIndex } from "../src/core/voicePack";
 import { band } from "../src/engine";
 
-const c: DialogContext = { players: [{ id: "p1", name: "Nhr", me: true }], clubs: ["Driver", "7-iron"], par: 4, hole: 1, lang: "en", caddyName: "NHR", inRound: true, speaker: null, memory: null, now: 1000 } as DialogContext;
-const o = { caddyName: "NHR", stayOn: true, understood: false, waiting: false, sinceLast: 1000 };
+const c: DialogContext = { players: [{ id: "p1", name: "Nhr", me: true }], clubs: ["Driver", "7-iron"], par: 4, hole: 1, lang: "en", caddyName: "Mango", inRound: true, speaker: null, memory: null, now: 1000 } as DialogContext;
+const o = { caddyName: "Mango", stayOn: true, understood: false, waiting: false, sinceLast: 1000 };
 const index = JSON.parse(readFileSync(new URL("../src/voice/calm.json", import.meta.url), "utf8")) as VoiceIndex;
 const f = { at: 0, current: { temperature_2m: 25.2, apparent_temperature: 31.8, wind_speed_10m: 1.1, wind_direction_10m: 180, weather_code: 82 }, hourly: { precipitation_probability: [100, 90, 80, 70], weather_code: [82, 82, 61, 61] }, daily: {} } as unknown as Forecast;
 
@@ -55,7 +55,7 @@ describe("one voice", () => {
     for (const x of ["in", "now", "and the", "um"]) { expect(isScrap(x)).toBe(true); expect(attend({ ...o, text: x })).toBe(false); expect(attend({ ...o, text: x, waiting: true })).toBe(false); }
     expect(attend({ ...o, text: "attitude" })).toBe(false);
     expect(attend({ ...o, text: "attitude", teaching: true })).toBe(true);
-    expect(attend({ ...o, text: "Nhr" })).toBe(true);
+    expect(attend({ ...o, text: "Mango" })).toBe(true);
     for (const x of ["yes", "no", "four", "why"]) expect(attend({ ...o, text: x, waiting: true }), x).toBe(true);
     expect(attend({ ...o, text: "bogey", understood: true })).toBe(true);
   });

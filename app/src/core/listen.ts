@@ -19,16 +19,24 @@ export interface ListenOptions {
   continuous?: boolean;
   // NHR: use the long session even when it has given no words before, for the voice check
   sure?: boolean;
+  // NHR: "wait" only listens for the caddy's name, "guard" also for "stop" while the caddy is speaking; needs knowsName
+  how?: "wait" | "guard";
+  // NHR: words the caddy is saying itself at this moment, which must not count
+  deafTo?: ("name" | "stop")[];
 }
 
 // NHR: recognizer port; speech is turned into text on the phone only, never sent to a server
 export interface Recognizer {
   ready(lang: "en" | "ms"): Promise<{ ok: true } | { ok: false; why: Unavailable }>;
-  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void }, opts?: ListenOptions): () => void;
+  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void; name?(): void; stop?(): void; alone?(): void }, opts?: ListenOptions): () => void;
   // NHR: ask the phone to download offline speech; false when the phone cannot offer it
   getPack?(lang: "en" | "ms"): Promise<boolean>;
   // NHR: load the speech engine ahead of the first use
   warm?(lang: "en" | "ms"): Promise<void>;
+  // NHR: let go of the microphone and load the speech engine afresh
+  restart?(lang: "en" | "ms"): Promise<void>;
+  // NHR: true when the caddy's name and "stop" are known by their sound, so they need not be read from the written words
+  knowsName?(): boolean;
   // NHR: whether this phone can keep the sound for voice ID (Android 13 and later)
   canRecord?(): boolean;
   // NHR: facts about this phone's speech service, for the voice check the golfer can share

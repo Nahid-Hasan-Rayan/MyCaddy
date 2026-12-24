@@ -2,7 +2,7 @@
 // brain.test.ts: the offline model, learning from the golfer, the wiser club choice, the lesson, and the caddy's own voice
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ASKS, brain, decide, ENTRIES, isAdvice, offer, think } from "../src/brain/think";
+import { CHATS, ASKS, brain, decide, ENTRIES, isAdvice, offer, think } from "../src/brain/think";
 import { normal, oneSlip, type SavedModel } from "../src/brain/model";
 import { bareAnswer, keepQuestion, learnAnswer, learnPhrase, phraseFor, refuseToLearn, taughtFor, taughtInOne } from "../src/brain/learn";
 import { fresh, isQuestion, turn, type DialogContext, type DialogState } from "../src/core/dialog";
@@ -22,7 +22,7 @@ const say = (text: string, c = ctx(), s: DialogState = fresh()) => turn(s, text,
 
 describe("the offline model", () => {
   it("@S02 every meaning it was trained on has an answer or a request, and nothing is missing", () => {
-    const known = new Set([...Object.keys(ENTRIES).map((k) => `k:${k}`), ...Object.keys(ASKS).map((k) => `r:${k}`), "none"]);
+    const known = new Set([...Object.keys(ENTRIES).map((k) => `k:${k}`), ...Object.keys(ASKS).map((k) => `r:${k}`), ...Object.keys(CHATS).map((k) => `b:${k}`), "none"]);
     expect(saved.labels.filter((l) => !known.has(l))).toEqual([]);
     expect([...known].filter((l) => !saved.labels.includes(l))).toEqual([]);
     for (const l of saved.labels) if (l !== "none") expect(offer(l).length).toBeGreaterThan(3);

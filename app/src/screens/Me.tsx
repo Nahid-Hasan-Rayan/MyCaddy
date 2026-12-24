@@ -7,7 +7,7 @@ import { useVoiceHandlers, useVoiceHub } from "../voiceHub";
 import { Button, Field, Group, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useLook } from "../ui/kit";
 import { ThemePicker } from "../ui/ThemePicker";
 import { Mark } from "../ui/icons";
-import { CADDY_NAME, shownName } from "../core/settings";
+import { shownName } from "../core/settings";
 import appJson from "../../app.json";
 import { LegalReader } from "./Legal";
 import { MAKER, type LegalKind } from "../core/legal";
@@ -44,7 +44,6 @@ export function Me() {
       <H3>Look</H3>
       <ThemePicker />
       <Group title="Caddy">
-        <Item label="Name"><Field label="Caddy name" placeholder="NHR" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || CADDY_NAME })} /></Item>
         <Item label="Speaks to you in"><Track label="Your language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
         <Item label="Caddie card in" hint="For the person carrying your bag"><Track label="Caddie language" options={[["ms", "Bahasa Melayu"], ["en", "English"]]} value={s.caddieLang} onChange={(v) => void app.update({ caddieLang: v })} /></Item>
         <Item label="How much it talks" hint={s.talk === "auto" ? "Says less when you are busy" : undefined}><Seg label="Talk level" options={[["auto", "Automatic"], ["full", "Full"], ["brief", "Brief"], ["silent", "Only when asked"]]} value={s.talk} onChange={(v) => void app.update({ talk: v })} /></Item>
@@ -55,8 +54,8 @@ export function Me() {
       <Group title="Voice" note="Calm voice made with Kokoro (Apache 2.0). Word meanings from Potion by Minish (MIT).">
         <Toggle label="Microphone stays on" hint='One tap, then talk on any screen. Say "mic off" to stop. Uses more battery.' value={s.voice.stayOn} onChange={(v) => void app.update({ voice: { ...s.voice, stayOn: v } })} />
         <Toggle label="Keep listening" hint='When the microphone does not stay on: after each answer, until you say "thanks"' value={s.voice.conversation} onChange={(v) => void app.update({ voice: { ...s.voice, conversation: v } })} />
-        <Toggle label={`Start when I say "${s.caddyName}"`} hint="While the app is open and the screen is on. Uses more battery." value={s.voice.handsFree} onChange={(v) => void app.update({ voice: { ...s.voice, handsFree: v } })} />
-        <Button kind="alt" icon="mic" style={{ marginVertical: 10 }} title={`Teach it how I say ${s.caddyName}`} onPress={() => void hub.run({ do: "open", what: "name" })} />
+        <Toggle label={`Start when I say "Hey ${s.caddyName}"`} hint="While the app is open and the screen is on. Uses more battery." value={s.voice.handsFree} onChange={(v) => void app.update({ voice: { ...s.voice, handsFree: v } })} />
+        <Button kind="alt" icon="mic" style={{ marginVertical: 10 }} title={`Try "Hey ${s.caddyName}"`} onPress={() => void hub.run({ do: "open", what: "name" })} />
         <Item label="Speaking voice" hint={s.lang === "ms" ? "The calm voice speaks English only, so Malay uses your phone's voice" : "Calm is the caddy's own voice. Words it never recorded, such as names, use your phone's voice."}><Track label="Speaking voice" options={[["calm", "Calm"], ["phone", "Phone's voice"]]} value={s.voice.calm ? "calm" : "phone"} onChange={(v) => void app.update((x) => ({ voice: { ...x.voice, calm: v === "calm" } }))} /></Item>
         <Button kind="alt" icon="sound" style={{ marginVertical: 10 }} title="Hear the voice" onPress={() => app.speak("One shot at a time, then.")} />
         <Item label="Speaking speed"><Track label="Speaking speed" options={[[0.85, "Slower"], [1, "Normal"], [1.15, "Faster"]]} value={[0.85, 1, 1.15].reduce((a, b) => (Math.abs(b - s.voice.rate) < Math.abs(a - s.voice.rate) ? b : a), 1)} onChange={(v) => void app.update({ voice: { ...s.voice, rate: v } })} /></Item>

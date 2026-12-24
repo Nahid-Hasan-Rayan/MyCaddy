@@ -158,6 +158,7 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
     speech: (c) => {
       const r = c.rate === "normal" ? 1 : Math.max(0.6, Math.min(1.4, s.voice.rate + (c.rate === "slower" ? -0.15 : 0.15)));
       void app.update({ voice: { ...s.voice, rate: Math.round(r * 100) / 100 } });
+      if (c.again) return c.again;
       return c.rate === "slower" ? (ms ? "Saya cakap lebih perlahan." : "Speaking slower.") : c.rate === "faster" ? (ms ? "Lebih cepat." : "Speaking faster.") : ms ? "Kelajuan biasa." : "Normal speed.";
     },
     voice: (c) => {

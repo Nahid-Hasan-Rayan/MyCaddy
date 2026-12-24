@@ -70,6 +70,12 @@ export function isEcho(heard: string, said: { text: string; ts: number }[], now:
   });
 }
 
+// NHR: which of the two words known by sound are in what the caddy is saying itself
+export function ownWords(line: string, caddyName: string): ("name" | "stop")[] {
+  const t = ` ${tidy(line)} `;
+  return [...(t.includes(` ${tidy(caddyName)} `) ? (["name"] as const) : []), ...(/ (stop|stopped|stops|shop|top) /.test(t) ? (["stop"] as const) : [])];
+}
+
 // NHR: how well listening is going: faults in a row, sessions that ended at once, and whether to listen one phrase at a time
 export interface MicHealth {
   hard: number;

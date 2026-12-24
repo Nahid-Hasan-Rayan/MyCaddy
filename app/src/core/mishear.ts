@@ -2,6 +2,15 @@
 // mishear.ts: puts right golf words that phones often mishear, only where the words around them leave no doubt
 
 const FIXES: [RegExp, string][] = [
+  [/^it'?s ((?:\w+ ){1,4})(?:a|the) prime number/i, "is $1a prime number"],
+  [/\bhow many days (?:anto|into|and too|and to|on to|onto|to|in till|until the) (?=christmas|new year)/i, "how many days until "],
+  [/^i (?:bought|brought|caught) (?:a|the) (two|three|four|five|six|seven|eight|nine)[.?!]?$/i, "i got a $1"],
+  [/^(what(?:'s| is) my) school[.?!]?$/i, "$1 score"],
+  [/^what (?:day )?is (?:it|a|the) tomorrow/i, "what day is it tomorrow"],
+  [/\btiger ?(?:wolves|wolf|wolfs|wool|wools|woulds|wood|words)\b/gi, "tiger woods"],
+  [/\bwrote (?:helmet|hamlets|hemlet|omelette)\b/gi, "wrote hamlet"],
+  [/\bwhat should i (?:heat|have|hear|eat) from\b/gi, "what should i hit from"],
+  [/^(?:under|and what|canvas|cover) (?=.+\bto (?:kilomet|met|mile|yard|feet|celsius|fahrenheit))/i, "convert "],
   // NHR: "no, I asked should I ..." is the question again, not an answer to one
   [/^(?:no,? )?i (?:asked|said|meant)(?: you)?,? (?=(?:should|how|what|why|when|where|which|can|do|is)\b)/i, ""],
   [/\b(?:heat|heed|eat|hid) (the|my|a|this) (ball|driver|iron|wedge|shot)\b/gi, "hit $1 $2"],
@@ -12,35 +21,37 @@ const FIXES: [RegExp, string][] = [
   [/\bpitching which\b/gi, "pitching wedge"],
   [/\bsand which\b/gi, "sand wedge"],
   // NHR: how the app's own engine writes golf words it did not catch cleanly
-  [/^(nhr|caddy)[ ,]*(?:how )?(?:for|far|fur|have|have a|have far|how fall|hawfa|haffa|hafa|huffa|huffle|huff|hoffer|halfa)$/i, "$1 how far"],
+  [/^((?:hey )?(?:mango|caddy))[ ,]*(?:how )?(?:for|far|fur|have|have a|have far|how fall|hawfa|haffa|hafa|huffa|huffle|huff|hoffer|halfa)$/i, "$1 how far"],
   [/^(?:how for|how fur|hawfa|haffa|huffle)$/i, "how far"],
   [/\b(double|triple|a) (?:bog[iy]e?|bugie|bugy|boogey|boogie|boge|bugger|body|boggy|bogy|bogie)\b/gi, "$1 bogey"],
   [/\b(?:school|score|goal) ?(?:card|kad|kart|car|coat|curd|cart|guard|code|cord)s?\b/gi, "scorecard"],
   [/\b(what|which|that|this) (?:clutch|clip|cup|culture|cub|plub)\b/gi, "$1 club"],
   [/\b(got|made|had) (?:day|they|the) (three|four|five|six|seven|eight|nine)\b/gi, "$1 a $2"],
   [/\b(round|start(?:ed)?) (?:a )?(?:run|around)$/i, "start a round"],
-  [/\b(nhr,? )started (?:a )?round\b/i, "$1start a round"],
+  [/\b(mango,? )started (?:a )?round\b/i, "$1start a round"],
   [/\b(?:witch|which) ?(?:club|clip|clop|clap|col|help|clubs)\b/gi, "which club"],
   [/\b(what(?:'s| is|'s) (?:a|an|he,?)|made a|got a|for a) (?:buddy|baby|baddie|bertie|birdy|body)\b/gi, "$1 birdie"],
   [/\bhit (?:a ?dr(?:il|o|aw|all|awer)|a drawer)\b/gi, "hit a draw"],
   [/\b(?:i've )?open(?:ed)? my back\b/gi, "open my bag"],
   [/\bhow (?:dry|do you i) (hit|play|get)\b/gi, "how do i $1"],
   [/\bis (?:it|a|the) (?:a )?going to (?:rain|reign|ring|rein|re|read|ray|run)$/i, "is it going to rain"],
+  // NHR: a score is always read back, so a number that only sounds right is safe to try
+  [/\bi (?:got|gotta|get|made|had)(?: it| a| the| of)? (?:fine|fire|fight|file|fife|find|hive|sigh|thigh|fi|side|vibe)[.?!]?$/i, "i got a five"],
+  [/\bi (?:got|gotta|get|made|had)(?: it| a| the| of)? (?:for|fore|floor|far|foe|fall)[.?!]?$/i, "i got a four"],
+  [/\bi (?:got|gotta|get|made|had)(?: it| a| the| of)? (?:sex|sick|sicks|seats|sticks|sixth|sax)[.?!]?$/i, "i got a six"],
+  [/\bi (?:got|gotta|get|made|had)(?: it| a| the| of)? (?:tree|free|the re|street)[.?!]?$/i, "i got a three"],
+  [/\bi (?:got|gotta|get|made|had)(?: it| a| the| of)? (?:heaven|sibling|savan|selling)[.?!]?$/i, "i got a seven"],
+  [/\b(open|show me|show|see)(?: the| this| a)? (?!scores?\b|screen|stat|storm|stroke|spin|swing|stance|scroll|sky|special|speed|start|still|step|story|star)(?:sc|sk|sp|squ|st)[a-z]*(?: ?(?:card|kad|part|ard|hard|heard|guard|court|cart|art|i|a|cap))?[.?!]?$/i, "$1 the scorecard"],
   [/\bnext (?:toll|hall|tool|whole)\b/gi, "next hole"],
   [/\bhow (?:for|fire) (is it|to the (?:pin|green|flag))\b/gi, "how far $1"],
 ];
 
-// NHR: how a phone writes each letter when it takes N, H and R for words
-const N = "(?:n|en|an|and|in|any|end|m|em|hen)";
-const H = "(?:h|aitch|haitch|hatch|age|each|itch|edge|eight|hey)";
-const R = "(?:r|are|our|ar|or|hour|ah)";
-const HI = "(?:(?:hey|hi|ok|okay|yo|hello)[ ,]+)?";
-// NHR: spellings that can be nothing else, wherever they stand in a sentence
-const CLEAR = String.raw`(?:n\.? ?h\.? ?r|en ?h\.? ?r|n ?hr|n ?(?:aitch|haitch) ?${R}|(?:and|in|an|any|end|en) hr|[a-z]{0,2}[nmd]hr[a-z]?|[ie]n ?har)`;
-// NHR: spellings that could also be ordinary words, so they count only at the start of what was said
-const LOOSE = String.raw`(?:${CLEAR}|${N} (?:h|aitch|haitch|age|each) (?:r|are|our|ar)|n ?${H} ?${R}|nh ${R}|(?:in|an|and) each (?:of|al|all|are|our)(?! (?:the|these|those|them|us|my|our|you|your|of)\b)|nh|nhl|nhs|hr|h r)`;
-const START = new RegExp(String.raw`^(${HI})${LOOSE}\b\.?(?!'s)`, "i");
-const ANYWHERE = new RegExp(String.raw`\b${CLEAR}\b\.?(?!'s)`, "i");
+// NHR: the name as phones write it when they do not catch it cleanly
+const LOOSE = "(?:mango(?:e?s)?|mangle|mingo|mongo|mengo|mengeo|manga|man ?go|men ?go|mang)";
+const HI = "(?:(?:hey|hay|he|hi|ok|okay|yo|hello|hallo|helo)[ ,]+)?";
+// NHR: at the start of a sentence; "man go" may also be ordinary words, so further on it counts only after a greeting
+const START = new RegExp(String.raw`^(${HI})${LOOSE}(?![\p{L}\p{N}])\.?(?!'s)`, "iu");
+const ANYWHERE = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:(?:hey|hay|hi|ok|okay|hello)[ ,]+${LOOSE}|a ?men go(?= how| what|$))(?![\p{L}\p{N}])\.?(?!'s)`, "iu");
 
 const flat = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 let own: string[] = [];
@@ -54,17 +65,15 @@ function ownAt(text: string, atStart: boolean): [number, number] | null {
   }
   return null;
 }
-// NHR: the name said alone, taken for a word
-const ALONE = /^(?:(?:and|an|a|in) (?:nature|nateshaw)|energ|enhance)[.?!]*$/i;
-const isNhr = (name: string) => name.trim().toUpperCase() === "NHR";
+const isMango = (name: string) => name.trim().toLowerCase() === "mango";
 
 // NHR: write the caddy's name the way it is spelled when it was heard as something else at the start
 export function nameHeard(text: string, caddyName: string): string {
   const t = text.trim();
   const o = ownAt(t, true);
   if (o) return `${t.slice(0, o[0])}${caddyName}${t.slice(o[1])}`;
-  if (isNhr(caddyName) && ALONE.test(t)) return caddyName;
-  return isNhr(caddyName) ? t.replace(START, "$1NHR") : text;
+  if (!isMango(caddyName)) return text;
+  return t.replace(START, (_, hi: string) => `${/^he[ ,]/i.test(hi) ? "Hey " : hi}${caddyName}`);
 }
 
 // NHR: while waiting for the name: what was said from the name on, or null. Talk before the name is dropped
@@ -74,7 +83,7 @@ export function calledIn(text: string, caddyName: string): string | null {
   if (exact) return `${caddyName}${t.slice(exact.index + exact[0].length)}`;
   const o = ownAt(t, false);
   if (o) return `${caddyName}${t.slice(o[1])}`;
-  const m = isNhr(caddyName) ? ANYWHERE.exec(t) : null;
+  const m = isMango(caddyName) ? ANYWHERE.exec(t) : null;
   return m ? `${caddyName}${t.slice(m.index + m[0].length)}` : null;
 }
 

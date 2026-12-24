@@ -14,6 +14,10 @@ android {
     versionCode 1
     versionName '1.0.0'
   }
+  // NHR: how the caddy's name and "stop" sound; made by tools/wake and kept in the repository
+  sourceSets {
+    main.assets.srcDirs += '../words'
+  }
 }
 
 dependencies {
@@ -21,6 +25,9 @@ dependencies {
 }
 
 // NHR: a build without the engine would install and then hear nothing, so it stops here instead
+if (!file('../words/wake.bin').exists()) {
+  throw new GradleException('words/wake.bin is missing.')
+}
 if (!file('libs/sherpa.jar').exists() || !file('src/main/assets/ears/encoder.onnx').exists()) {
   throw new GradleException('The speech engine is missing. Run: node tools/ears/get.mjs')
 }

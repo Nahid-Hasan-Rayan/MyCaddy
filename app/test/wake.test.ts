@@ -7,7 +7,7 @@ import { readSettings } from "../src/core/settings";
 import { FIRST_MS, PAUSE_MS, RENEW_MS, waitForName, type Waiting } from "../src/core/wake";
 import { oneSession } from "../src/core/micEvents";
 import { clearListens, everHeard, longIsDeaf, newListen, silentWhy, voiceReport, type Listen } from "../src/core/voiceLog";
-import type { Heard } from "../src/core/listen";
+import type { Heard, Recognizer } from "../src/core/listen";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
@@ -29,29 +29,28 @@ function phone(ready: { ok: true } | { ok: false; why: "no_permission" } = { ok:
       return () => { if (on === o) { on = null; p.open = false; } };
     },
   };
-  const w = waitForName({ mic, lang: "en", name: "NHR", free: () => p.free, said: () => [], show: (x) => p.shown.push(x), wake: (t) => p.woke.push(t) });
+  const w = waitForName({ mic, lang: "en", name: "Mango", free: () => p.free, said: () => [], show: (x) => p.shown.push(x), wake: (t) => p.woke.push(t) });
   return { p, w, hear: (t: string, final = true) => on?.heard({ alternatives: [t], final }), end: () => on?.ended(), fail: (x: string) => on?.failed(x), run: (ms = 0) => vi.advanceTimersByTimeAsync(ms) };
 }
 
 describe("the name, as phones spell it", () => {
   it("@S02 is found in the usual spellings, with the talk before it dropped", () => {
-    for (const x of ["NHR", "N H R", "n.h.r.", "and HR", "an h r", "en haitch are", "in age are", "NH are", "HR", "NHS"]) expect(calledIn(`${x} how far`, "NHR"), x).toBe("NHR how far");
-    expect(calledIn("so I told him to ask NHR how far", "NHR")).toBe("NHR how far");
-    expect(calledIn("hey caddy what club", "NHR")).toBe("NHR what club");
-    expect(calledIn("Bayu berapa jauh", "Bayu")).toBe("Bayu berapa jauh");
+    for (const x of ["Mango", "hey mango", "Hey Mingo", "hello mangle", "okay man go", "Amen go"]) expect(calledIn(`${x} how far`, "Mango"), x).toBe("Mango how far");
+    expect(calledIn("so I told him to ask Mango how far", "Mango")).toBe("Mango how far");
+    expect(calledIn("nice one, hey mango what club", "Mango")).toBe("Mango what club");
+    expect(calledIn("hey caddy what club", "Mango")).toBe("Mango what club");
   });
   it("@S02 is not found in everyday talk", () => {
-    for (const x of ["an hour ago", "in here it is wet", "and he hit it", "nature is nice", "in our group", "eight or nine", "any age or so", "good shot", "he is in the water"]) expect(calledIn(x, "NHR"), x).toBeNull();
+    for (const x of ["let the man go first", "so the men go home", "hey man good shot", "many go there", "hello Marco", "he is in the water"]) expect(calledIn(x, "Mango"), x).toBeNull();
   });
   it("@S02 a learned spelling counts from then on, and everyday words are never learned", () => {
-    expect(calledIn("an a chart how far", "NHR")).toBeNull();
-    expect(callToLearn("An a chart", "NHR")).toMatchObject({ ok: true, learn: "an a chart" });
-    expect(callToLearn("N H R", "NHR")).toMatchObject({ ok: true, learn: null });
-    for (const x of ["how far", "yes", "in the", "five", "thanks", "can you tell me how far it is"]) expect(callToLearn(x, "NHR").ok, x).toBe(false);
-    knowCalls(readSettings({ voice: { calls: ["an a chart"] } }).voice.calls);
-    expect(calledIn("an a chart how far", "NHR")).toBe("NHR how far");
-    expect(nameHeard("An a chart, how far", "NHR")).toBe("NHR, how far");
-    expect(calledIn("an a charter boat", "NHR")).toBeNull();
+    expect(calledIn("hey minkoo how far", "Mango")).toBeNull();
+    expect(callToLearn("Hey minkoo", "Mango")).toMatchObject({ ok: true, learn: "hey minkoo" });
+    expect(callToLearn("Hey Mango", "Mango")).toMatchObject({ ok: true, learn: null });
+    for (const x of ["how far", "yes", "in the", "five", "thanks", "can you tell me how far it is"]) expect(callToLearn(x, "Mango").ok, x).toBe(false);
+    knowCalls(readSettings({ voice: { heardAs: ["hey minkoo"] } }).voice.heardAs);
+    expect(calledIn("hey minkoo how far", "Mango")).toBe("Mango how far");
+    expect(nameHeard("Hey minkoo, how far", "Mango")).toBe("Mango, how far");
   });
 });
 
@@ -62,28 +61,28 @@ describe("waiting for the name", () => {
     expect(x.p.continuous).toEqual([true]);
     x.hear("what a lovely day");
     expect(x.p.woke).toEqual([]);
-    x.hear("NHR", false);
+    x.hear("Mango", false);
     expect(x.p.shown.at(-1)).toBe("called");
-    x.hear("NHR what club");
-    expect(x.p.woke).toEqual(["NHR what club"]);
+    x.hear("Mango what club");
+    expect(x.p.woke).toEqual(["Mango what club"]);
     expect(x.p.open).toBe(false);
     expect(x.p.opened).toBe(1);
   });
   it("@S02 does not wait for ever for the end of the sentence, and starts once only", async () => {
     const x = phone();
     await x.run();
-    x.hear("N H R", false);
-    x.hear("N H R how", false);
+    x.hear("Hey Mango", false);
+    x.hear("Hey Mango how", false);
     await x.run(PAUSE_MS + 10);
-    x.hear("N H R how far");
-    expect(x.p.woke).toEqual(["NHR how"]);
+    x.hear("Hey Mango how far");
+    expect(x.p.woke).toEqual(["Mango how"]);
   });
   it("@S02 the name still counts when the phone ends the session early", async () => {
     const x = phone();
     await x.run();
-    x.hear("NHR how far", false);
+    x.hear("Mango how far", false);
     x.fail("no-match");
-    expect(x.p.woke).toEqual(["NHR how far"]);
+    expect(x.p.woke).toEqual(["Mango how far"]);
   });
   it("@S02 listens again after silence, and starts afresh now and then", async () => {
     const x = phone();
@@ -121,7 +120,36 @@ describe("waiting for the name", () => {
     expect(x.p.shown.at(-1)).toBe("keeps_stopping");
     expect(x.p.open).toBe(false);
   });
-  it("@C5 is off until the golfer turns it on", () => expect(readSettings({}).voice).toMatchObject({ handsFree: false, wakeAsked: false, calls: [] }));
+  it("@S02 with the app's own ears the name is known by its sound, and the words after it are the sentence", async () => {
+    const run = async (lang: "en" | "ms") => {
+      type On = Parameters<Recognizer["listen"]>[2];
+      let on: On | null = null;
+      const woke: string[] = [];
+      const shown: Waiting[] = [];
+      let how: unknown;
+      const mic: Recognizer = { ready: async () => ({ ok: true }), knowsName: () => true, listen: (_l, _h, o, opts) => ((on = o), (how = opts?.how), () => {}) };
+      waitForName({ mic, lang, name: "Mango", free: () => true, said: () => [], show: (x) => shown.push(x), wake: (t) => woke.push(t) });
+      await vi.advanceTimersByTimeAsync(0);
+      return { woke, shown, how, on: on! as On };
+    };
+    const a = await run("en");
+    expect(a.how).toBe("wait");
+    a.on.heard({ alternatives: ["hey mango how far"], final: true });
+    expect(a.woke).toEqual([]);
+    a.on.name!();
+    expect(a.shown.at(-1)).toBe("called");
+    a.on.heard({ alternatives: ["how"], final: false });
+    a.on.heard({ alternatives: ["how far is it"], final: true });
+    expect(a.woke).toEqual(["Mango, how far is it"]);
+    const b = await run("en");
+    b.on.name!();
+    b.on.alone!();
+    expect(b.woke).toEqual(["Mango"]);
+    const m = await run("ms");
+    m.on.name!();
+    expect(m.woke).toEqual(["Mango"]);
+  });
+  it("@C5 is off until the golfer turns it on", () => expect(readSettings({}).voice).toMatchObject({ handsFree: false, wakeAsked: false, heardAs: [] }));
 });
 
 describe("a phone that seems deaf", () => {
@@ -132,11 +160,11 @@ describe("a phone that seems deaf", () => {
     const got: Heard[] = [];
     const s = oneSession({ heard: (h) => got.push(h), ended() {}, failed() {} });
     s.start();
-    s.heard({ alternatives: ["NHR how far"], final: false });
+    s.heard({ alternatives: ["Mango how far"], final: false });
     s.heard({ alternatives: [""], final: true });
     s.heard({ alternatives: [""], final: true });
     s.heard({ alternatives: ["thanks", ""], final: true });
-    expect(got).toEqual([{ alternatives: ["NHR how far"], final: false }, { alternatives: ["NHR how far"], final: true }, { alternatives: ["thanks"], final: true }]);
+    expect(got).toEqual([{ alternatives: ["Mango how far"], final: false }, { alternatives: ["Mango how far"], final: true }, { alternatives: ["thanks"], final: true }]);
   });
   it("@S02 says when the microphone is really open, not when it was asked to open", () => {
     let open = 0;
@@ -147,10 +175,10 @@ describe("a phone that seems deaf", () => {
     expect(open).toBe(1);
   });
   it("@S02 gives a different reason for each kind of silence", () => {
-    const why = [silentWhy(null, "NHR"), silentWhy(l({ openMs: 300, loudest: 0 }), "NHR"), silentWhy(l({ openMs: 300, loudest: 7 }), "NHR"), silentWhy(l({ error: "audio-capture" }), "NHR"), silentWhy(l({ openMs: 200, error: "busy" }), "NHR"), silentWhy(l({ openMs: 200, error: "service-not-allowed" }), "NHR")];
+    const why = [silentWhy(null, "Mango"), silentWhy(l({ openMs: 300, loudest: 0 }), "Mango"), silentWhy(l({ openMs: 300, loudest: 7 }), "Mango"), silentWhy(l({ error: "audio-capture" }), "Mango"), silentWhy(l({ openMs: 200, error: "busy" }), "Mango"), silentWhy(l({ openMs: 200, error: "service-not-allowed" }), "Mango")];
     expect(new Set(why).size).toBe(why.length);
     expect(why[1]).toMatch(/Mic access/);
-    expect(why[2]).toMatch(/NHR, how far/);
+    expect(why[2]).toMatch(/Mango, how far/);
   });
   it("@S02 tries one phrase at a time when long sessions hear sound but never a word", () => {
     l({ openMs: 200, loudest: 8 });
@@ -161,9 +189,9 @@ describe("a phone that seems deaf", () => {
     expect([longIsDeaf(), everHeard()]).toEqual([false, true]);
   });
   it("@S02 learns the name out of a whole sentence", () => {
-    expect(callToLearn("in char how far", "NHR")).toMatchObject({ ok: true, learn: "in char" });
-    expect(callToLearn("NHR, how far?", "NHR")).toMatchObject({ ok: true, learn: null });
-    expect(callToLearn("how far", "NHR").why).toMatch(/not the name/);
+    expect(callToLearn("in char how far", "Mango")).toMatchObject({ ok: true, learn: "in char" });
+    expect(callToLearn("Mango, how far?", "Mango")).toMatchObject({ ok: true, learn: null });
+    expect(callToLearn("how far", "Mango").why).toMatch(/not the name/);
   });
   it("@M09 the voice check holds numbers, not words", () => {
     l({ openMs: 412, loudest: 6.26, results: 2, blanks: 1, error: "no-speech" });
