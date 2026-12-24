@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { useApp } from "../state";
+import { useSignal } from "../live";
 import { Button, Field, Group, LIFT, H1, H3, IconButton, Item, Num, Row, Screen, Small, T, Toggle, Track, useLook } from "../ui/kit";
 import { ThemePicker } from "../ui/ThemePicker";
 import { Icon, Mark, type IconName } from "../ui/icons";
@@ -41,6 +42,8 @@ export function Onboarding() {
   const started = useRef(Date.now());
   const [core, setCore] = useState(s.consent.core);
   const [agree, setAgree] = useState(false);
+  const [heard, setHeard] = useState(false);
+  const talking = useSignal(app.talking);
   const [read, setRead] = useState<LegalKind | null>(null);
 
   if (step === "welcome")
@@ -84,7 +87,9 @@ export function Onboarding() {
           <Item label="Speaks"><Track label="Language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
           <Item last label="Measures in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
         </Group>
-        <Button style={{ marginTop: 16 }} icon="sound" kind="alt" title={`Hear ${s.caddyName}`} onPress={() => app.send({ type: "routine", text: PHRASES[s.lang].routine, facts: [], asked: true })} />
+        <Button style={{ marginTop: 16 }} icon="sound" kind="alt" title={talking ? "Stop" : `Hear ${s.caddyName}`} onPress={() => (talking ? app.stopSpeaking() : (setHeard(true), app.speak(PHRASES[s.lang].hello)))} />
+        {heard ? <T muted center style={{ marginTop: 12 }}>{`"${PHRASES[s.lang].hello}"`}</T> : null}
+        {heard ? <Small center style={{ marginTop: 6 }}>No sound? Turn up the media volume with the buttons on the side of the phone.</Small> : null}
       </Screen>
     );
 

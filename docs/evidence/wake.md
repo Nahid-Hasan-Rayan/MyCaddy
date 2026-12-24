@@ -23,7 +23,7 @@
 
 "Stop" is listened for only while the caddy speaks. "Mango" without "Hey" is not picked up while waiting (2 of 100). In a talk that is already going it works. Words such as "hey man" and "hey Monica" can set it off. After a near miss, less is asked for a few seconds, so a second try is easier. That gain is not in the table.
 
-**Cutting in, with the real Android code** (`Session.kt`, `Wake.kt`, `Level.kt`) run on a computer with a pretend microphone, 100 clips each, the caddy's voice left in at 6 to 20 dB under the golfer: "stop" 82, "Hey Mango" 95. The caddy's voice alone cut itself off in 4 of 100 long answers. The Stop button always works.
+**Cutting in, with the real Android code** (`Session.kt`, `Wake.kt`, `Level.kt`) run on a computer with a pretend microphone, 100 clips each, the caddy's voice left in at 6 to 20 dB under the golfer: "stop" 82, "Hey Mango" 95. (On a real phone the caddy's voice is much louder than that, so these two numbers were too kind. See the last part of this page.) The caddy's voice alone cut itself off in 4 of 100 long answers. The Stop button always works.
 
 **After the name.** The same code, 310 clips of "Hey Mango" and a request, half of them accented, all with noise: the name was caught in 294, and the request led to the right action in 207 and to the right question ("Did you say...?") in 14 more. That is 67% right and 5% asked. **Understanding strong accents in noise is still the weakest part.** Three other free speech models were tried on the same clips and were not better.
 
@@ -46,3 +46,22 @@ Each word was spoken by 28 computer-made voices, half of them strongly accented,
 **The Android code** was run on a computer with the real engine and a pretend microphone: 50 restarts in a row, some in the middle of a sentence and some with a new session started while the engine was loading. The name and the word after it were understood afterwards, never more than one microphone was open, and memory stayed at about 0.2 GB. A restart took about 3 seconds there. The time on the M62 has not been measured.
 
 **Limits.** No word can reach a microphone that is dead, so the button and the self-check are there for that. When a phone call or another app holds the microphone, a restart cannot take it back. How long the self-check waits is a proposal, not yet tried on a course.
+
+## v0.18.0: tested the hard way
+
+On the M62 the name was often missed and "stop" hardly worked. The first test had mixed the caddy's voice in 6 to 20 dB under the golfer. From a loudspeaker beside the microphone it is about as loud as the golfer. The test was made again with new clips: 370 spoken by computer-made voices not tuned on, half accented, made higher or lower, with echo, thin microphones, noise and quiet recordings. The real Android code ran on them.
+
+| | v0.17.0 | v0.18.0 |
+|---|---|---|
+| Name, said as "Hey Mango", "Mango", "Hi Mango" or "Okay Mango", first try, 160 clips | 81% | 99% |
+| Cutting in with "stop", "pause", "wait", "enough" or the name, the caddy 14 dB quieter, 50 clips | 64% | 84% |
+| The caddy 6 dB quieter, 50 clips | 40% | 76% |
+| The caddy 3 dB louder, 50 clips | 18% | 48% |
+| The caddy cuts itself off, 60 of its own lines | 0% | 10% |
+| Other sentences taken for the name, 300, many chosen to sound alike | 2% | 6% |
+
+What changed: the ears were trained again with the caddy's voice from 20 dB under to 9 dB over the golfer, with "pause", "wait" and "enough" as well as "stop"; the written words are searched too; and each of the caddy's recordings was played to its own ears once, so a line that sounds like "stop" makes them ask for more while it is said.
+
+**The cost.** It now stops itself now and then, and "hey man" can wake it. "Go on" carries on with the answer.
+
+**Limits.** The v0.17.0 and v0.18.0 columns use the same clips. The thresholds were chosen on them, so expect a little less. How well the M62 takes the caddy's voice out of the microphone is not known, so which of the three rows applies is not known either. Earphones avoid the problem. No real person has been measured.

@@ -16,7 +16,12 @@ export interface Overheard {
   sinceLast: number;
   // NHR: the caddy has just asked to be taught an answer, so even one word may be that answer
   teaching?: boolean;
+  // NHR: other golfers are in this round, so some talk is between them
+  group?: boolean;
 }
+
+// NHR: said to somebody who can answer: a question or a request
+const ASKS = /^(?:(?:and|so|but|ok|okay|well|hey|hi|please|now|then) )*(?:what|who|whose|where|when|why|which|how|is|are|am|was|were|do|does|did|can|could|will|would|should|shall|may|have|has|tell|show|give|say|explain|spell|sing|play|open|close|help|set|start|take|make|let|repeat|find|check|apa|siapa|bila|mana|kenapa|berapa|boleh|tolong)\b/;
 
 // NHR: true when the caddy's name was said
 export function named(text: string, caddyName: string): boolean {
@@ -47,7 +52,9 @@ export function attend(o: Overheard): boolean {
   // NHR: one word that means nothing to the caddy is a misheard scrap too
   if (!o.understood && !o.waiting && tidy(o.text).split(" ").length < 2) return false;
   if (!o.stayOn || o.waiting || o.sinceLast <= FOLLOW_UP_MS || named(o.text, o.caddyName)) return true;
-  return o.understood && tidy(o.text).split(" ").length <= 9;
+  const words = tidy(o.text).split(" ").length;
+  // NHR: alone on the course there is nobody else to talk to, so a whole question or request needs no name; in a group it must be something the caddy knows
+  return o.group ? o.understood && words <= 9 : words <= 25 && (o.understood || (words >= 3 && ASKS.test(tidy(o.text))));
 }
 
 // NHR: silence never ends a session; the pause between tries grows a little to save battery
@@ -73,7 +80,7 @@ export function isEcho(heard: string, said: { text: string; ts: number }[], now:
 // NHR: which of the two words known by sound are in what the caddy is saying itself
 export function ownWords(line: string, caddyName: string): ("name" | "stop")[] {
   const t = ` ${tidy(line)} `;
-  return [...(t.includes(` ${tidy(caddyName)} `) ? (["name"] as const) : []), ...(/ (stop|stopped|stops|shop|top) /.test(t) ? (["stop"] as const) : [])];
+  return [...(t.includes(` ${tidy(caddyName)} `) ? (["name"] as const) : []), ...(/ (stop|stopped|stops|shop|top|wait|waits|waiting|pause|pauses|enough|quiet|hold on|shut up) /.test(t) ? (["stop"] as const) : [])];
 }
 
 // NHR: how well listening is going: faults in a row, sessions that ended at once, and whether to listen one phrase at a time

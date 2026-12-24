@@ -3,7 +3,7 @@
     "tag": "A18",
     "title": "@A18 a round can start on 10 and wrap",
     "file": "app/test/core.test.ts",
-    "line": 33
+    "line": 35
   },
   {
     "tag": "A24",
@@ -15,13 +15,13 @@
     "tag": "A28",
     "title": "@A28 pin front and back sit either side of the middle; a marked pin is used exactly",
     "file": "app/test/core.test.ts",
-    "line": 129
+    "line": 131
   },
   {
     "tag": "A31",
     "title": "@A31 the pack loads with 18 cards, par 72 and three tees",
     "file": "app/test/core.test.ts",
-    "line": 24
+    "line": 26
   },
   {
     "tag": "A31",
@@ -39,7 +39,7 @@
     "tag": "A32",
     "title": "@A32 a hole with no map gives no distances",
     "file": "app/test/core.test.ts",
-    "line": 141
+    "line": 143
   },
   {
     "tag": "A32",
@@ -69,13 +69,19 @@
     "tag": "A53",
     "title": "@A53 an invented number never reaches the golfer",
     "file": "app/test/core.test.ts",
-    "line": 88
+    "line": 90
+  },
+  {
+    "tag": "A53",
+    "title": "@A53 a number word in a fixed line is not taken for an invented number, so the cue after advice is really said",
+    "file": "app/test/core.test.ts",
+    "line": 287
   },
   {
     "tag": "A53",
     "title": "@A53 an online answer with a distance or a club is not spoken",
     "file": "app/test/smartTalk.test.ts",
-    "line": 245
+    "line": 250
   },
   {
     "tag": "A53",
@@ -189,7 +195,7 @@
     "tag": "A92",
     "title": "@A92 playing handicap uses the tee's slope and rating",
     "file": "app/test/core.test.ts",
-    "line": 29
+    "line": 31
   },
   {
     "tag": "A92",
@@ -243,7 +249,7 @@
     "tag": "A97",
     "title": "@A97 the same events in any order give the same card",
     "file": "app/test/core.test.ts",
-    "line": 57
+    "line": 59
   },
   {
     "tag": "A97",
@@ -447,7 +453,7 @@
     "tag": "A108",
     "title": "@A108 strategy is steady for a hole and day, blocked in competition",
     "file": "app/test/core.test.ts",
-    "line": 254
+    "line": 256
   },
   {
     "tag": "A108",
@@ -541,7 +547,7 @@
   },
   {
     "tag": "C5",
-    "title": "@C5 the maker is named and no tool or model is named anywhere",
+    "title": "@C5 the maker is named",
     "file": "app/test/legal.test.ts",
     "line": 48
   },
@@ -567,25 +573,25 @@
     "tag": "C5",
     "title": "@C5 deleting everything is never done by voice alone, and forgetting asks first",
     "file": "app/test/smartTalk.test.ts",
-    "line": 86
+    "line": 91
   },
   {
     "tag": "C5",
     "title": "@C5 secrets, health and beliefs are never kept and never offered to the internet",
     "file": "app/test/smartTalk.test.ts",
-    "line": 147
+    "line": 152
   },
   {
     "tag": "C5",
     "title": "@C5 are off by default and need a spoken yes that says what is sent",
     "file": "app/test/smartTalk.test.ts",
-    "line": 204
+    "line": 209
   },
   {
     "tag": "C5",
     "title": "@C5 a question leaves without names, and never in Competition",
     "file": "app/test/smartTalk.test.ts",
-    "line": 236
+    "line": 241
   },
   {
     "tag": "C5",
@@ -615,7 +621,7 @@
     "tag": "C5",
     "title": "@C5 is off until the golfer turns it on",
     "file": "app/test/wake.test.ts",
-    "line": 152
+    "line": 171
   },
   {
     "tag": "C5",
@@ -669,13 +675,13 @@
     "tag": "C6",
     "title": "@C6 competition blocks advice, safety always gets through quiet",
     "file": "app/test/core.test.ts",
-    "line": 82
+    "line": 84
   },
   {
     "tag": "C6",
     "title": "@C6 devices banned blocks distances even when asked",
     "file": "app/test/core.test.ts",
-    "line": 93
+    "line": 95
   },
   {
     "tag": "C6",
@@ -687,19 +693,19 @@
     "tag": "C6",
     "title": "@C6 counts only decisions made since the round started",
     "file": "app/test/legal.test.ts",
-    "line": 64
+    "line": 63
   },
   {
     "tag": "C6",
     "title": "@C6 the receipt states the setting, the counts and its own limits",
     "file": "app/test/legal.test.ts",
-    "line": 68
+    "line": 67
   },
   {
     "tag": "C6",
     "title": "@C6 devices banned is reported as scoring only",
     "file": "app/test/legal.test.ts",
-    "line": 75
+    "line": 74
   },
   {
     "tag": "C6",
@@ -729,19 +735,19 @@
     "tag": "C6",
     "title": "@C6 no small talk or Rules answer gives a club or a distance to the green",
     "file": "app/test/smartTalk.test.ts",
-    "line": 180
+    "line": 185
   },
   {
     "tag": "C6",
     "title": "@C6 in Competition golf notes and open answers are blocked, forecast and small talk are not",
     "file": "app/test/smartTalk.test.ts",
-    "line": 256
+    "line": 261
   },
   {
     "tag": "C6",
     "title": "@C6 the receipt counts a whole long round, also after the app was closed",
     "file": "app/test/smartTalk.test.ts",
-    "line": 263
+    "line": 268
   },
   {
     "tag": "C6",
@@ -807,7 +813,7 @@
     "tag": "C7",
     "title": "@C7 a broken pack is rejected whole",
     "file": "app/test/core.test.ts",
-    "line": 34
+    "line": 36
   },
   {
     "tag": "C7",
@@ -957,7 +963,7 @@
     "tag": "F5",
     "title": "@F5 impossible scores are refused",
     "file": "app/test/core.test.ts",
-    "line": 76
+    "line": 78
   },
   {
     "tag": "F5",
@@ -969,7 +975,7 @@
     "tag": "F7",
     "title": "@F7 a weak fix is flagged and widens the give or take",
     "file": "app/test/core.test.ts",
-    "line": 115
+    "line": 117
   },
   {
     "tag": "F7",
@@ -981,19 +987,19 @@
     "tag": "F9",
     "title": "@F9 two phones disagree: both kept until the group chooses",
     "file": "app/test/core.test.ts",
-    "line": 65
+    "line": 67
   },
   {
     "tag": "M02",
     "title": "@M02 a corrupt record falls back to safe defaults",
     "file": "app/test/core.test.ts",
-    "line": 38
+    "line": 40
   },
   {
     "tag": "M02",
     "title": "@M02 the chosen name is the one shown, and a missing one is never swapped for the other",
     "file": "app/test/core.test.ts",
-    "line": 197
+    "line": 199
   },
   {
     "tag": "M02",
@@ -1011,19 +1017,19 @@
     "tag": "M03",
     "title": "@M03 a correction keeps history and not recorded is never zero",
     "file": "app/test/core.test.ts",
-    "line": 46
+    "line": 48
   },
   {
     "tag": "M03",
     "title": "@M03 score buttons use the golf name for the hole's par",
     "file": "app/test/core.test.ts",
-    "line": 192
+    "line": 194
   },
   {
     "tag": "M03",
     "title": "@M03 20 kill-and-restart cycles lose no score",
     "file": "app/test/core.test.ts",
-    "line": 268
+    "line": 270
   },
   {
     "tag": "M03",
@@ -1059,7 +1065,7 @@
     "tag": "M03",
     "title": "@M03 a trick question in the middle of a score does not lose or save the score",
     "file": "app/test/gauntlet.test.ts",
-    "line": 105
+    "line": 114
   },
   {
     "tag": "M03",
@@ -1095,19 +1101,19 @@
     "tag": "M05",
     "title": "@M05 hole 1 from the tee reads front < middle < back, near the card",
     "file": "app/test/core.test.ts",
-    "line": 105
+    "line": 107
   },
   {
     "tag": "M05",
     "title": "@M05 10 km from the hole gives no reading, so no distance or club advice",
     "file": "app/test/core.test.ts",
-    "line": 157
+    "line": 159
   },
   {
     "tag": "M05",
     "title": "@M05 every tee is on its own hole, and no GPS is not the same as off the hole",
     "file": "app/test/core.test.ts",
-    "line": 162
+    "line": 164
   },
   {
     "tag": "M05",
@@ -1167,25 +1173,25 @@
     "tag": "M06",
     "title": "@M06 advice disappears once the golfer has walked on",
     "file": "app/test/core.test.ts",
-    "line": 186
+    "line": 188
   },
   {
     "tag": "M06",
     "title": "@M06 the twin moves toward real shots and the pick follows the distance",
     "file": "app/test/core.test.ts",
-    "line": 235
+    "line": 237
   },
   {
     "tag": "M06",
     "title": "@M06 advice passes the guard and carries its why",
     "file": "app/test/core.test.ts",
-    "line": 241
+    "line": 243
   },
   {
     "tag": "M06",
     "title": "@M06 lay up only when the green is out of reach",
     "file": "app/test/core.test.ts",
-    "line": 260
+    "line": 262
   },
   {
     "tag": "M06",
@@ -1233,7 +1239,7 @@
     "tag": "M07",
     "title": "@M07 on an iPhone the newest sheet is on top, and a safety alert is above every sheet",
     "file": "app/test/ownEars.test.ts",
-    "line": 84
+    "line": 85
   },
   {
     "tag": "M07",
@@ -1257,19 +1263,19 @@
     "tag": "M07",
     "title": "@M07 safety words still win over everything new",
     "file": "app/test/smartTalk.test.ts",
-    "line": 93
+    "line": 98
   },
   {
     "tag": "M07",
     "title": "@M07 someone in danger gets help first, and nothing goes online",
     "file": "app/test/smartTalk.test.ts",
-    "line": 183
+    "line": 188
   },
   {
     "tag": "M07",
     "title": "@M07 the forecast is checked, called a forecast, and warns about storms",
     "file": "app/test/smartTalk.test.ts",
-    "line": 212
+    "line": 217
   },
   {
     "tag": "M07",
@@ -1299,13 +1305,13 @@
     "tag": "M08",
     "title": "@M08 an impossible shot length is refused",
     "file": "app/test/core.test.ts",
-    "line": 167
+    "line": 169
   },
   {
     "tag": "M08",
     "title": "@M08 the caddie card never calls an estimate a logged shot",
     "file": "app/test/core.test.ts",
-    "line": 175
+    "line": 177
   },
   {
     "tag": "M08",
@@ -1395,13 +1401,13 @@
     "tag": "M09",
     "title": "@M09 forgetting removes notes, facts and past conversation, and a broken record starts clean",
     "file": "app/test/smartTalk.test.ts",
-    "line": 155
+    "line": 160
   },
   {
     "tag": "M09",
     "title": "@M09 the voice check holds numbers, not words",
     "file": "app/test/wake.test.ts",
-    "line": 196
+    "line": 215
   },
   {
     "tag": "M10",
@@ -1551,7 +1557,7 @@
     "tag": "Q3",
     "title": "@Q3 no input breaks it: noise, very long text, code, other scripts, nothing at all",
     "file": "app/test/gauntlet.test.ts",
-    "line": 129
+    "line": 138
   },
   {
     "tag": "Q3",
@@ -1605,7 +1611,7 @@
     "tag": "Q7",
     "title": "@Q7 walking away resets the averaging window",
     "file": "app/test/core.test.ts",
-    "line": 123
+    "line": 125
   },
   {
     "tag": "Q7",
@@ -2769,13 +2775,13 @@
     "tag": "S02",
     "title": "@S02 Malay and English numbers, self words and names",
     "file": "app/test/core.test.ts",
-    "line": 217
+    "line": 219
   },
   {
     "tag": "S02",
     "title": "@S02 unclear speech is never saved",
     "file": "app/test/core.test.ts",
-    "line": 223
+    "line": 225
   },
   {
     "tag": "S02",
@@ -2911,39 +2917,45 @@
   },
   {
     "tag": "S02",
+    "title": "@S02 a complaint is answered as one, whatever golf words are in it",
+    "file": "app/test/gauntlet.test.ts",
+    "line": 105
+  },
+  {
+    "tag": "S02",
     "title": "@S02 the same honest answer never comes twice running",
     "file": "app/test/gauntlet.test.ts",
-    "line": 111
+    "line": 120
   },
   {
     "tag": "S02",
     "title": "@S02 polite wrapping does not hide a question",
     "file": "app/test/gauntlet.test.ts",
-    "line": 116
+    "line": 125
   },
   {
     "tag": "S02",
     "title": "@S02 what is told to the caddy is kept; an unclear request is not kept as if it were",
     "file": "app/test/gauntlet.test.ts",
-    "line": 121
+    "line": 130
   },
   {
     "tag": "S02",
     "title": "@S02 golf still comes first",
     "file": "app/test/gauntlet.test.ts",
-    "line": 125
+    "line": 134
   },
   {
     "tag": "S02",
     "title": "@S02 every fixed line is short enough to listen to",
     "file": "app/test/gauntlet.test.ts",
-    "line": 144
+    "line": 153
   },
   {
     "tag": "S02",
     "title": "@S02 facts are only given when the whole question fits",
     "file": "app/test/gauntlet.test.ts",
-    "line": 145
+    "line": 154
   },
   {
     "tag": "S02",
@@ -3117,37 +3129,49 @@
     "tag": "S02",
     "title": "@S02 passes on what was heard, without the marks the engine puts before a sentence",
     "file": "app/test/ownEars.test.ts",
-    "line": 24
+    "line": 25
   },
   {
     "tag": "S02",
     "title": "@S02 a late word from an old session is dropped, and closing is final",
     "file": "app/test/ownEars.test.ts",
-    "line": 38
+    "line": 39
   },
   {
     "tag": "S02",
     "title": "@S02 while the caddy speaks, stop and the name are told by their sound, except words the caddy is saying itself",
     "file": "app/test/ownEars.test.ts",
-    "line": 50
+    "line": 51
   },
   {
     "tag": "S02",
     "title": "@S02 says why it ended, and gives the sound for voice ID before the words",
     "file": "app/test/ownEars.test.ts",
-    "line": 62
+    "line": 63
   },
   {
     "tag": "S02",
     "title": "@S02 the name is found in every spelling the engine gave for real spoken clips, and not in talk",
     "file": "app/test/ownEars.test.ts",
-    "line": 76
+    "line": 77
   },
   {
     "tag": "S02",
     "title": "@S02 golf words the engine half caught are put right, and whole sentences are left alone",
     "file": "app/test/ownEars.test.ts",
-    "line": 80
+    "line": 81
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 words written down before the name was known by its sound are told apart from words for the caddy",
+    "file": "app/test/ownEars.test.ts",
+    "line": 90
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 what the golfer cuts in with is told apart from the caddy's own words",
+    "file": "app/test/ownEars.test.ts",
+    "line": 103
   },
   {
     "tag": "S02",
@@ -3187,45 +3211,51 @@
   },
   {
     "tag": "S02",
-    "title": "@S02 silence never ends it, and its own voice is not taken as an answer",
+    "title": "@S02 alone on the course, a whole question or request needs no name, however long ago the last answer was",
     "file": "app/test/smartTalk.test.ts",
     "line": 42
   },
   {
     "tag": "S02",
+    "title": "@S02 silence never ends it, and its own voice is not taken as an answer",
+    "file": "app/test/smartTalk.test.ts",
+    "line": 47
+  },
+  {
+    "tag": "S02",
     "title": "@S02 only a clear request turns the microphone off; thanks does not",
     "file": "app/test/smartTalk.test.ts",
-    "line": 50
+    "line": 55
   },
   {
     "tag": "S02",
     "title": "@S02 starts rounds, scrolls, closes and opens every screen",
     "file": "app/test/smartTalk.test.ts",
-    "line": 57
+    "line": 62
   },
   {
     "tag": "S02",
     "title": "@S02 changes settings from everyday words",
     "file": "app/test/smartTalk.test.ts",
-    "line": 69
+    "line": 74
   },
   {
     "tag": "S02",
     "title": "@S02 ordinary sentences with a number are not taken as scores",
     "file": "app/test/smartTalk.test.ts",
-    "line": 98
+    "line": 103
   },
   {
     "tag": "S02",
     "title": "@S02 answers small talk, the time and the Rules, in both languages",
     "file": "app/test/smartTalk.test.ts",
-    "line": 172
+    "line": 177
   },
   {
     "tag": "S02",
     "title": "@S02 the help list covers the new things to say",
     "file": "app/test/smartTalk.test.ts",
-    "line": 279
+    "line": 284
   },
   {
     "tag": "S02",
@@ -3411,31 +3441,31 @@
     "tag": "S02",
     "title": "@S02 a blank last result does not wipe the words heard just before it",
     "file": "app/test/wake.test.ts",
-    "line": 159
+    "line": 178
   },
   {
     "tag": "S02",
     "title": "@S02 says when the microphone is really open, not when it was asked to open",
     "file": "app/test/wake.test.ts",
-    "line": 169
+    "line": 188
   },
   {
     "tag": "S02",
     "title": "@S02 gives a different reason for each kind of silence",
     "file": "app/test/wake.test.ts",
-    "line": 177
+    "line": 196
   },
   {
     "tag": "S02",
     "title": "@S02 tries one phrase at a time when long sessions hear sound but never a word",
     "file": "app/test/wake.test.ts",
-    "line": 183
+    "line": 202
   },
   {
     "tag": "S02",
     "title": "@S02 learns the name out of a whole sentence",
     "file": "app/test/wake.test.ts",
-    "line": 191
+    "line": 210
   },
   {
     "tag": "S04",
@@ -3459,25 +3489,25 @@
     "tag": "S04",
     "title": "@S04 keeps notes and finds them again by meaning words",
     "file": "app/test/smartTalk.test.ts",
-    "line": 108
+    "line": 113
   },
   {
     "tag": "S04",
     "title": "@S04 learns facts, and a new one replaces the old",
     "file": "app/test/smartTalk.test.ts",
-    "line": 118
+    "line": 123
   },
   {
     "tag": "S04",
     "title": "@S04 greets by name and offers what this golfer asks for most",
     "file": "app/test/smartTalk.test.ts",
-    "line": 130
+    "line": 135
   },
   {
     "tag": "S04",
     "title": "@S04 learns the golfer's own words, taught at once or after the same pair twice",
     "file": "app/test/smartTalk.test.ts",
-    "line": 136
+    "line": 141
   },
   {
     "tag": "S05",
@@ -3513,7 +3543,7 @@
     "tag": "S09",
     "title": "@S09 a look-up reads the first sentences and says nothing when unsure",
     "file": "app/test/smartTalk.test.ts",
-    "line": 226
+    "line": 231
   },
   {
     "tag": "S09",

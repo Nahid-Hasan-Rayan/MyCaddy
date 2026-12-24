@@ -7,7 +7,7 @@
 | A28 | 1 | app/test/core.test.ts |
 | A31 | 3 | app/test/core.test.ts, tools/pack/layout.test.ts |
 | A32 | 5 | app/test/core.test.ts, engine/test/gps.test.ts, tools/pack/layout.test.ts |
-| A53 | 15 | app/test/core.test.ts, app/test/smartTalk.test.ts, app/test/wording.test.ts, engine/test/chat.test.ts, engine/test/guard.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts, tools/fuzz/fuzz.test.ts |
+| A53 | 16 | app/test/core.test.ts, app/test/smartTalk.test.ts, app/test/wording.test.ts, engine/test/chat.test.ts, engine/test/guard.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts, tools/fuzz/fuzz.test.ts |
 | A62 | 3 | engine/test/safety.test.ts |
 | A65 | 2 | engine/test/safety.test.ts |
 | A92 | 7 | app/test/core.test.ts, engine/test/handicap.test.ts, tools/pack/layout.test.ts |
@@ -42,7 +42,7 @@
 | R3 | 46 | engine/test/green.test.ts, engine/test/hazards.test.ts, tools/courses/facts.test.ts, tools/evidence/hazard-cases.test.ts, tools/evidence/sensitivity.test.ts, tools/osm/coverage.test.ts, tools/pack/pack.test.ts |
 | R4 | 30 | app/test/smart.test.ts, engine/test/load.test.ts, engine/test/priors.test.ts, engine/test/twin.test.ts, tools/evidence/twin-eval.test.ts |
 | S01 | 18 | app/test/demoData.test.ts, app/test/handsfree.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts |
-| S02 | 135 | app/test/assistant.test.ts, app/test/brain.test.ts, app/test/control.test.ts, app/test/core.test.ts, app/test/dialog.test.ts, app/test/gauntlet.test.ts, app/test/handsfree.test.ts, app/test/listen.test.ts, app/test/live.test.ts, app/test/oneVoice.test.ts, app/test/ownEars.test.ts, app/test/revive.test.ts, app/test/smartTalk.test.ts, app/test/smooth.test.ts, app/test/soundalike.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts, app/test/wake.test.ts |
+| S02 | 139 | app/test/assistant.test.ts, app/test/brain.test.ts, app/test/control.test.ts, app/test/core.test.ts, app/test/dialog.test.ts, app/test/gauntlet.test.ts, app/test/handsfree.test.ts, app/test/listen.test.ts, app/test/live.test.ts, app/test/oneVoice.test.ts, app/test/ownEars.test.ts, app/test/revive.test.ts, app/test/smartTalk.test.ts, app/test/smooth.test.ts, app/test/soundalike.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts, app/test/wake.test.ts |
 | S04 | 7 | app/test/smart.test.ts, app/test/smartTalk.test.ts |
 | S05 | 4 | app/test/assistant.test.ts, app/test/control.test.ts, app/test/dialog.test.ts, server/ai-proxy/test/word.test.ts |
 | S09 | 14 | app/test/oneVoice.test.ts, app/test/smartTalk.test.ts, app/test/wording.test.ts, engine/test/chat.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |

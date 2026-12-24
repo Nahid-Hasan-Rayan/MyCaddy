@@ -41,5 +41,18 @@ export function controlIn(text: string, talking: boolean): Control | null {
   return [...WORDS, ...(talking ? LOOSE : [])].find(([, re]) => re.test(t))?.[0] ?? null;
 }
 
+// NHR: while the caddy speaks: what the golfer cut in with, read from the written words. The caddy's own words are in there too, so words it is saying itself do not count
+const CUT: ["stop" | "wait", string[]][] = [
+  ["stop", ["stop", "stopp", "stopped", "stops", "enough", "quiet", "hush", "silence", "cancel", "shut up", "never mind", "nevermind", "be quiet", "berhenti", "cukup", "diam"]],
+  ["wait", ["pause", "paused", "pauses", "wait", "hold on", "hang on", "tunggu", "sekejap"]],
+];
+export function cutIn(heard: string, line: string): "stop" | "wait" | null {
+  const own = ` ${tidy(line)} `, t = ` ${tidy(heard)} `;
+  // NHR: "don't stop" is not "stop"
+  if (/ (don t|do not|never|didn t|not) (stop|wait|pause) /.test(t)) return null;
+  for (const [k, words] of CUT) if (words.some((w) => t.includes(` ${w} `) && !own.includes(` ${w} `))) return k;
+  return null;
+}
+
 // NHR: the first sentence of an answer; a number such as 4.5 does not end it
 export const inShort = (text: string): string => text.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? text;

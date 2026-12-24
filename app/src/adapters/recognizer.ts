@@ -100,9 +100,8 @@ export const recognizer: Recognizer = {
 
   async about() {
     const packs = await Mic.getSupportedLocales({}).then((x) => x.installedLocales.join(" ") || "none told", () => "not told");
-    const services = (() => { try { return Mic.getSpeechRecognitionServices().join(" ") || "none"; } catch { return "not told"; } })();
     const allowed = await Mic.getMicrophonePermissionsAsync().then((x) => x.granted, () => false);
-    return [`Own engine: ${!ears ? "not in this build" : ears.isReady() ? "ready" : trouble || "not loaded"}`, `${Platform.OS} ${Platform.Version}, microphone ${allowed ? "allowed" : "not allowed"}`, `Offline packs: ${packs}`, `Using ${use.en}`, `Services: ${services}`];
+    return [`Own engine: ${!ears ? "not in this build" : ears.isReady() ? "ready" : trouble || "not loaded"}`, `${Platform.OS} ${Platform.Version}, microphone ${allowed ? "allowed" : "not allowed"}`, ...(ears ? [] : [`Offline packs: ${packs}`, `Using ${use.en}`])];
   },
 
   listen(lang, hints, on, opts) {

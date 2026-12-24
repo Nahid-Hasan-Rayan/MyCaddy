@@ -135,6 +135,8 @@ interface Api {
   speak(text: string, done?: () => void): void;
   voiceId: VoiceId;
   stopSpeaking(): void;
+  hush(ms: number): void;
+  like(text: string): [number, number] | null;
   haptic(): void;
   // NHR: calls and messages noted during the round
   missed: ReturnType<typeof useMissed>;
@@ -623,6 +625,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [settings.speak, settings.voice.rate, settings.voice.calm, ports]);
 
   const stopSpeaking = useCallback(() => voice.stop(), [voice]);
+  const like = useCallback((text: string) => voice.like?.(text) ?? null, [voice]);
+  const hush = useCallback((ms: number) => voice.hush?.(ms), [voice]);
 
   // NHR: switch between the golfer's own history and the sample golfer; the other record is never touched
   const setDemoData = useCallback(async (on: boolean, fresh = false) => {
@@ -720,7 +724,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, hush, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

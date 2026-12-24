@@ -15,6 +15,9 @@ export const RENEW_MS = 120_000;
 // NHR: until this phone has given its first word, a session is renewed sooner, so another way of listening gets its turn
 export const FIRST_MS = 20_000;
 
+// NHR: after the name alone, this long to go on before the caddy answers "Yes?"
+export const GO_ON_MS = 2200;
+
 // NHR: a sentence after the name that never seems to end is taken as it is after this long without a new word
 export const LAST_MS = 4500;
 
@@ -104,6 +107,23 @@ export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
           if (h.final) return hand(hit);
           pause = setTimeout(() => hand(called), PAUSE_MS);
         } else if (h.final && called) hand(called);
+      },
+      // NHR: the name was not known by its sound, but it may be in the written words; both ways count
+      aside: (h: Heard) => {
+        if (ended || over || mine !== turn || !bySound) return;
+        const text = h.alternatives[0] ?? "";
+        const hit = isEcho(text, o.said(), Date.now()) ? null : calledIn(text, o.name);
+        if (!hit && !called) return;
+        if (!called) {
+          o.show("called");
+          o.called?.();
+        }
+        if (o.lang !== "en") return hand(o.name);
+        after = hit ? hit.slice(o.name.length).replace(/^[^\p{L}\p{N}]+/u, "") : text;
+        called = sentence();
+        clearTimeout(pause);
+        if (h.final && after) return hand(called);
+        pause = setTimeout(() => hand(called), h.final ? GO_ON_MS : LAST_MS);
       },
       name: () => {
         if (ended || over || mine !== turn) return;

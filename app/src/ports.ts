@@ -60,6 +60,10 @@ export interface Speaker {
   // NHR: use the caddy's own recorded voice where it can
   calm?: boolean;
   prepare?(): void;
+  // NHR: how much the recordings for this text sound like "stop" and like the name; null when the phone's own voice says it
+  like?(text: string): [number, number] | null;
+  // NHR: speak softly for this many milliseconds, so the golfer can be heard
+  hush?(ms: number): void;
 }
 
 // NHR: short haptic tick on save

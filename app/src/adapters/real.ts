@@ -176,6 +176,12 @@ export const speaker: Speaker = {
     if (this.calm && lang === "en" && calm.knows(text)) void calm.say(text, this.rate ?? 1, end, () => void phone());
     else void phone();
   },
+  like(text: string): [number, number] | null {
+    return this.calm ? calm.like(text) : null;
+  },
+  hush(ms: number): void {
+    calm.hush(ms);
+  },
   stop() {
     said++;
     calm.stop();

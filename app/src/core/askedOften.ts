@@ -5,7 +5,7 @@ import { distance, soundsOf } from "./soundalike";
 
 // NHR: each has an answer on the phone, which a test checks
 export const OFTEN = `what is your name;who are you;who made you;are you a robot;are you real;are you alive;are you human;are you conscious;
-are you smarter than me;who is better you or siri;how old are you;where do you live;are you a man or a woman;do you love me;will you marry me;
+are you smarter than me;who is better you or me;how old are you;where do you live;are you a man or a woman;do you love me;will you marry me;
 do you like me;do you sleep;do you eat;do you have feelings;do you have a family;what is your favourite colour;what is your favourite food;are you married;
 are you happy;what is the meaning of life;is the earth flat;is god real;how far is the moon;how far is the sun;why is the sky blue;how tall is mount everest;
 what is the tallest building in the world;what is the longest river;what is the speed of light;what is the biggest planet;how many planets are there;how many continents are there;how many bones in the human body;who wrote hamlet;

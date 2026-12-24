@@ -2,11 +2,8 @@
 // Session.kt: one listening session: opens the microphone, feeds the engine, and tells what it hears until it is stopped
 package my.nhr.ears
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.media.AudioFormat
 import android.media.AudioRecord
-import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import com.k2fsa.sherpa.onnx.OnlineStream
 import java.io.File
@@ -24,13 +21,19 @@ const val GUARD = "guard"
 // NHR: how sure it must be. While the caddy itself speaks, a voice that is not louder than the caddy's must be clearer
 private const val SURE = 0.42f
 private const val CLEAR = 0.65f
+private const val HALF = 0.5f
+private const val MORE = 0.08f
 // NHR: a word nearly heard is usually said again; the second time, a few seconds later, less is asked
 private const val NEARLY = 0.15f
 private const val AGAIN = 0.24f
+// NHR: while the caddy speaks, this much is reason enough to lower its voice for a moment and listen (proposal)
+private const val MAYBE = 0.2f
 // NHR: how much of the sound just before the name was known belongs to the sentence after it
 private const val BACK = RATE * 16 / 100
 // NHR: after the name, this many blocks without a word mean that only the name was said
 private const val ONLY_NAME = 32
+// NHR: blocks of sound kept from before a voice was noticed
+private const val EARLY = 6
 
 // NHR: session; once ends it after the first sentence, record also keeps that sentence as a sound file for voice ID
 class Session(
@@ -45,6 +48,12 @@ class Session(
   private val how = what.substringBefore('-')
   private val deaf = what.split('-').drop(1)
   @Volatile private var on = true
+  @Volatile private var keep = true
+  // NHR: "s45" says that the line being spoken is itself up to 45% like "stop", and "n20" the same for the name; the golfer must be clearer than that
+  private val own = floatArrayOf(like('n'), like('s'))
+  private fun like(c: Char): Float = (deaf.firstOrNull { it.length > 1 && it[0] == c && it[1].isDigit() }?.drop(1)?.toIntOrNull() ?: -1) / 100f
+  // NHR: how sure a word must be while the caddy speaks
+  private fun over(word: Int, risen: Boolean): Float = if (own[word] < 0) (if (risen) SURE else CLEAR) else maxOf(if (risen) SURE else HALF, minOf(own[word] + MORE, 0.95f))
   // NHR: just after a restart the name needs to be less clear, so a golfer who was not heard gets through
   private val keen = "keen" in deaf
   // NHR: nothing but perfect silence came from the microphone, which no real place gives
@@ -53,19 +62,26 @@ class Session(
   val closed: Boolean get() = !worker.isAlive
   val silent: Boolean get() = !sound && taken > 60
 
-  companion object {
-    // NHR: the plain microphone first, on a phone whose speech source stays silent
-    @Volatile var plain = false
-  }
   private val worker = Thread({ run() }, "nhr-ears")
 
   private lateinit var words: Wake
   private val nearly = intArrayOf(-999, -999)
+  // NHR: the surest moment for each word in this session, for the voice check
+  private val best = floatArrayOf(0f, 0f)
+  private var hushed = -99
 
   // NHR: whether a word was just said, asking less when it was nearly heard between two thirds of a second and five seconds ago
   private fun said(word: Int, sure: Float, now: Int): Boolean {
     val x = words.sure(word)
+    if (x > best[word]) {
+      best[word] = x
+      if (x > 0.05f) say("best", if (word == Engine.NAME) "name" else "stop", x.toDouble())
+    }
     val ago = now - nearly[word]
+    if (how == GUARD && x > maxOf(MAYBE, own[word]) && now - hushed > 12) {
+      hushed = now
+      say("maybe")
+    }
     if (x > (if (how != GUARD && ago in 8..62) AGAIN else sure)) {
       nearly[word] = -999
       return true
@@ -76,8 +92,9 @@ class Session(
 
   fun start() = worker.start()
 
-  // NHR: returns at once; the thread closes the microphone itself within a tenth of a second
-  fun stop() {
+  // NHR: returns at once; the thread lets go of the microphone itself within a tenth of a second. keep: another session may follow at once
+  fun stop(keep: Boolean = true) {
+    this.keep = keep
     on = false
   }
 
@@ -86,28 +103,6 @@ class Session(
 
   private fun say(kind: String, text: String = "", level: Double = 0.0) {
     if (on || kind == "ended") tell("ear", mapOf("id" to id, "kind" to kind, "text" to text, "level" to level))
-  }
-
-  @SuppressLint("MissingPermission")
-  private fun open(): AudioRecord? {
-    val least = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-    // NHR: the source made for speech first, then the plain microphone, because some phones offer only one of them
-    // NHR: while the caddy speaks, the source meant for calls comes first, because it takes the phone's own voice out
-    val call = if (how == GUARD) intArrayOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION) else intArrayOf()
-    val usual = intArrayOf(MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC)
-    for (source in call + if (plain) usual.reversedArray() else usual) {
-      try {
-        val r = AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(least, RATE * 2))
-        if (r.state == AudioRecord.STATE_INITIALIZED) {
-          r.startRecording()
-          if (r.recordingState == AudioRecord.RECORDSTATE_RECORDING) return r
-        }
-        r.release()
-      } catch (e: Exception) {
-        // NHR: the next source gets its turn
-      }
-    }
-    return null
   }
 
   private fun run() {
@@ -119,7 +114,7 @@ class Session(
       val engine = Engine.get(context)
       val ears = Engine.words(context).also { words = it }
       if (!on) return
-      mic = open()
+      mic = Mic.open(how == GUARD)
       if (mic == null) {
         why = "audio-capture"
         return
@@ -136,7 +131,10 @@ class Session(
       var blocks = 0
       var since = -1
       val level = Level()
-      if (how == TALK) stream = engine.createStream()
+      // NHR: before the name is known by its sound, the words are written down too: the name, "stop" and "pause" can also be read from them
+      stream = engine.createStream()
+      var aside = how != TALK
+      val early = ArrayDeque<FloatArray>()
       while (on) {
         val n = mic.read(block, 0, block.size)
         if (n < 0) {
@@ -156,13 +154,13 @@ class Session(
         val even = level.even(block, n)
         var called = false
         if (ears.hear(block, n)) {
-          val over = how == GUARD && stream == null
-          if (over && "stop" !in deaf && said(Engine.STOP, if (level.risen) SURE else CLEAR, blocks)) {
+          val over = how == GUARD && aside
+          if (over && "stop" !in deaf && said(Engine.STOP, over(Engine.STOP, level.risen), blocks)) {
             ears.forget()
             say("stop")
             continue
           }
-          called = !(over && "name" in deaf) && said(Engine.NAME, if (over && !level.risen) CLEAR else if (keen && !over) AGAIN else SURE, blocks)
+          called = !(over && "name" in deaf) && said(Engine.NAME, if (over) over(Engine.NAME, level.risen) else if (keen) AGAIN else SURE, blocks)
         }
         if (called) {
           // NHR: the sentence starts after the name, so the name itself is never written down as some other word
@@ -170,6 +168,7 @@ class Session(
           say("name", level = ears.lastSure.toDouble())
           stream?.release()
           stream = engine.createStream()
+          aside = false
           last = ""
           kept.clear()
           if (record) kept.add(back.copyOf())
@@ -177,9 +176,15 @@ class Session(
           level.again()
           stream.acceptWaveform(level.even(back, back.size), RATE)
           level.again()
-        } else if (stream != null) {
-          if (record && kept.size < 250) kept.add(block.copyOf(n))
-          stream.acceptWaveform(even, RATE)
+        } else if (aside && how == WAIT && !level.near) {
+          // NHR: nobody is speaking: nothing is written down, which saves the battery; the last half second is kept, for the start of a word
+          early.addLast(even)
+          if (early.size > EARLY) early.removeFirst()
+          if (last.isEmpty()) continue
+        } else {
+          if (record && !aside && kept.size < 250) kept.add(block.copyOf(n))
+          while (early.isNotEmpty()) stream?.acceptWaveform(early.removeFirst(), RATE)
+          stream?.acceptWaveform(even, RATE)
         }
         val s = stream ?: continue
         // NHR: the engine holds its last words back until more sound comes; quiet is handed to it at once, so the answer comes sooner
@@ -194,7 +199,9 @@ class Session(
         if ((finished || engine.isEndpoint(s)) && (some || since < 0)) {
           engine.reset(s)
           last = ""
-          if (some) {
+          if (aside) {
+            if (some) say("asideEnd", text)
+          } else if (some) {
             since = -1
             if (record) say("audio", save(kept))
             kept.clear()
@@ -203,7 +210,7 @@ class Session(
           }
         } else if (text != last) {
           last = text
-          if (some) say("partial", text)
+          if (some) say(if (aside) "aside" else "partial", text)
         }
         // NHR: only the name was said; the caddy answers "Yes?"
         if (since >= 0 && !some && !level.speaking && ++since > ONLY_NAME) {
@@ -221,8 +228,7 @@ class Session(
       why = "engine"
     } finally {
       try { quiet?.release() } catch (e: Exception) { }
-      try { mic?.stop() } catch (e: Exception) { }
-      mic?.release()
+      mic?.let { Mic.leave(it, keep && how != GUARD && why.isEmpty()) }
       stream?.release()
       say("ended", why)
     }

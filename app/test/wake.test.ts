@@ -145,6 +145,25 @@ describe("waiting for the name", () => {
     b.on.name!();
     b.on.alone!();
     expect(b.woke).toEqual(["Mango"]);
+    // NHR: the name missed by its sound is still found in the written words
+    const c = await run("en");
+    c.on.aside!({ alternatives: ["we walked over there"], final: true });
+    expect(c.woke).toEqual([]);
+    c.on.aside!({ alternatives: ["hey mango what club"], final: false });
+    expect(c.shown.at(-1)).toBe("called");
+    c.on.aside!({ alternatives: ["hey mango what club should I use"], final: true });
+    expect(c.woke).toEqual(["Mango, what club should I use"]);
+    // NHR: a pause after the name does not cut the question off
+    const d = await run("en");
+    d.on.aside!({ alternatives: ["hey mango"], final: true });
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(d.woke).toEqual([]);
+    d.on.aside!({ alternatives: ["how far is it"], final: true });
+    expect(d.woke).toEqual(["Mango, how far is it"]);
+    const f = await run("en");
+    f.on.aside!({ alternatives: ["hey mango"], final: true });
+    await vi.advanceTimersByTimeAsync(2300);
+    expect(f.woke).toEqual(["Mango"]);
     const m = await run("ms");
     m.on.name!();
     expect(m.woke).toEqual(["Mango"]);
