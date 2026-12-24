@@ -3,6 +3,8 @@
 import { KNOWLEDGE } from "../../app/src/brain/knowledge";
 import { MORE } from "./more";
 import { REQUESTS } from "./requests";
+import CHAT from "./chat.json";
+import OFF from "./offtopic.json";
 
 // NHR: one labelled sentence
 export interface Example {
@@ -39,5 +41,8 @@ export function examples(): Example[] {
     for (const q of asks.split(";").filter(Boolean)) out.push({ text: q, label: `k:${id}` });
   }
   for (const [id, ps] of Object.entries(REQUESTS)) for (const p of ps.split(";")) for (const t of expand(p)) out.push({ text: t, label: id === "none" ? "none" : `r:${id}` });
+  // NHR: what people ask an assistant that has nothing to do with golf, from the CLINC150 study (CC BY 3.0)
+  for (const [id, l] of Object.entries(CHAT)) for (const q of l) out.push({ text: q, label: `b:${id}` });
+  for (const q of OFF) out.push({ text: q, label: "none" });
   return out;
 }

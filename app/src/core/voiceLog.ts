@@ -9,6 +9,8 @@ export interface Listen {
   results: number;
   blanks: number;
   error: string | null;
+  // NHR: how often the caddy's name was known by its sound
+  names?: number;
 }
 
 // NHR: louder than this is a voice or a clap close by, not a quiet room (proposal; Android's scale runs from about -2 to 10)
@@ -55,5 +57,5 @@ function codeWhy(code: string): string {
 
 // NHR: the voice check as text, for the golfer to share by hand
 export function voiceReport(head: string[]): string {
-  return [...head, ...list.map((l, i) => `${i + 1}. ${l.mode}: ${l.openMs === null ? "never opened" : `open after ${l.openMs} ms`}, loudest ${l.loudest === null ? "not told" : l.loudest.toFixed(1)}, ${l.results} results, ${l.blanks} blank${l.error ? `, ${l.error}` : ""}`)].join("\n");
+  return [...head, ...list.map((l, i) => `${i + 1}. ${l.mode}: ${l.openMs === null ? "never opened" : `open after ${l.openMs} ms`}, loudest ${l.loudest === null ? "not told" : l.loudest.toFixed(1)}, ${l.results} results, ${l.blanks} blank${l.names ? `, ${l.names} name` : ""}${l.error ? `, ${l.error}` : ""}`)].join("\n");
 }

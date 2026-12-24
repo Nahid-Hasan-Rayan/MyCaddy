@@ -2,6 +2,10 @@
 // lines.ts: everything the caddy may need to say in its own voice, for speak.py to record; run: npx tsx tools/voice/lines.ts lines.json
 import { readFileSync, writeFileSync } from "node:fs";
 import { ENTRIES, ASKS, offer } from "../../app/src/brain/think";
+import { WORLD_LINES } from "../../app/src/brain/world";
+import { BANTER_LINES } from "../../app/src/core/banter";
+import { OFTEN } from "../../app/src/core/askedOften";
+import { ASKED } from "../../app/src/core/soundalike";
 import { pieceKey, spokenText } from "../../app/src/core/voicePack";
 
 const app = new URL("../../app/src/", import.meta.url);
@@ -11,12 +15,17 @@ const add = (text: string, key = pieceKey(spokenText(text))) => { if (key && !li
 for (const e of Object.values(ENTRIES)) add(e.answer);
 for (const id of [...Object.keys(ENTRIES).map((k) => `k:${k}`), ...Object.keys(ASKS).map((k) => `r:${k}`)]) add(`${offer(id)}?`);
 
+// NHR: humour and general knowledge; a reply of several sentences is kept whole and in parts
+for (const x of [...BANTER_LINES, ...WORLD_LINES]) add(x);
+for (const x of ["I'm back, and I'm listening.", "I keep missing you. Say \"refresh\", and I'll restart my ears.", "Press on it firmly with something clean, and keep pressing.", "If it doesn't stop in ten minutes, or you feel faint, call 999.", "Stop there, and don't swing through pain.", "Rest it and cool it.", "If you can't move it, can't stand on it, or it looks out of shape, get help or call 999.", "Good morning.", "Good afternoon.", "Good evening.", "Ask \"how far\", tell me your score, or just talk.", "Sorry about that. Try asking it another way.", "That's nearly all I have.", "I work in English and Malay.", "Keep the good ones for the holes with no water.", "One day. Christmas is tomorrow.", "I count strokes for a living, so I have to be strict.", "One extra day for golf.", "It's the capital.", "I counted them one by one:", "There's no ordinary number for that. Mathematicians call it i, the imaginary one. Like my best round.", ...["Konnichiwa", "Bonjour", "Hola", "Namaste", "Ni hao", "Annyeong haseyo", "Marhaba", "Hallo", "Ciao"].map((h) => `${h}.`)]) add(x);
+for (const x of [...ASKED, ...OFTEN]) add(`Did you say, ${x}?`);
+
 // NHR: fixed English replies are read from the source, so a new reply is recorded without listing it here
 const MALAY = /\b(saya|anda|tidak|tak|yang|untuk|dan|lubang|boleh|kata|ini|itu|baik|belum|kayu|mod|jarak|tiada|padang|main|pukul|dengan|dalam|ialah|semua|lagi|dimatikan|dihidupkan|bola|cuaca|hari|pusat|sila|semasa|telefon|peraturan|jika|adakah|sila|suara|berapa|satu|pemain|tanya|rehat|sasaran|kedi|masih|kita|mari|bagus|cuba|awak|sudah|hanya|keluar|kunci|dibuka|permintaan|penganjur|kod|kumpulan|panggilan|mesej|ditolak|masuk)\b/i;
-for (const f of ["core/dialog.ts", "core/smalltalk.ts", "core/voiceSettings.ts", "core/caddy.ts", "core/lesson.ts", "core/phrases.ts", "core/online.ts", "core/spokenGroup.ts", "core/missed.ts", "screens/VoiceGlobal.tsx", "screens/Conversation.tsx", "screens/Play.tsx", "screens/Safety.tsx", "state.tsx"]) {
+for (const f of ["core/dialog.ts", "core/smalltalk.ts", "core/general.ts", "core/voiceSettings.ts", "core/caddy.ts", "core/lesson.ts", "core/phrases.ts", "core/online.ts", "core/spokenGroup.ts", "core/missed.ts", "screens/VoiceGlobal.tsx", "screens/Conversation.tsx", "screens/Play.tsx", "screens/Safety.tsx", "state.tsx"]) {
   const src = readFileSync(new URL(f, app), "utf8").split("\n").filter((l) => !/^\s*(\/\/|import)/.test(l)).join("\n");
   for (const m of src.matchAll(/"((?:[^"\\\n]|\\.){4,400})"|'((?:[^'\\\n]|\\.){4,400})'|`([^`\n]{4,400})`/g)) {
-    const t = (m[1] ?? m[2] ?? m[3]!).replace(/\\(["'])/g, "$1").replace(/(?<!\$)\{name\}/g, "NHR").replaceAll("${c.caddyName}", "NHR").trim();
+    const t = (m[1] ?? m[2] ?? m[3]!).replace(/\\(["'])/g, "$1").replace(/(?<!\$)\{name\}/g, "Mango").replaceAll("${c.caddyName}", "Mango").trim();
     if (!/^"?[A-Z][A-Za-z' ]/.test(t) || !/[.!?]["']?$/.test(t) || MALAY.test(t) || /=>|<\/|\{\{|\\b|" ?[:?)]|[=!]=/.test(t)) continue;
     if (!t.includes("${")) { if (t.split(" ").length <= 45) add(t); }
     for (const s of t.match(/[^.!?]+[.!?]+["']?/g) ?? []) if (!s.includes("${") && !s.includes("}") && /^\s*"?[A-Z]/.test(s)) add(s);
@@ -51,7 +60,7 @@ for (let n = 0; n <= 420; n++) lines.set(`${n}`, `${n},`);
 for (let n = 0; n <= 200; n++) lines.set(`${n}.`, `${n}.`);
 
 // NHR: spellings that make the voice say a word properly; the key, and the text on screen, stay as they are
-const SOUNDS: [RegExp, string][] = [[/\bdivot/g, "divvet"], [/\bDivot/g, "Divvet"], [/\bNHR\b/g, "N H R"], [/\bMyCaddy\b/g, "My Caddy"], [/^357,$/, "three fifty-seven,"]];
+const SOUNDS: [RegExp, string][] = [[/\bdivot/g, "divvet"], [/\bDivot/g, "Divvet"], [/\bMyCaddy\b/g, "My Caddy"], [/^357,$/, "three fifty-seven,"]];
 for (const [k, t] of lines) lines.set(k, SOUNDS.reduce((x, [re, to]) => x.replace(re, to), t));
 
 writeFileSync(process.argv[2] ?? "lines.json", JSON.stringify([...lines].map(([key, text]) => ({ key, text })), null, 0));

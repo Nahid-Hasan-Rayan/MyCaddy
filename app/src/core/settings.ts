@@ -14,13 +14,14 @@ export const THEMES = ["fairway", "clubhouse", "monsoon", "bungaraya", "aurora",
 // NHR: theme name type
 export type ThemeName = (typeof THEMES)[number];
 
-// NHR: the caddy's name until the golfer chooses another
-export const CADDY_NAME = "NHR";
+// NHR: the caddy's name; fixed, because the app's ears are trained on the sound of "Hey Mango" (docs/evidence/wake.md)
+export const CADDY_NAME = "Mango";
 
 // NHR: one schema; defaults fill anything missing from an older record
 export const Settings = z.object({
   onboarded: z.boolean().default(false),
-  caddyName: z.string().min(1).max(20).default(CADDY_NAME),
+  // NHR: whatever an older record says, the name is the same for everyone
+  caddyName: z.string().catch(CADDY_NAME).default(CADDY_NAME).transform((): string => CADDY_NAME),
   lang: z.enum(["en", "ms"]).default("en"),
   caddieLang: z.enum(["en", "ms"]).default("ms"),
   talk: z.enum(["auto", "full", "brief", "silent"]).default("auto"),
@@ -39,7 +40,7 @@ export const Settings = z.object({
   // NHR: sample golfer for demos; stored apart from the golfer's own data and never mixed with it
   demoData: z.boolean().default(false),
   // NHR: voice: stay on after one tap until switched off, keep listening after each answer, hands-free with the caddy's name, speaking speed, voice ID, and the caddy's own calm voice
-  voice: z.object({ conversation: z.boolean().default(true), stayOn: z.boolean().default(true), handsFree: z.boolean().default(false), wakeAsked: z.boolean().default(false), calls: z.array(z.string().max(40)).max(8).catch([]).default([]), rate: z.number().min(0.6).max(1.4).default(1), voiceId: z.boolean().default(false), calm: z.boolean().default(true) }).prefault({}),
+  voice: z.object({ conversation: z.boolean().default(true), stayOn: z.boolean().default(true), handsFree: z.boolean().default(false), wakeAsked: z.boolean().default(false), heardAs: z.array(z.string().max(40)).max(8).catch([]).default([]), rate: z.number().min(0.6).max(1.4).default(1), voiceId: z.boolean().default(false), calm: z.boolean().default(true) }).prefault({}),
   // NHR: demo walk: where movement comes from, and how many real metres reach the green (0 is real size)
   walk: z.enum(["steps", "gps", "slider"]).default("steps"),
   walkSpace: z.number().min(0).max(500).default(12),

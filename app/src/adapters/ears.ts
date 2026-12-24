@@ -5,14 +5,15 @@ import type { EarEvent, Ears } from "../core/ownEars";
 
 interface Native {
   load(): Promise<number>;
+  restart(): Promise<number>;
   isReady(): boolean;
-  start(id: number, once: boolean, record: boolean): void;
+  start(id: number, once: boolean, record: boolean, how: string): void;
   stop(): void;
   addListener(name: "ear", f: (e: EarEvent) => void): { remove(): void };
 }
 const native = requireOptionalNativeModule<Native>("NhrEars");
 
 // NHR: ears
-export const ears: (Ears & { load(): Promise<number>; isReady(): boolean }) | null = native
-  ? { load: () => native.load(), isReady: () => native.isReady(), start: (id, once, record) => native.start(id, once, record), stop: () => native.stop(), on: (f) => native.addListener("ear", f) }
+export const ears: (Ears & { load(): Promise<number>; restart(): Promise<number>; isReady(): boolean }) | null = native
+  ? { load: () => native.load(), restart: () => native.restart(), isReady: () => native.isReady(), start: (id, once, record, how) => native.start(id, once, record, how), stop: () => native.stop(), on: (f) => native.addListener("ear", f) }
   : null;

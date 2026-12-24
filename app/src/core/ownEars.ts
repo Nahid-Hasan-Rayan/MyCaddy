@@ -2,19 +2,20 @@
 // ownEars.ts: turns what the app's own speech engine tells into the same events every other recogniser gives
 import type { Recognizer } from "./listen";
 import { oneSession } from "./micEvents";
+import { EarWatch, isKeen, tellSick } from "./revive";
 import { newListen } from "./voiceLog";
 
 // NHR: one message from the engine; id says which session it belongs to, so a late one from an old session is dropped
 export interface EarEvent {
   id: number;
-  kind: "open" | "level" | "partial" | "final" | "audio" | "ended";
+  kind: "open" | "name" | "stop" | "alone" | "level" | "partial" | "final" | "audio" | "ended";
   text: string;
   level: number;
 }
 
 // NHR: the engine's side; the phone's part lives in modules/nhr-ears
 export interface Ears {
-  start(id: number, once: boolean, record: boolean): void;
+  start(id: number, once: boolean, record: boolean, how: string): void;
   stop(): void;
   on(f: (e: EarEvent) => void): { remove(): void };
 }
@@ -31,8 +32,18 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
   const began = Date.now();
   const log = newListen(opts?.record ? "recorded" : opts?.continuous ? "long" : "phrase", began);
   const one = oneSession(on, OPEN_MS);
+  const how = opts?.how ?? "talk";
+  const watch = new EarWatch(how === "talk");
+  const look = setInterval(() => {
+    const why = watch.check(Date.now());
+    if (why && tellSick(why)) log.error ??= `restarted: ${why}`;
+  }, 2000);
   const sub = ears.on((e) => {
     if (e.id !== id) return;
+    if (e.kind === "open") watch.open(Date.now());
+    else if (e.kind === "level") watch.level(e.level, Date.now());
+    else if (e.kind === "ended") clearInterval(look);
+    else if (e.kind !== "alone" && (e.text.trim() || e.kind === "name" || e.kind === "stop")) watch.word();
     if (e.kind === "open") {
       log.openMs = Date.now() - began;
       one.start();
@@ -40,7 +51,12 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
     } else if (e.kind === "level") {
       log.loudest = Math.max(log.loudest ?? -9, e.level);
       one.level(e.level);
-    } else if (e.kind === "audio") one.audio(e.text);
+    } else if (e.kind === "name") {
+      log.names = (log.names ?? 0) + 1;
+      one.told(on.name);
+    } else if (e.kind === "stop") one.told(on.stop);
+    else if (e.kind === "alone") one.told(on.alone);
+    else if (e.kind === "audio") one.audio(e.text);
     else if (e.kind === "ended") {
       if (e.text) log.error = e.text;
       sub.remove();
@@ -52,9 +68,10 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
       one.heard({ alternatives: [text], final: e.kind === "final" });
     }
   });
-  ears.start(id, !opts?.continuous, !!opts?.record);
+  ears.start(id, !opts?.continuous, !!opts?.record, [how, ...(opts?.deafTo ?? []), ...(isKeen() && how !== "guard" ? ["keen"] : [])].join("-"));
   return () => {
     one.drop();
+    clearInterval(look);
     sub.remove();
     ears.stop();
   };

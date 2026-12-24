@@ -9,6 +9,9 @@ export const SURE = { score: 0.6, margin: 0.08, cover: 0.3, clear: 0.9 };
 // NHR: maybe
 export const MAYBE = { score: 0.52, cover: 0.3 };
 
+// NHR: words of the game and of this app; without one of them a half-sure guess is not worth asking about
+export const GOLFY = /\b(golf\w*|clubs?|iron|irons|woods?|driver|drives?|driving|hybrids?|wedges?|putt\w*|putters?|chips?|chipp\w*|pitch\w*|swing\w*|hit|hitting|hits|shots?|strok\w*|scor\w*|holes?|tees?|teed|teeing|greens?|fairways?|rough|bunkers?|sand|traps?|water|lake|pond|river|penalt\w*|drop\w*|reliefs?|balls?|flag\w*|pins?|stakes?|par|pars|birdie\w*|bog\w*|eagles?|albatross|handicaps?|index|rounds?|courses?|cadd\w*|kedi|bag|carry|roll|rolls|slic\w*|hook\w*|draw|fade|shank\w*|topp\w*|duff\w*|thin|fat|grip|stance|aim\w*|alignment|backswing|downswing|tempo|distances?|yard\w*|metres?|meters?|far|further|farther|wind\w*|rain\w*|storm\w*|heat|hot|lightning|thunder|siren|practi[cs]\w*|range|lessons?|coach|drills?|warm up|warmup|routine|nerv\w*|focus|pressure|confiden\w*|tournaments?|competitions?|match|stableford|skins|nassau|scramble|foursomes|buggy|buggies|cart|path|divots?|rakes?|raking|mark|marker|marshal|lay up|layup|lie|lies|unplayable|provisional|bounds|ob|dogleg|links|loft|bounce|shafts?|gloves?|shoes?|spikes?|dress|wear|monkeys?|macaques?|snakes?|cobra|python|bees?|hornets?|wasps?|ants?|scorpions?|animals?|dogs?|birds?|sting|stung|trees?|branch\w*|roots?|leaf|leaves|grass|bermuda|opponent|partner|gps|laser|rangefinder|watch|earbuds|headphones|app|mode|battery|voice|slow play|pace|group|play|played|playing|player|players|rules?|allowed|committee|mulligan|gimme|concede|yips|fried egg|slope|break|breaks|reads?|uphill|downhill|save|card|card|scorecard|weather|forecast|sunset|dark)\b/i;
+
 // NHR: what to do with a guess
 export type Decision = { kind: "sure"; id: string } | { kind: "maybe"; ids: string[] } | { kind: "unknown" };
 
@@ -88,8 +91,14 @@ export const ASKS: Record<string, { say: string; command: Command }> = {
   unwell: { say: "you feel unwell", command: { do: "safety", event: "unwell" } },
 };
 
+// NHR: everyday talk the model can recognise in many wordings; each is answered as if the plain question had been asked
+export const CHATS: Record<string, string> = {
+  human: "are you real", age: "how old are you", hobbies: "what are your hobbies", pets: "do you have a pet", home: "where are you from", boss: "who is your boss", maker: "who made you", name: "what is your name", my_name: "what is my name", joke: "tell me a joke", coin: "flip a coin",
+  meaning: "what is the meaning of life", help: "what can you do", date: "what day is it", how: "how are you", bye: "goodbye", volume: "louder", phone: "call my mom", rename: "call yourself bob", language: "speak in french",
+};
+
 // NHR: the words used to offer a meaning back to the golfer
-export const offer = (id: string): string => (id.startsWith("k:") ? ENTRIES[id.slice(2)]!.ask : ASKS[id.slice(2)]!.say);
+export const offer = (id: string): string => (id.startsWith("b:") ? CHATS[id.slice(2)]! : id.startsWith("k:") ? ENTRIES[id.slice(2)]!.ask : ASKS[id.slice(2)]!.say);
 
 let model: Understanding | null = null;
 // NHR: the model is built once, at the first question
@@ -103,4 +112,11 @@ export async function warm(): Promise<void> {
 }
 
 // NHR: what a sentence most likely means
-export const think = (text: string): Decision => decide(brain().guess(text, 4));
+export const think = (text: string): Decision => {
+  // NHR: "define" and "meaning of" are about life only when life is mentioned
+  const g = brain().guess(text, 4).filter((x) => x.id !== "b:meaning" || /\b(life|exist\w*|universe|everything|living)\b/i.test(text)), d = decide(g);
+  // NHR: chat is answered when it is the best match, but never offered as "did you mean"
+  if (d.kind === "maybe") { const ids = d.ids.filter((x) => !x.startsWith("b:")); if (g[0]!.id.startsWith("b:") && !GOLFY.test(text) && g[0]!.score >= 0.62) return { kind: "sure", id: g[0]!.id }; if (!ids.length) return { kind: "unknown" }; if (GOLFY.test(text)) return { kind: "maybe", ids }; }
+  if (d.kind === "unknown" || GOLFY.test(text)) return d;
+  return d.kind === "sure" && (g[0]!.score >= 0.8 || g[0]!.cover >= 0.6) ? d : { kind: "unknown" };
+};

@@ -31,8 +31,14 @@ let closeLast: (() => void) | null = null;
 // NHR: the app's own engine knows English; if it cannot load on this phone, the phone's service is used instead
 let loading: Promise<boolean> | null = null;
 let trouble = "";
+let renewing = false;
 const own = (lang: "en" | "ms"): Promise<boolean> => {
-  if (!ears || lang !== "en") return Promise.resolve(false);
+  if (!ears) return Promise.resolve(false);
+  // NHR: the name is the same in every language, so the engine is loaded for Malay too, without making anyone wait
+  if (lang !== "en") {
+    void own("en");
+    return Promise.resolve(false);
+  }
   return (loading ??= ears.load().then(() => true, (e: unknown) => {
     trouble = String(e).slice(0, 120);
     return false;
@@ -53,6 +59,26 @@ export const recognizer: Recognizer = {
   async warm(lang) {
     await own(lang);
   },
+
+  // NHR: while the engine loads again it still counts as there, so no other speech service steps in
+  async restart(lang) {
+    closeLast?.();
+    trouble = "";
+    if (!ears) return void Mic.abort();
+    renewing = true;
+    loading = ears.restart().then(() => true, (e: unknown) => {
+      trouble = String(e).slice(0, 120);
+      return false;
+    });
+    try {
+      await own(lang === "ms" ? "en" : lang);
+    } finally {
+      renewing = false;
+      if (trouble) loading = null;
+    }
+  },
+
+  knowsName: () => !!ears && (renewing || ears.isReady()),
 
   async getPack(lang) {
     try {
@@ -81,7 +107,7 @@ export const recognizer: Recognizer = {
 
   listen(lang, hints, on, opts) {
     closeLast?.();
-    if (ears?.isReady() && lang === "en") {
+    if (ears && (renewing || ears.isReady()) && (lang === "en" || opts?.how)) {
       const stop = ownListen(ears, on, opts);
       const end = () => {
         if (closeLast !== end) return;

@@ -6,7 +6,7 @@ import { useApp } from "../state";
 import { Button, Field, Group, LIFT, H1, H3, IconButton, Item, Num, Row, Screen, Small, T, Toggle, Track, useLook } from "../ui/kit";
 import { ThemePicker } from "../ui/ThemePicker";
 import { Icon, Mark, type IconName } from "../ui/icons";
-import { CADDY_NAME, CLUBS, show } from "../core/settings";
+import { CLUBS, show } from "../core/settings";
 import { PHRASES } from "../core/phrases";
 import { CourseMap } from "./CourseMap";
 import { LegalReader } from "./Legal";
@@ -81,7 +81,6 @@ export function Onboarding() {
         <H3>Look</H3>
         <ThemePicker />
         <Group title="Caddy">
-          <Item label="Name"><Field label="Caddy name" placeholder="NHR" value={s.caddyName} maxLength={20} onCommit={(t) => void app.update({ caddyName: t.trim() || CADDY_NAME })} /></Item>
           <Item label="Speaks"><Track label="Language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
           <Item last label="Measures in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
         </Group>

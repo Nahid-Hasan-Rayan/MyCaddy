@@ -56,6 +56,10 @@ export function oneSession(on: Session, startMs = START_MS) {
       } else return;
       on.heard({ alternatives: words, final: h.final });
     },
+    // NHR: something known by its sound alone: the name, or "stop"
+    told(f?: () => void) {
+      if (started && !over) f?.();
+    },
     audio(uri: string) {
       if (started && !over) on.audio?.(uri);
     },

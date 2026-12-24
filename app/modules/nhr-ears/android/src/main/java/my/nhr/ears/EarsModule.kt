@@ -9,7 +9,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 // NHR: ears module; one microphone, so a new session always closes the one before
 class EarsModule : Module() {
-  private var now: Session? = null
+  @Volatile private var now: Session? = null
+  @Volatile private var latest: Session? = null
+  private val sessions = ArrayList<Session>()
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
@@ -21,16 +23,41 @@ class EarsModule : Module() {
     AsyncFunction("load") {
       val t = System.currentTimeMillis()
       Engine.get(context)
+      Engine.words(context)
+      (System.currentTimeMillis() - t).toDouble()
+    }
+
+    // NHR: a fresh start: the microphone is let go, the engine is loaded again, and a microphone source that gave only silence is changed for the other
+    AsyncFunction("restart") {
+      val before = latest
+      now?.stop()
+      now = null
+      // NHR: only sessions from before now can hold the old engine; it is freed when they are all closed, and otherwise left to the system
+      val (old, open) = synchronized(sessions) { Engine.renew() to sessions.toList() }
+      open.forEach { it.waitClosed(1500) }
+      if (open.all { it.closed }) old?.release()
+      if (before?.silent == true) Session.plain = !Session.plain
+      System.gc()
+      val t = System.currentTimeMillis()
+      Engine.get(context)
+      Engine.words(context)
       (System.currentTimeMillis() - t).toDouble()
     }
 
     Function("isReady") { Engine.isReady }
 
-    Function("start") { id: Int, once: Boolean, record: Boolean ->
+    Function("start") { id: Int, once: Boolean, record: Boolean, how: String ->
       val before = now
       before?.stop()
       before?.waitClosed(400)
-      now = Session(id, context, once, record) { name, body -> sendEvent(name, body) }.also { it.start() }
+      synchronized(sessions) {
+        sessions.removeAll { it.closed }
+        now = Session(id, context, once, record, how) { name, body -> sendEvent(name, body) }.also {
+          it.start()
+          sessions.add(it)
+          latest = it
+        }
+      }
     }
 
     Function("stop") {
