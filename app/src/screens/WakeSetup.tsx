@@ -9,6 +9,7 @@ import { Orb } from "../ui/motion";
 import { radius } from "../ui/theme";
 import { whyText } from "../core/listen";
 import { callToLearn } from "../core/calls";
+import { calledIn } from "../core/mishear";
 import { lastListen, silentWhy, voiceReport } from "../core/voiceLog";
 import appJson from "../../app.json";
 
@@ -104,6 +105,16 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
         wait(4500);
       },
       alone: () => (clearTimeout(late), end()),
+      // NHR: the name read from the written words counts just as much
+      aside: (h) => {
+        const hit = calledIn(h.alternatives[0] ?? "", name);
+        if (hit) known = true;
+        else if (!known) return;
+        text = hit ? hit.slice(name.length).replace(/^[^\p{L}\p{N}]+/u, "") : h.alternatives[0] ?? text;
+        setLive([name, text].filter(Boolean).join(", "));
+        if (h.final && text) end();
+        else wait(h.final ? 2200 : 4500);
+      },
       heard: (h) => {
         clearTimeout(late);
         text = h.alternatives[0] || text;
@@ -113,7 +124,7 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
       },
       ended: () => (clearTimeout(late), end()),
       failed: () => (clearTimeout(late), end()),
-    }, { continuous: long, sure: true });
+    }, { continuous: long, sure: true, ...(bySound ? { how: "wait" as const } : {}) });
   };
 
   const share = async () => {

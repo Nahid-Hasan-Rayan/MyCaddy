@@ -270,6 +270,7 @@ function Hole() {
     const m = name ? app.models.find((x) => x.club === name) ?? model : model;
     return { m, r: m === model ? rd : readHole(hole, app.fixes, app.pin, m ? { mean: m.mean, sd: m.sd, across: m.across } : null) };
   };
+  const cued = useRef(0);
   const ask = async (name?: string): Promise<string> => {
     // NHR: with no club named, the nearest four are weighed: average miss, water, out of bounds and sand
     const choices = rd ? weighClubs(app.models, rd.pin, (m) => readHole(hole, app.fixes, app.pin, { mean: m.mean, sd: m.sd, across: m.across })) : [];
@@ -284,8 +285,10 @@ function Hole() {
     const m0 = clubAdvice(cr, app.models, s, cm.club, choices);
     const m = m0 ? await app.wordOnline(m0, cr.poor) : null;
     if (!m) return s.lang === "ms" ? "Tiada nasihat untuk pukulan ini." : "No advice for this shot.";
-    const res = tell(m);
-    if (res === "sent" && s.routine) app.send({ type: "routine", text: PHRASES[s.lang].routine, facts: [] });
+    // NHR: the pre-shot cue comes with the first advice on a hole, in the same breath, so it never cuts the advice short; the "one" in it is counted, not invented
+    const cue = s.routine && cued.current !== hole.n;
+    const res = tell(cue ? { ...m, text: `${m.text} ${PHRASES[s.lang].routine}`, facts: [...m.facts, 1] } : m);
+    if (cue && res === "sent") cued.current = hole.n;
     return spoken(res);
   };
   const ball = () => {

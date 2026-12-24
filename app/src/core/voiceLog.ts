@@ -2,7 +2,7 @@
 // voiceLog.ts: what the phone's speech service did, step by step, so a silent microphone can be explained; no words and no sound are kept
 export interface Listen {
   at: number;
-  mode: "long" | "phrase" | "recorded";
+  mode: "long" | "phrase" | "recorded" | "wait" | "guard";
   // NHR: milliseconds until the microphone was really open, or null when it never was
   openMs: number | null;
   loudest: number | null;
@@ -11,12 +11,16 @@ export interface Listen {
   error: string | null;
   // NHR: how often the caddy's name was known by its sound
   names?: number;
+  // NHR: how sure the best moment was for the name and for "stop", from 0 to 1, and how many other sentences were written down
+  name?: number;
+  stop?: number;
+  asides?: number;
 }
 
 // NHR: louder than this is a voice or a clap close by, not a quiet room (proposal; Android's scale runs from about -2 to 10)
 export const SOUND = 3;
 
-const KEEP = 12;
+const KEEP = 24;
 let list: Listen[] = [];
 
 // NHR: a new listen; the adapter fills it in as events arrive
@@ -57,5 +61,5 @@ function codeWhy(code: string): string {
 
 // NHR: the voice check as text, for the golfer to share by hand
 export function voiceReport(head: string[]): string {
-  return [...head, ...list.map((l, i) => `${i + 1}. ${l.mode}: ${l.openMs === null ? "never opened" : `open after ${l.openMs} ms`}, loudest ${l.loudest === null ? "not told" : l.loudest.toFixed(1)}, ${l.results} results, ${l.blanks} blank${l.names ? `, ${l.names} name` : ""}${l.error ? `, ${l.error}` : ""}`)].join("\n");
+  return [...head, ...list.map((l, i) => `${i + 1}. ${l.mode}: ${l.openMs === null ? "never opened" : `open after ${l.openMs} ms`}, loudest ${l.loudest === null ? "not told" : l.loudest.toFixed(1)}, ${l.results} results, ${l.blanks} blank${l.names ? `, ${l.names} name` : ""}${l.name ? `, name ${l.name.toFixed(2)}` : ""}${l.stop ? `, stop ${l.stop.toFixed(2)}` : ""}${l.asides ? `, ${l.asides} aside` : ""}${l.error ? `, ${l.error}` : ""}`)].join("\n");
 }

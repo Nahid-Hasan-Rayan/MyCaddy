@@ -30,13 +30,14 @@ class EarsModule : Module() {
     // NHR: a fresh start: the microphone is let go, the engine is loaded again, and a microphone source that gave only silence is changed for the other
     AsyncFunction("restart") {
       val before = latest
-      now?.stop()
+      now?.stop(false)
+      Mic.drop()
       now = null
       // NHR: only sessions from before now can hold the old engine; it is freed when they are all closed, and otherwise left to the system
       val (old, open) = synchronized(sessions) { Engine.renew() to sessions.toList() }
       open.forEach { it.waitClosed(1500) }
       if (open.all { it.closed }) old?.release()
-      if (before?.silent == true) Session.plain = !Session.plain
+      if (before?.silent == true) Mic.plain = !Mic.plain
       System.gc()
       val t = System.currentTimeMillis()
       Engine.get(context)
@@ -65,9 +66,16 @@ class EarsModule : Module() {
       now = null
     }
 
+    // NHR: the app is leaving the screen: the microphone closes at once
+    OnActivityEntersBackground {
+      now?.stop(false)
+      Mic.drop()
+    }
+
     OnDestroy {
-      now?.stop()
+      now?.stop(false)
       now = null
+      Mic.drop()
     }
   }
 }

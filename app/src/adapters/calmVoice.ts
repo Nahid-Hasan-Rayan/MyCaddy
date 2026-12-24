@@ -3,7 +3,7 @@
 import { Asset } from "expo-asset";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
-import { planVoice, type VoiceIndex } from "../core/voicePack";
+import { ownLike, planVoice, type VoiceIndex } from "../core/voicePack";
 
 const FILES = 4;
 const START_MS = 2500;
@@ -16,6 +16,7 @@ export class CalmVoice {
   private turn = 0;
   private file = 0;
   private broken = false;
+  private soft: ReturnType<typeof setTimeout> | undefined;
 
   // NHR: the sound file is copied out of the app once, the first time it is needed
   private async open(): Promise<File> {
@@ -35,6 +36,11 @@ export class CalmVoice {
   // NHR: whether every word of a reply was recorded
   knows(text: string): boolean {
     return !this.broken && !!planVoice(text, (this.index ??= require("../voice/calm.json") as VoiceIndex));
+  }
+
+  // NHR: how much these recordings themselves sound like "stop" and like the name, from 0 to 99
+  like(text: string): [number, number] | null {
+    return this.broken ? null : ownLike(text, (this.index ??= require("../voice/calm.json") as VoiceIndex));
   }
 
   // NHR: play a reply; failed is called when the sound cannot be played, so the phone's voice can take over
@@ -83,6 +89,17 @@ export class CalmVoice {
       this.broken = true;
       failed();
     }
+  }
+
+  // NHR: speak softly for a moment, because the golfer seems to be saying something
+  hush(ms: number): void {
+    const p = this.player;
+    if (!p) return;
+    p.volume = 0.3;
+    clearTimeout(this.soft);
+    this.soft = setTimeout(() => {
+      try { p.volume = 1; } catch { /* that player is gone already */ }
+    }, ms);
   }
 
   // NHR: stop at once

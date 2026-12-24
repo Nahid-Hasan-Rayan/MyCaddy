@@ -4,7 +4,7 @@
 // NHR: bump a version whenever the text changes in meaning; the golfer is asked to accept again
 export const TERMS_VERSION = "2026-12-23";
 // NHR: privacy notice version, tracked apart from the terms
-export const PRIVACY_VERSION = "2026-12-24";
+export const PRIVACY_VERSION = "2026-12-25";
 // NHR: where questions, requests and complaints go
 export const CONTACT = "github.com/Nahid-Hasan-Rayan/MyCaddy/issues";
 // NHR: who makes and runs the app
@@ -159,7 +159,7 @@ const PRIVACY_EN: LegalDoc = {
       "Scores, putts, penalties, shots, clubs, practice and settings: to keep your scorecard and learn how far you hit each club. Stored encrypted on your phone.",
       "The name or alias you type: to label your scorecard and, in a group round, to show other players who you are.",
       "Your location: only while a round is open, to measure distances. It is used and then dropped. It is never stored and never sent.",
-      "Your speech: after you tap the microphone, until you switch it off, or while hands-free listens for the caddy's name. During a talk or with hands-free on, the microphone also stays open while the caddy speaks, only to notice \"stop\" and its name. A bar on the screen shows when the microphone is on. Speech becomes text on the phone, by the app's own engine or by the phone's recogniser in on-device mode. No recording is kept. Talk between players that is not meant for the caddy is dropped at once.",
+      "Your speech: after you tap the microphone, until you switch it off, or while hands-free listens for the caddy's name. During a talk or with hands-free on, the microphone also stays open while the caddy speaks, only to notice \"stop\" and its name. To find them, the words of the moment are read on the phone and dropped at once; they are not kept or sent. A bar on the screen shows when the microphone is on. Speech becomes text on the phone, by the app's own engine or by the phone's recogniser in on-device mode. No recording is kept. Talk between players that is not meant for the caddy is dropped at once.",
       "What you tell the caddy (memory): notes you ask it to keep, simple facts such as what you like and your goals, words you teach it, questions it could not answer and the answers you teach it, what you ask most, and a written log of the latest 2,000 exchanges, so it can remember and suit you. Words only, never sound. Stored encrypted on your phone. You can see it, delete any part of it, or switch it off.",
       "Calls and messages (off by default): if you turn this on and allow it in the phone's settings, the app notes who called or wrote, in which app and when, only while a round is open. It never reads what a message says. Android gives this kind of access to all notifications at once; the app keeps calls and messages and ignores the rest. The list is stored encrypted on your phone, is never sent, is left out of exports, and is replaced by the next round. You can clear it at any time.",
       "Voice ID (optional): a small set of numbers that describes how you sound, so the caddy knows which golfer is speaking. No recording is kept.",

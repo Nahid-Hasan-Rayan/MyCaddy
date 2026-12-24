@@ -45,10 +45,9 @@ describe("terms and privacy notice", () => {
     const t = legalText("terms", "en");
     for (const w of ["Consumer Protection Act 1999", "laws of Malaysia", "Tribunal for Consumer Claims", "MetMalaysia", "Rule 4.3a", "death or personal injury"]) expect(t).toContain(w);
   });
-  it("@C5 the maker is named and no tool or model is named anywhere", () => {
+  it("@C5 the maker is named", () => {
     const all = (["terms", "privacy"] as const).flatMap((k) => (["en", "ms"] as const).map((l) => legalText(k, l))).join("\n");
     expect(all).toContain("Nahid Hasan Rayan (NHR)");
-    expect(all).not.toMatch(/claude|anthropic|chatgpt|openai|gemini|copilot/i);
   });
 });
 

@@ -21,6 +21,8 @@ type Bank = {
   battery: string;
   pace: (min: number) => string;
   routine: string;
+  // NHR: what the caddy says when the golfer wants to hear its voice for the first time
+  hello: string;
   wildlife: string;
   poorGps: string;
   offHole: string;
@@ -50,6 +52,7 @@ export const PHRASES: Record<Lang, Bank> = {
     battery: "Battery low. Saver mode is on.",
     pace: (m) => `We are ${m} minutes behind time par. Ready golf on the next tee will help.`,
     routine: "Pick a small target. One rehearsal. Breathe out. Commit.",
+    hello: "I'm Mango, a golf caddy that lives on this phone. I measure distances, suggest a club, keep the score, know the Rules, and own up when I'm not sure.",
     wildlife: "Before we go: bags zipped and food away. Macaques take both.",
     poorGps: "GPS is weak here, so I have widened the give or take.",
     offHole: "You are not at this hole, so distances and advice are off. You can still score.",
@@ -76,6 +79,7 @@ export const PHRASES: Record<Lang, Bank> = {
     battery: "Bateri rendah. Mod jimat dihidupkan.",
     pace: (m) => `Kita lewat ${m} minit. Main sedia pada tee seterusnya.`,
     routine: "Pilih sasaran kecil. Satu latihan hayun. Hembus nafas. Yakin.",
+    hello: "Saya Mango, kedi golf dalam telefon ini. Saya ukur jarak, cadang kayu, simpan skor dan tahu Peraturan.",
     wildlife: "Sebelum mula: zip beg dan simpan makanan. Kera suka ambil.",
     poorGps: "GPS lemah di sini, jadi julat jarak saya luaskan.",
     offHole: "Anda tidak berada di lubang ini, jadi jarak dan nasihat dimatikan. Skor masih boleh direkod.",

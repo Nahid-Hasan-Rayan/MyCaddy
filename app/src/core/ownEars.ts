@@ -8,7 +8,7 @@ import { newListen } from "./voiceLog";
 // NHR: one message from the engine; id says which session it belongs to, so a late one from an old session is dropped
 export interface EarEvent {
   id: number;
-  kind: "open" | "name" | "stop" | "alone" | "level" | "partial" | "final" | "audio" | "ended";
+  kind: "open" | "name" | "stop" | "alone" | "level" | "best" | "maybe" | "aside" | "asideEnd" | "partial" | "final" | "audio" | "ended";
   text: string;
   level: number;
 }
@@ -30,7 +30,7 @@ let count = 0;
 export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], opts?: Parameters<Recognizer["listen"]>[3]): () => void {
   const id = ++count;
   const began = Date.now();
-  const log = newListen(opts?.record ? "recorded" : opts?.continuous ? "long" : "phrase", began);
+  const log = newListen(opts?.how ?? (opts?.record ? "recorded" : opts?.continuous ? "long" : "phrase"), began);
   const one = oneSession(on, OPEN_MS);
   const how = opts?.how ?? "talk";
   const watch = new EarWatch(how === "talk");
@@ -43,7 +43,7 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
     if (e.kind === "open") watch.open(Date.now());
     else if (e.kind === "level") watch.level(e.level, Date.now());
     else if (e.kind === "ended") clearInterval(look);
-    else if (e.kind !== "alone" && (e.text.trim() || e.kind === "name" || e.kind === "stop")) watch.word();
+    else if (e.kind !== "alone" && e.kind !== "best" && e.kind !== "maybe" && (e.text.trim() || e.kind === "name" || e.kind === "stop")) watch.word();
     if (e.kind === "open") {
       log.openMs = Date.now() - began;
       one.start();
@@ -51,6 +51,14 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
     } else if (e.kind === "level") {
       log.loudest = Math.max(log.loudest ?? -9, e.level);
       one.level(e.level);
+    } else if (e.kind === "best") {
+      if (e.text === "name") log.name = e.level;
+      else log.stop = e.level;
+    } else if (e.kind === "maybe") one.told(on.maybe);
+    else if (e.kind === "aside" || e.kind === "asideEnd") {
+      const text = clean(e.text);
+      if (e.kind === "asideEnd") log.asides = (log.asides ?? 0) + 1;
+      if (text) one.told(() => on.aside?.({ alternatives: [text], final: e.kind === "asideEnd" }));
     } else if (e.kind === "name") {
       log.names = (log.names ?? 0) + 1;
       one.told(on.name);
@@ -68,7 +76,7 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
       one.heard({ alternatives: [text], final: e.kind === "final" });
     }
   });
-  ears.start(id, !opts?.continuous, !!opts?.record, [how, ...(opts?.deafTo ?? []), ...(isKeen() && how !== "guard" ? ["keen"] : [])].join("-"));
+  ears.start(id, !opts?.continuous, !!opts?.record, [how, ...(opts?.deafTo ?? []), ...(opts?.own ? [`s${opts.own[0]}`, `n${opts.own[1]}`] : []), ...(isKeen() && how !== "guard" ? ["keen"] : [])].join("-"));
   return () => {
     one.drop();
     clearInterval(look);

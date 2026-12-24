@@ -1,5 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // core.test.ts: app logic against the real Bukit Jalil pack, no phone needed
+import { numbersIn } from "../src/engine";
+import { PHRASES } from "../src/core/phrases";
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { loadCourse, playingHandicap, playOrder } from "../src/core/course";
@@ -278,5 +280,19 @@ describe("kill and restart", () => {
       expect(after.get(cellKey(e.playerId, e.hole))!.strokes).toBe(e.strokes);
     }
     expect((await store.events(round.id)).length).toBe(20);
+  });
+});
+
+describe("lines that are always the same", () => {
+  it("@A53 a number word in a fixed line is not taken for an invented number, so the cue after advice is really said", () => {
+    const said: string[] = [];
+    const o = new Outbox({ say: (t) => void said.push(t), stop() {} }, { now: () => 1 });
+    const c = { mode: "play" as const, handicapRound: false, organiserLock: false, distanceAllowed: true, quiet: false, talk: "full" as const, insights: true, paceAlerts: true, speak: true };
+    for (const lang of ["en", "ms"] as const) {
+      expect(o.send({ type: "club_advice", text: `Driver. 150 m. ${PHRASES[lang].routine}`, facts: [150, 1] }, { ...c, lang })).toBe("sent");
+      expect(o.send({ type: "club_advice", text: `Driver. 170 m. ${PHRASES[lang].routine}`, facts: [150, 1] }, { ...c, lang })).toBe("guarded");
+      expect(numbersIn(PHRASES[lang].hello)).toEqual([]);
+    }
+    expect(said).toHaveLength(2);
   });
 });

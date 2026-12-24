@@ -16,6 +16,7 @@ class Level {
   private var peak = 0f
   private var voiced = 0
   private var still = 0
+  private var since = 99
   private val last = FloatArray(8)
   private var usual = 0f
   private var count = 0
@@ -46,11 +47,18 @@ class Level {
     if (now > max(floor * 2.5f, peak * 0.12f)) {
       voiced++
       still = 0
-    } else still++
+      since = 0
+    } else {
+      still++
+      since++
+    }
   }
 
   // NHR: a voice is being heard, or was a moment ago
   val speaking: Boolean get() = voiced >= 3
+
+  // NHR: a voice, or another sound that stands out, was there within the last second
+  val near: Boolean get() = since < 13
 
   // NHR: a voice was heard and it has been quiet for about two thirds of a second
   fun finished(): Boolean = speaking && still >= 8

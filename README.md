@@ -247,6 +247,18 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.18.0: it hears you the first time**
+
+- **Two pairs of ears.** The name and "stop" are found by their sound and also in the written words. One is enough.
+- **Trained for the real case.** Mango's own voice comes out of a loudspeaker beside the microphone. The ears were trained again with it as loud as the golfer. See `docs/evidence/wake.md` for how much that helped.
+- **"Pause", "wait", "enough" and "be quiet"** cut it off too, not only "stop". "Go on" carries on. When it half hears you, it lowers its own voice for a moment.
+- **A large Stop button** in the conversation, and the whole bar stops it while it talks.
+- **No name needed while the microphone is on.** Alone on the course, a whole question or request is answered at any time. With others in the round, talk between them is still left alone.
+- **The microphone stays open between two sentences**, so an answer given at once is no longer lost.
+- **"Hear Mango" on the first pages speaks again**, and so does the pre-shot cue. The check for invented numbers had taken "One rehearsal" for one.
+- **A complaint is not a golf question.** "Why do I have to keep repeating" gets an apology, not a club.
+- **A useful voice check.** Me, Voice, "Try saying Hey Mango", Share: it shows how close each miss was.
+
 **New in v0.17.0: "Hey Mango", and "stop" works**
 
 - **The caddy is called Mango, for everyone.** Say "Hey Mango" and go on talking: "Hey Mango, how far?" The name was chosen by measuring, not by taste: see `docs/evidence/wake.md`. "NHR" was three letters that every accent says differently.
@@ -383,7 +395,7 @@ The demo walk maps a real walk onto the real hole. With $L$ the hole length and 
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 419 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 622 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never saves a score without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |

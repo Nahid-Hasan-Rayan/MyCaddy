@@ -53,6 +53,8 @@ export function hearSpeaker(inner: Speaker): HeardSpeaker {
       settle = end;
       inner.say(text, lang, end);
     },
+    hush: (ms) => inner.hush?.(ms),
+    like: (text) => inner.like?.(text) ?? null,
     stop() {
       inner.stop();
       settle?.();

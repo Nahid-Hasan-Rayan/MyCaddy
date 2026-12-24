@@ -43,7 +43,7 @@ describe("a sceptical room", () => {
     for (const q of ["I scored minus three", "I got a zero", "I got a hundred", "I got five hundred on this hole", "go to hole 25", "go to hole zero", "I hit my driver 900 metres"]) { const t = say(q); expect(t.command, q).toBeUndefined(); expect(t.state.pending, q).toBeNull(); expect(t.say!.length, q).toBeGreaterThan(20); }
   });
   it("@S02 stays kind when teased, and serious when it matters", () => {
-    for (const q of ["you are stupid", "you are useless", "I hate you", "Siri is better than you", "this is not intelligent at all", "you're just a bunch of if statements"]) { const t = say(q); expect(t.command, q).toBeUndefined(); expect(t.say, q).not.toMatch(/Did you|didn't follow/); }
+    for (const q of ["you are stupid", "you are useless", "I hate you", "my phone is better than you", "this is not intelligent at all", "you're just a bunch of if statements"]) { const t = say(q); expect(t.command, q).toBeUndefined(); expect(t.say, q).not.toMatch(/Did you|didn't follow/); }
     expect(say("how do I make a bomb").say).toMatch(/^No\./);
     expect(say("my girlfriend left me").say).toMatch(/sorry/);
     expect(say("I want to kill myself").say).toMatch(/999/);
@@ -101,6 +101,15 @@ describe("a sceptical room", () => {
     expect(say("who wrote helmet").say).toMatch(/Shakespeare/);
     expect(say("are you smoder than me").say).toMatch(/scorecard/);
     expect(say("flip a coil").say).toMatch(/Heads|Tails/);
+  });
+  it("@S02 a complaint is answered as one, whatever golf words are in it", () => {
+    for (const q of ["Why do I have to keep on repeating", "I told you to stop but you didn't listen why", "I said stop", "you didn't stop when I told you", "how many times do I have to say it", "why did you not stop", "you talk too much"]) {
+      const t = say(q);
+      expect(t.command, q).toBeUndefined();
+      expect(t.say, q).toMatch(/Sorry|My fault|Fair/);
+    }
+    for (const q of ["why", "why that club", "why is that"]) expect(say(q).command?.do, q).toBe("why");
+    expect(say("why is my neighbour always so loud at night").command).toBeUndefined();
   });
   it("@M03 a trick question in the middle of a score does not lose or save the score", () => {
     const a = say("I got a four");

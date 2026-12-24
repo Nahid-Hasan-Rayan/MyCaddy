@@ -27,7 +27,7 @@ function talk(lines: string[], c = ctx()) {
 }
 
 describe("microphone that stays on", () => {
-  const base = { caddyName: "Bayu", stayOn: true, understood: false, waiting: false, sinceLast: FOLLOW_UP_MS + 1 };
+  const base = { caddyName: "Bayu", stayOn: true, understood: false, waiting: false, group: true, sinceLast: FOLLOW_UP_MS + 1 };
   it("@S02 stays on by default, also for settings saved before this version", () => {
     expect(readSettings({ voice: { conversation: true } }).voice.stayOn).toBe(true);
   });
@@ -38,6 +38,11 @@ describe("microphone that stays on", () => {
     expect(attend({ ...base, text: "yes", waiting: true })).toBe(true);
     expect(attend({ ...base, text: "and what about you", sinceLast: 3000 })).toBe(true);
     expect(attend({ ...base, text: "I told him the club was closed so we drove all the way back", understood: true })).toBe(false);
+  });
+  it("@S02 alone on the course, a whole question or request needs no name, however long ago the last answer was", () => {
+    const solo = { ...base, group: false };
+    for (const text of ["what is the capital of France", "tell me a joke", "why do I have to keep on repeating", "are you still there"]) expect(attend({ ...solo, text }), text).toBe(true);
+    for (const text of ["in the", "nice", "the grass over there", "um well"]) expect(attend({ ...solo, text }), text).toBe(false);
   });
   it("@S02 silence never ends it, and its own voice is not taken as an answer", () => {
     expect([0, 3, 50].map(restMs)).toEqual([250, 700, 1500]);

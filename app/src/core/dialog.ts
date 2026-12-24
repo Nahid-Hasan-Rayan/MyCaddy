@@ -10,7 +10,7 @@ import { numbersIn } from "../engine";
 import type { Player } from "./round";
 import { factIn, factOf, meaningOf, recall, refuseToKeep, type Fact, type Memory } from "./memory";
 import { crisisText, greeting, isCrisis, ruleAnswer, smallTalk } from "./smalltalk";
-import { ASKS, brain, CHATS, ENTRIES, isAdvice, offer, SURE, think, type Decision } from "../brain/think";
+import { GOLFY, ASKS, brain, CHATS, ENTRIES, isAdvice, offer, SURE, think, type Decision } from "../brain/think";
 import { NEAR_AT, bareAnswer, phraseFor, refuseToLearn, taughtFor, taughtInOne } from "../brain/learn";
 import { nameHeard, unmishear } from "./mishear";
 import { calledFirst } from "./session";
@@ -560,6 +560,8 @@ function answer(state: DialogState, raw: string, plain: string, c: DialogContext
       t = { state: { ...state, turns: state.turns + 1, pending: { kind: "sounded_like", text: like.text }, lastSaid: q }, say: q, expect: "yes_no" };
     }
   }
+  // NHR: a long sentence with "why" in it is about the last club only when it speaks of golf
+  if (t.command?.do === "why" && said.split(" ").length > 4 && !GOLFY.test(said) && !/\b(that|this|it)$/.test(said)) t = notLearned(plain, { ...state, turns: state.turns + 1 }, c);
   return t.control ? t : { ...t, state: { ...t.state, asked } };
 }
 

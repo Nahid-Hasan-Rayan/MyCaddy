@@ -1,6 +1,6 @@
 # NHR - Nahid Hasan Rayan
-# train.py: teaches the app's ears the sound of "Hey Mango" and "stop", and measures them on voices they have never heard
-# run in a work folder: python3 train.py say|learn|test|save (see docs/evidence/wake.md for what the folder must hold)
+# train.py: teaches the app's ears the sound of "Hey Mango" and of "stop", "pause", "wait" and "enough", and measures them on voices they have never heard
+# run in a work folder: python3 train.py say|learn|test|save|own (see docs/evidence/wake.md for what the folder must hold)
 import csv, glob, json, os, pickle, random, struct, sys
 import numpy as np, onnx, scipy.signal as sg, sherpa_onnx, torch, torch.nn.functional as F
 from onnx import numpy_helper as nh
@@ -63,7 +63,7 @@ def mixed(a, others, low, high):
 
 # NHR: a small network on top: 16 moments in, one number out
 class Net(torch.nn.Module):
-    def __init__(s, h=64):
+    def __init__(s, h=128):
         super().__init__(); s.a = torch.nn.Linear(SPAN * SIZE, h); s.b = torch.nn.Linear(h, h); s.c = torch.nn.Linear(h, 1); s.d = torch.nn.Dropout(0.3)
     def forward(s, x): return s.c(s.d(torch.relu(s.b(s.d(torch.relu(s.a(x.flatten(1))))))))[:, 0]
 def fit(yes, no, rounds):
@@ -91,7 +91,8 @@ def learn(word):
             before = np.concatenate([quiet(max(0, 33000 - len(before)) / RATE), before])
             after = np.concatenate([quiet(rng.uniform(0, 0.45)), sound(rnd.choice(neg))[:14000]]) if rng.random() < 0.65 else quiet(0.5)
             a = np.concatenate([before, x * rng.uniform(0.5, 1), after, quiet(0.3)]).astype(np.float32)
-            if r % 2: a = mixed(a, own, 0, 22)
+            # NHR: a loudspeaker beside the microphone makes the caddy as loud as the golfer, or louder
+            if r % 3 > (0 if word == "stop" else 1): a = mixed(a, own, -9, 20)
             if rng.random() < 0.3: a = mixed(a, out, 9, 34)
             end = (len(before) + len(x)) / RATE
             for i, w in enumerate(windows(outdoors(a))):
@@ -100,7 +101,7 @@ def learn(word):
                 elif (d < -0.5 and rng.random() < 0.15) or (d > 1.4 and rng.random() < 0.3): no.append(w.astype(np.float16))
     for c in neg + own + neg + out + out:
         a = np.concatenate([quiet(rng.uniform(0.5, 2)), voice(sound(c)), quiet(0.4)])
-        if c[2] != "calm" and rng.random() < 0.25: a = mixed(a, own, 0, 22)
+        if c[2] != "calm" and rng.random() < 0.25: a = mixed(a, own, -9, 20)
         if rng.random() < 0.3: a = mixed(a, out, 9, 34)
         rest.append(windows(outdoors(a)).astype(np.float16))
     rest = np.concatenate(rest); some = rest[::6]
@@ -140,9 +141,21 @@ def say(out, voices, texts, count, held_out):
             clips.append((0, t, kind, who, (y / np.abs(y).max() * 16000).astype(np.int16)))
     pickle.dump(clips, open(out, "wb"))
 
+# NHR: plays each of the caddy's own recordings to the ears, and writes beside it how much it sounds like "stop" and like the name
+def own(lines, clips, index):
+    import hashlib, soundfile
+    ix = json.load(open(index)); m = [pickle.load(open(f"{w}_model.pkl", "rb")) for w in ("stop", "name")]
+    for l in json.load(open(lines)):
+        x, r = soundfile.read(f"{clips}/{hashlib.sha1(l['text'].encode()).hexdigest()[:16]}.wav", dtype="float32"); x = np.concatenate([quiet(2.1), sg.resample_poly(x, RATE, r).astype(np.float32) / np.abs(x).max() * 0.5, quiet(0.3)])
+        w = [windows(x), windows(outdoors(x)), windows(outdoors(x))]
+        best = [max(float(np.minimum(s[1:], s[:-1]).max()) for s in (judge(k, y) for y in w)) for k in m]
+        ix[l["key"]] = ix[l["key"]][:2] + [round(b * 100) for b in best]
+    json.dump(ix, open(index, "w"), separators=(",", ":"))
+
 if __name__ == "__main__":
     what = sys.argv[1]
     if what == "learn": [learn(w) for w in sys.argv[2:]]
     elif what == "test": test(sys.argv[2], float(sys.argv[3]))
+    elif what == "own": own(*sys.argv[2:5])
     elif what == "save": save(sys.argv[2], [(w, pickle.load(open(f"{w}_model.pkl", "rb"))) for w in ("name", "stop")])
     else: print("say is called from a short script of your own that opens the voices; learn, test and save run from here")

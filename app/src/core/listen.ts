@@ -23,12 +23,15 @@ export interface ListenOptions {
   how?: "wait" | "guard";
   // NHR: words the caddy is saying itself at this moment, which must not count
   deafTo?: ("name" | "stop")[];
+  // NHR: how much the line being said sounds like "stop" and like the name, from 0 to 99
+  own?: [number, number] | null;
 }
 
+// NHR: aside gives the words written down before the name was known by its sound: talk between players, the caddy's own voice, or the name and "stop" as words
 // NHR: recognizer port; speech is turned into text on the phone only, never sent to a server
 export interface Recognizer {
   ready(lang: "en" | "ms"): Promise<{ ok: true } | { ok: false; why: Unavailable }>;
-  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void; name?(): void; stop?(): void; alone?(): void }, opts?: ListenOptions): () => void;
+  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void; name?(): void; stop?(): void; alone?(): void; aside?(h: Heard): void; maybe?(): void }, opts?: ListenOptions): () => void;
   // NHR: ask the phone to download offline speech; false when the phone cannot offer it
   getPack?(lang: "en" | "ms"): Promise<boolean>;
   // NHR: load the speech engine ahead of the first use
