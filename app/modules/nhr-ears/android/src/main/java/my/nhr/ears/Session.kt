@@ -169,7 +169,9 @@ class Session(
           ears.forget()
           say("name", level = ears.lastSure.toDouble())
           whole?.release()
-          whole = stream
+          whole = null
+          // NHR: while the caddy speaks, what came before the name is the caddy's own voice, so that stream is thrown away
+          if (how == GUARD) stream?.release() else whole = stream
           stream = engine.createStream()
           aside = false
           last = ""

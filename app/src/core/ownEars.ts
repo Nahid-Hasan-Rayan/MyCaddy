@@ -4,6 +4,7 @@ import type { Recognizer } from "./listen";
 import { oneSession } from "./micEvents";
 import { EarWatch, isKeen, tellSick } from "./revive";
 import { newListen } from "./voiceLog";
+import { pulse } from "./keeper";
 import { bothWays } from "./bothWays";
 import { CADDY_NAME } from "./settings";
 
@@ -37,7 +38,7 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
   const how = opts?.how ?? "talk";
   const watch = new EarWatch(how === "talk");
   const look = setInterval(() => {
-    const why = watch.check(Date.now());
+    const why = watch.check();
     if (why && tellSick(why)) log.error ??= `restarted: ${why}`;
   }, 2000);
   // NHR: the same sentence as the second stream wrote it
@@ -46,7 +47,10 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
     if (e.id !== id) return;
     if (e.kind === "also") return void (also = e.text);
     if (e.kind === "open") watch.open(Date.now());
-    else if (e.kind === "level") watch.level(e.level, Date.now());
+    else if (e.kind === "level") {
+      pulse(e.level);
+      watch.level(e.level, Date.now());
+    }
     else if (e.kind === "ended") clearInterval(look);
     else if (e.kind !== "alone" && e.kind !== "best" && e.kind !== "maybe" && (e.text.trim() || e.kind === "name" || e.kind === "stop")) watch.word();
     if (e.kind === "open") {

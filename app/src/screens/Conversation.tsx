@@ -18,6 +18,8 @@ import { askScore } from "../core/callText";
 import { calledIn, nameHeard } from "../core/mishear";
 import { everHeard } from "../core/voiceLog";
 import { beKeen, sick } from "../core/revive";
+import { notMine, TAIL_MS, type Said } from "../core/echo";
+import { deafNow, Keeper } from "../core/keeper";
 import { FIRST_MS, GO_ON_MS, LAST_MS, waitForName } from "../core/wake";
 import { sayMissed } from "../core/missed";
 import { aboutMe, searchLog, addFact, addNote, addTurn, countHabit, factText, forget, learnPair, recall, shareable, teach, TEACHABLE } from "../core/memory";
@@ -169,6 +171,10 @@ export function Conversation({ openLog }: { openLog: () => void }) {
 
   // NHR: the app's own ears open almost at once, so the golfer can answer straight away; the phone's service needs a rest first
   const gap = (ms: number) => (app.mic?.knowsName?.() ? 80 : ms);
+  // NHR: after the caddy has spoken, the loudspeaker and the room need a moment to go quiet
+  const tail = () => Math.max(TAIL_MS, gap(400));
+  // NHR: everything the caddy said a moment ago, and what it is saying now
+  const spoken = (): Said[] => [...saidLately.current.map((x) => ({ text: x.text, until: x.ts })), ...(app.talking.get() ? [{ text: app.saying(), until: Date.now() }] : [])];
 
   // NHR: one waiting start at most; a second request to listen replaces the first
   const later = (ms: number) => {
@@ -309,7 +315,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       if (reply) saidLately.current = [...saidLately.current, { text: reply, ts: Date.now() }].slice(-4);
       if (run !== session.current) return;
       if (stays && live.current) {
-        later(gap(400));
+        later(tail());
         // NHR: an old answer does not stay on the bar as if it had just been said
         setTimeout(() => {
           const st = hub.status.get();
@@ -359,6 +365,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     let fault: string | null = null;
     // NHR: the name was known by its sound; the words that follow are the whole sentence, without the name
     let called = false;
+    // NHR: when the first word arrived, which tells an echo from an answer
+    let first = 0;
     const began = Date.now();
     const again = later;
     let deaf: ReturnType<typeof setTimeout> | undefined;
@@ -381,12 +389,21 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         if (uri) app.voiceId.whoSaid(uri).catch(() => {});
         return;
       }
-      const words = finalText?.trim() ?? "";
+      const all = finalText?.trim() ?? "";
+      const words = notMine(all, spoken(), first || Date.now());
+      // NHR: only the caddy's own words came back, so nobody spoke, and nobody called either
+      if (all && !words) {
+        if (uri) app.voiceId.whoSaid(uri).catch(() => {});
+        setHeard("");
+        hub.words.set("");
+        return again(gap(250));
+      }
       const text = called ? (words ? `Hey ${s.caddyName}, ${words}` : `Hey ${s.caddyName}`) : words;
       health.current = micStep(health.current, { error: fault, heard: !!text, lasted: Date.now() - began });
       if (fault === "language-not-supported") return cannot("no_offline_pack");
       if (fault === "not-allowed") return cannot("no_permission");
-      if (health.current.hard >= MAX_FAULTS) return cannot("keeps_stopping");
+      // NHR: the app's own ears never give up; the keeper goes on trying
+      if (health.current.hard >= MAX_FAULTS && !app.mic?.knowsName?.()) return cannot("keeps_stopping");
       if (!text) {
         misses.current++;
         if (uri) app.voiceId.whoSaid(uri).catch(() => {});
@@ -424,9 +441,10 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     stopMic.current = app.mic.listen(lang, hints(), {
       heard: (h) => {
         awake();
-        const words = h.alternatives[0] ?? "";
+        first ||= Date.now();
+        const words = notMine(h.alternatives[0] ?? "", spoken(), first);
         if (!h.final) hub.words.set(called ? `Hey ${s.caddyName}, ${words}` : words);
-        if (sheetOpen.current && !isEcho(words, saidLately.current, Date.now())) setHeard(words);
+        if (sheetOpen.current) setHeard(words);
         if (!h.final) return;
         finalText = pick(h.alternatives);
         // NHR: a long session does not end by itself, so the answer starts as soon as a phrase is complete
@@ -487,7 +505,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       setPhase("speaking", q);
       app.speak(q, () => {
         lastTalk.current = Date.now();
-        if (live.current) later(400);
+        saidLately.current = [...saidLately.current, { text: q, ts: Date.now() }].slice(-4);
+        if (live.current) later(tail());
       });
     };
     announce();
@@ -507,8 +526,9 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     setPhase("speaking", q);
     app.speak(q, () => {
       lastTalk.current = Date.now();
-      if (live.current) later(gap(400));
-      else hub.setLive(true);
+      saidLately.current = [...saidLately.current, { text: q, ts: Date.now() }].slice(-4);
+      if (live.current) later(tail());
+      else setTimeout(() => hub.setLive(true), tail());
     });
   }), [app.quiet, hub.hold, lang, s.voice.handsFree]);
 
@@ -516,8 +536,10 @@ export function Conversation({ openLog }: { openLog: () => void }) {
   useEffect(() => app.talking.subscribe(() => {
     now.current.over();
     if (!live.current || speaking.current || busy.current) return;
-    if (app.talking.get()) stopListening();
-    else later(gap(400));
+    if (app.talking.get()) return stopListening();
+    // NHR: a warning or a button's answer is the caddy's own voice too
+    saidLately.current = [...saidLately.current, { text: app.saying(), ts: Date.now() }].slice(-4);
+    later(tail());
   }), []);
 
   const sheetOpen = useRef(hub.open);
@@ -546,13 +568,30 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       then?.();
     };
     let limit: ReturnType<typeof setTimeout> | undefined;
+    // NHR: nobody called after all, so the caddy goes on from where it was held, and keeps an ear open
+    let held = false;
+    let byWords = false;
+    let first = 0;
+    const carryOn = () => end(() => {
+      app.carryOn();
+      setHeard("");
+      hub.words.set("");
+      setPhase("speaking", line);
+      setTimeout(() => app.talking.get() && now.current.over(), 100);
+    });
     // NHR: nothing usable came after the name: the usual listening goes on
-    const goOn = () => (live.current ? later(200) : hub.nudge.set(hub.nudge.get() + 1));
-    const hand = (words: string) => end(() => {
+    const goOn = () => (held ? carryOn() : live.current ? later(200) : hub.nudge.set(hub.nudge.get() + 1));
+    const hand = (all: string) => {
+      const words = notMine(all, [{ text: line, until: Date.now() }], first || Date.now());
+      // NHR: the caddy's own voice sounded like its name, or nothing followed a name known only by its sound
+      if (held && !words && (all || !byWords)) return carryOn();
+      end(() => {
       const text = words ? `Hey ${s.caddyName}, ${words}` : `Hey ${s.caddyName}`;
+      app.stopSpeaking();
       if (live.current) void now.current.respond(text);
       else hub.wake(text);
-    });
+      });
+    };
     const quiet = (k: "stop" | "wait") => {
       app.haptic();
       end();
@@ -564,7 +603,9 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       if (taken.current) return;
       taken.current = true;
       app.haptic();
-      app.stopSpeaking();
+      // NHR: held and not ended, because it may have been the caddy's own voice
+      held = app.holdSpeaking();
+      if (!held) app.stopSpeaking();
       hub.setStatus({ phase: "listening", line: ms ? "Ya, saya dengar." : "Yes, I'm listening." });
     };
     endGuard.current = end;
@@ -580,6 +621,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         }
         const from = ownWords(line, s.caddyName).includes("name") || /\b(caddy|caddies|caddie|kedi)\b/i.test(line) ? null : calledIn(words, s.caddyName);
         if (!from && !taken.current) return;
+        first ||= Date.now();
+        if (from) byWords = true;
         called();
         if (lang !== "en") return hand("");
         const after = from ? from.slice(s.caddyName.length).replace(/^[^\p{L}\p{N}]+/u, "") : words;
@@ -596,18 +639,19 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         clearTimeout(rest);
         called();
         if (lang !== "en") return hand("");
-        limit = setTimeout(() => end(goOn), 15_000);
+        limit = setTimeout(() => (held ? carryOn() : end(goOn)), 8000);
       },
       alone: (ways) => hand(ways?.length ? pick(["", ...ways]) : ""),
       heard: (h) => {
         if (!taken.current) return;
+        first ||= Date.now();
         const words = (h.final ? pick(h.alternatives) : h.alternatives[0] ?? "").trim();
-        setHeard(words);
+        setHeard(notMine(words, [{ text: line, until: Date.now() }], first));
         hub.words.set(h.final ? "" : words);
         if (h.final) hand(words);
       },
-      ended: () => end(taken.current ? goOn : undefined),
-      failed: () => end(taken.current ? goOn : undefined),
+      ended: () => (held ? carryOn() : end(taken.current ? goOn : undefined)),
+      failed: () => (held ? carryOn() : end(taken.current ? goOn : undefined)),
     }, { continuous: true, how: "guard", deafTo: ownWords(line, s.caddyName), own: lang === "en" ? app.like(line) : null });
   };
 
@@ -628,14 +672,71 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       refreshed();
       if (!live.current) return hub.nudge.set(hub.nudge.get() + 1);
       if (busy.current || speaking.current) return;
-      const silent = sick.get().why === "silent";
-      hub.setStatus({ phase: "listening", line: silent ? (ms ? "Mikrofon senyap. Mungkin aplikasi lain sedang menggunakannya." : "The microphone was silent, so I restarted. Another app may be using it.") : ms ? "Saya tak dengar dengan jelas, jadi saya mula semula. Cuba lagi." : "I wasn't hearing you, so I restarted. Try again." });
+      hub.setStatus({ phase: "listening", line: ms ? "Saya tak dengar dengan jelas, jadi saya mula semula. Cuba lagi." : "I wasn't hearing you, so I restarted. Try again." });
       later(100);
     });
   }), [hub.hold, lang]);
 
-  const now = useRef({ listen, respond, over });
-  now.current = { listen, respond, over };
+  // NHR: once a second: is sound really coming in? The app's own idea of what it is doing is not trusted here
+  const keeper = useRef<Keeper | null>(null);
+  const put = (line: string) => hub.setStatus({ phase: live.current ? "listening" : "idle", line });
+  const letGo = () => {
+    endGuard.current?.();
+    taken.current = false;
+    busy.current = false;
+    speaking.current = false;
+    app.outbox.mute = false;
+  };
+  const look = () => {
+    const mic = app.mic;
+    const mine = !!mic?.knowsName?.() && (lang === "en" || !live.current);
+    const should = mine && AppState.currentState === "active" && !hub.hold && s.onboarded && (live.current || s.voice.handsFree) && hub.status.get().phase !== "unavailable";
+    keeper.current ??= new Keeper({
+      free: () => now.current.free(),
+      reopen: () => now.current.reopen(),
+      restart: () => now.current.revive(),
+    });
+    keeper.current.look(Date.now(), { should, talking: app.talking.get() || taken.current, busy: busy.current, ready: !reviving.current });
+  };
+  const reopen = () => {
+    smooth.note("keeper: no sound, opening the microphone again");
+    letGo();
+    if (!live.current) return hub.nudge.set(hub.nudge.get() + 1);
+    stopListening();
+    later(50);
+  };
+  // NHR: opening again did not help, so the engine is loaded afresh and the other microphone source gets its turn
+  const reviving = useRef(false);
+  const revive = () => {
+    reviving.current = true;
+    smooth.note("keeper: still no sound, restarting the ears");
+    letGo();
+    if (live.current) stopListening();
+    put(ms ? "Mikrofon senyap. Saya cuba lagi. Mungkin aplikasi lain sedang menggunakannya." : "The microphone is silent. I'm trying again. Another app may be using it.");
+    void within(app.mic!.restart!(lang)).catch(() => {}).then(() => {
+      reviving.current = false;
+      refreshed();
+      if (live.current) later(100);
+      else hub.nudge.set(hub.nudge.get() + 1);
+    });
+  };
+  const free = () => {
+    smooth.note("keeper: an answer took too long");
+    asks.next();
+    letGo();
+    put(ms ? "Itu terlalu lama. Cuba lagi." : "That took too long. Please ask again.");
+    if (live.current) later(100);
+  };
+  useEffect(() => {
+    const id = setInterval(() => now.current.look(), 1000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => deafNow.subscribe(() => {
+    if (!deafNow.get() && live.current) put(ms ? "Saya dengar semula." : "I can hear again.");
+  }), []);
+
+  const now = useRef({ listen, respond, over, look, reopen, revive, free });
+  now.current = { listen, respond, over, look, reopen, revive, free };
 
   // NHR: the session starts and ends with hub.live; a new session makes every callback of the old one harmless
   useEffect(() => {
@@ -822,6 +923,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       pick,
       hear: (w) => hub.words.set(w),
       said: () => saidLately.current,
+      notMine: (words, began) => notMine(words, spoken(), began),
       show: hub.waiting.set,
       wake: (text) => {
         app.haptic();

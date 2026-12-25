@@ -142,6 +142,11 @@ export const mutants: Mutant[] = [
   { app: true, file: "app/src/core/distance.ts", from: "(pin === \"front\" ? 0.25 : 0.75);\n  const b =", to: "(pin === \"front\" ? 0.75 : 0.25);\n  const b =", tests: ["app/test/core.test", "app/test/worked.test"], why: "front and back pin swapped" },
   { app: true, file: "app/src/core/distance.ts", from: "radii[Math.floor(n / 2)]!", to: "radii[0]!", tests: ["app/test/core.test", "app/test/worked.test"], why: "best accuracy claimed instead of the middle one" },
   { app: true, file: "app/src/core/twin.ts", from: "filter((x) => !x.practice)", to: "filter(() => true)", tests: ["app/test/demoData.test", "app/test/core.test", "app/test/worked.test"], why: "practice shots raise a drift note" },
+  { app: true, file: "app/src/core/echo.ts", from: 'if (late > ECHO_MS) continue;', to: 'if (late > 0) continue;', tests: ["app/test/echo.test"], why: "tail of its own sentence answered" },
+  { app: true, file: "app/src/core/echo.ts", from: 'return cut && isScrap(rest) ? "" : rest;', to: 'return cut ? "" : rest;', tests: ["app/test/echo.test"], why: "request after an echo lost" },
+  { app: true, file: "app/src/core/keeper.ts", from: 'if (level > -8) heardAt = now;', to: 'heardAt = now;', tests: ["app/test/echo.test"], why: "perfect silence taken for a room" },
+  { app: true, file: "app/src/core/keeper.ts", from: 'this.tries >= MANY ? REST_MS : DEAD_MS', to: 'this.tries >= MANY ? 1e12 : DEAD_MS', tests: ["app/test/echo.test"], why: "keeper gives up" },
+  { app: true, file: "app/src/core/oneVoice.ts", from: 'held = false;\n      arm?.(talkLimit(line, inner.rate));\n      inner.resume?.();', to: 'held = false;', tests: ["app/test/echo.test"], why: "held sentence never goes on" },
 ];
 
 const vitest = (m: Mutant) => spawnSync("npx", ["vitest", "run", ...(m.app ? ["--config", "vitest.app.config.ts"] : []), ...m.tests], { encoding: "utf8", timeout: 120_000 }).status === 0;

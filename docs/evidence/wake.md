@@ -83,3 +83,29 @@ The words after the name were the real loss. Two new sets of 200 spoken golf req
 "Understood" is the right request, or for a score the right read-back. Part of the gain is that questions such as "how do I play this hole?" had no answer before. A wrong action is mostly a score read back wrongly, which is not saved without a yes.
 
 What changed: after the name, two streams write the sentence, one from the name on and one that never stopped, and the one that means something is used. This doubles the work for the few seconds after the name. The effect on the M62's battery and speed has not been measured.
+
+## v0.19.2: it answered itself, and then went deaf
+
+On 25 December the M62 showed the caddy's own sentence as if the golfer had said it, and answered it. Four faults were behind it.
+
+| Fault | What it did | Now |
+|---|---|---|
+| The sound player was let go without being paused, and letting go alone does not stop the sound | "Stop" ended the answer only inside the app. The caddy talked on, and the microphone opened while it did | Paused first, then let go |
+| Words after the name were never checked for echo, and echoes under four words were let through | "Hey Mango, people will argue about the best forever" and "remember that" were answered | Every sentence is compared with what the caddy has just said (`echo.ts`). What the golfer adds after the echo is kept |
+| The microphone opened 0.08 s after the last word | It caught the tail of the sentence | 0.35 s |
+| A dead microphone was looked for after 10 to 15 s, and after one failed restart only after 60 s, then 5 minutes | It seemed to have stopped listening for good | Real sound is checked for every second. No sound for 4 s opens it again, the third try restarts the engine, and it never gives up (`keeper.ts`) |
+
+A name known only by its sound while the caddy speaks now holds the sentence. If nobody goes on, the caddy finishes it.
+
+**Before and after.** The whole app ran in a browser with a pretend microphone and the same random faults for both: dead microphone, engine errors, its own voice, a doubled name.
+
+| 40 rounds | v0.19.1 | v0.19.2 |
+|---|---|---|
+| Answered its own words | 6 | 0 |
+| Answered the next question in the end | 40 | 40 |
+
+The screenshot's two mistakes were played to both versions: v0.19.1 made both, v0.19.2 neither. In the Android code, cutting in works as often as before (47 of 75, 30 of its own lines, 3 false).
+
+**Test it on the phone.** Settings, "Try saying Hey Mango", "Test everything" plays a line, checks that the microphone heard it, and checks that the sound really stops. Run it before a round or a demo.
+
+**Limits.** None of this has run on the M62 yet. Cutting in over a loud caddy still works only about half the time, so the Stop button is the sure way. No real voice has been used in training.

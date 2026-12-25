@@ -17,7 +17,13 @@ export interface HeardSpeaker extends Speaker {
   talking: Signal<boolean>;
   // NHR: the words being spoken now, so the ears do not take the caddy's own words for the golfer's
   line(): string;
+  // NHR: hold the sentence while the golfer may be talking; carryOn finishes it. hold gives false when it cannot be held
+  hold(): boolean;
+  carryOn(): void;
 }
+
+// NHR: a held sentence is given up after this long
+export const HOLD_MS = 20_000;
 
 // NHR: wraps the phone's speaker; a new sentence takes over from the last, and only the newest one can say "finished"
 export function hearSpeaker(inner: Speaker): HeardSpeaker {
@@ -25,6 +31,8 @@ export function hearSpeaker(inner: Speaker): HeardSpeaker {
   const talking = signal(false);
   let settle: (() => void) | null = null;
   let line = "";
+  let held = false;
+  let arm: ((ms: number) => void) | null = null;
   return {
     talking,
     line: () => line,
@@ -36,6 +44,7 @@ export function hearSpeaker(inner: Speaker): HeardSpeaker {
     say(text, lang, done) {
       const mine = turn.next();
       settle?.();
+      held = false;
       line = text;
       talking.set(true);
       let over = false;
@@ -44,14 +53,33 @@ export function hearSpeaker(inner: Speaker): HeardSpeaker {
         over = true;
         clearTimeout(guard);
         if (turn.is(mine)) {
+          held = false;
+          arm = null;
           settle = null;
           talking.set(false);
         }
         done?.();
       };
-      const guard = setTimeout(end, talkLimit(text, inner.rate));
+      let guard = setTimeout(end, talkLimit(text, inner.rate));
+      arm = (ms) => {
+        clearTimeout(guard);
+        guard = setTimeout(end, ms);
+      };
       settle = end;
       inner.say(text, lang, end);
+    },
+    hold() {
+      if (held) return true;
+      if (!settle || !inner.pause?.()) return false;
+      held = true;
+      arm?.(HOLD_MS);
+      return true;
+    },
+    carryOn() {
+      if (!held) return;
+      held = false;
+      arm?.(talkLimit(line, inner.rate));
+      inner.resume?.();
     },
     hush: (ms) => inner.hush?.(ms),
     like: (text) => inner.like?.(text) ?? null,

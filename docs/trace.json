@@ -3217,6 +3217,96 @@
   },
   {
     "tag": "S02",
+    "title": "@S02 the two answers it gave itself on the phone on 25 December are dropped",
+    "file": "app/test/echo.test.ts",
+    "line": 17
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 any tail of any line it can say is dropped, also with letters misheard",
+    "file": "app/test/echo.test.ts",
+    "line": 22
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 what the golfer says straight after the echo is kept",
+    "file": "app/test/echo.test.ts",
+    "line": 40
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the golfer's own words are never dropped: other words, later words, and answers",
+    "file": "app/test/echo.test.ts",
+    "line": 45
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 slips counts the fewest wrong letters anywhere in the line",
+    "file": "app/test/echo.test.ts",
+    "line": 53
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 while sound comes in, however quiet the room, nothing is touched",
+    "file": "app/test/echo.test.ts",
+    "line": 66
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a dead microphone is opened again within five seconds, then the engine is restarted, and it never gives up",
+    "file": "app/test/echo.test.ts",
+    "line": 70
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 perfect silence is a dead microphone, not a quiet room",
+    "file": "app/test/echo.test.ts",
+    "line": 87
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 it leaves the microphone alone while the caddy talks, thinks, or is not meant to listen",
+    "file": "app/test/echo.test.ts",
+    "line": 92
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 an answer that never comes is given up, and a slow engine gets time to load",
+    "file": "app/test/echo.test.ts",
+    "line": 98
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a false alarm goes on from the same place and finishes once",
+    "file": "app/test/echo.test.ts",
+    "line": 115
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a held sentence that nobody comes back to is given up, and a voice that cannot be held says so",
+    "file": "app/test/echo.test.ts",
+    "line": 126
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the player is paused before it is let go, because letting go alone does not stop the sound",
+    "file": "app/test/echo.test.ts",
+    "line": 139
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a good phone passes, and each fault is named",
+    "file": "app/test/echo.test.ts",
+    "line": 164
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 both test lines are in the caddy's own recordings",
+    "file": "app/test/echo.test.ts",
+    "line": 171
+  },
+  {
+    "tag": "S02",
     "title": "@S02 works out sums, and checks a claim instead of agreeing",
     "file": "app/test/gauntlet.test.ts",
     "line": 20
@@ -3553,7 +3643,7 @@
   },
   {
     "tag": "S02",
-    "title": "@S02 perfect silence, no messages, and a voice without words are each noticed; a quiet course is not",
+    "title": "@S02 a voice that never becomes words is noticed; a quiet course, and waiting for the name, are not",
     "file": "app/test/revive.test.ts",
     "line": 39
   },
@@ -3561,13 +3651,13 @@
     "tag": "S02",
     "title": "@S02 it does not restart over and over when that does not help",
     "file": "app/test/revive.test.ts",
-    "line": 47
+    "line": 45
   },
   {
     "tag": "S02",
-    "title": "@S02 a stuck engine is reported while listening, and never after the microphone was closed",
+    "title": "@S02 talk without words is reported while listening, and never after the microphone was closed",
     "file": "app/test/revive.test.ts",
-    "line": 53
+    "line": 51
   },
   {
     "tag": "S02",

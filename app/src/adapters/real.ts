@@ -182,6 +182,8 @@ export const speaker: Speaker = {
   hush(ms: number): void {
     calm.hush(ms);
   },
+  pause: () => calm.pause(),
+  resume: () => calm.resume(),
   stop() {
     said++;
     calm.stop();
