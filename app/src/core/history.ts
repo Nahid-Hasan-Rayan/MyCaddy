@@ -32,6 +32,24 @@ export function toPast(r: Round, course: string, order: number[], cards: Map<str
   };
 }
 
+// NHR: put a corrected score into a kept round; the same round is fixed in the list of full rounds behind the estimate
+export function amend<R extends { ts: number; gross: number; holes: number }>(past: PastRound[], full: R[], id: string, playerId: string, hole: number, strokes: number | null): { past: PastRound[]; full: R[] } {
+  const r = past.find((x) => x.id === id);
+  const i = r ? r.order.indexOf(hole) : -1;
+  if (!r || i < 0 || !r.strokes[playerId]) return { past, full };
+  const line = r.strokes[playerId]!.map((x, k) => (k === i ? strokes : x));
+  const me = r.players.find((p) => p.me)?.id === playerId;
+  // NHR: putts that no longer fit under the new score are dropped, not guessed
+  const putts = me && r.putts[i] != null && (strokes === null || r.putts[i]! >= strokes) ? r.putts.map((x, k) => (k === i ? null : x)) : r.putts;
+  const next = past.map((x) => (x === r ? { ...r, strokes: { ...r.strokes, [playerId]: line }, putts } : x));
+  if (!me) return { past: next, full };
+  const others = full.filter((x) => Math.abs(x.ts - r.ts) > 5000);
+  if (line.some((x) => x == null)) return { past: next, full: others };
+  const was = full.find((x) => Math.abs(x.ts - r.ts) <= 5000);
+  const row = { ...(was ?? {}), ts: was?.ts ?? r.ts, gross: line.reduce<number>((a, b) => a + b!, 0), holes: r.order.length } as R;
+  return { past: next, full: [...others, row].sort((a, b) => a.ts - b.ts) };
+}
+
 const mine = (r: PastRound) => r.strokes[r.players.find((p) => p.me)?.id ?? "p1"] ?? [];
 
 // NHR: a statistic with the count behind it, or null when nothing was recorded

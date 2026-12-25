@@ -32,3 +32,5 @@ So a new mistake of this kind in this code had about an even chance of being not
 ## v0.19.2
 
 Five more were planted in the code that keeps the caddy from answering itself and from going deaf. All five are caught, which makes 130.
+
+Twelve more were planted in the group lobby and the card reader. Eleven were caught at once. The twelfth, a rude name shown on the public board, was not, so a test was written for it. That makes 142. The last full run of the list was for v0.19.1. The 17 added since were run on their own.

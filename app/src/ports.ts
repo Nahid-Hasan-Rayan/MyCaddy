@@ -108,8 +108,24 @@ export interface Calls {
   take(): unknown[];
 }
 
+// NHR: one photo of a paper scorecard, already turned the right way up and made small enough to read; the file is deleted by done()
+export interface Photo {
+  uri: string;
+  width: number;
+  height: number;
+  // NHR: one part of it, as a JPEG file's bytes; it may come back smaller, but with the same shape
+  jpeg(part: { originX: number; originY: number; width: number; height: number }): Promise<Uint8Array>;
+  done(): void;
+}
+// NHR: the camera and the photo picker; null when the golfer goes back, "denied" when the camera is not allowed
+export interface Camera {
+  take(): Promise<Photo | "denied" | null>;
+  pick(): Promise<Photo | "denied" | null>;
+}
+
 // NHR: ports type
 export interface Ports {
+  camera?: Camera;
   clock: Clock;
   gps: Gps;
   store: Store;

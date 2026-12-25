@@ -22,6 +22,8 @@ const BURST = 30;
 const REFILL = 2;
 // NHR: max message
 export const MAX_MESSAGE = 64 * 1024;
+// NHR: how often one address may read the lobby board in a minute; the app asks four times
+export const BOARD_PER_MINUTE = 60;
 
 // NHR: client address for rate limits; only the entry added by our own proxy is trusted,
 // because anything to its left was written by the client and can be spoofed
@@ -44,7 +46,25 @@ export async function startRelay(opt: StartOptions) {
   const maxAll = opt.maxConnections ?? 2000;
   let open = 0;
   let relayRef: Relay | undefined;
+  const reads = new Map<string, { n: number; since: number }>();
+  const mayRead = (address: string) => {
+    const t = Date.now();
+    if (reads.size > 5000) for (const [a, r] of reads) if (t - r.since > 60_000) reads.delete(a);
+    const r = reads.get(address);
+    if (!r || t - r.since > 60_000) {
+      reads.set(address, { n: 1, since: t });
+      return true;
+    }
+    return ++r.n <= BOARD_PER_MINUTE;
+  };
   const http = createServer((req, res) => {
+    const url = (req.url ?? "").split("?");
+    if (req.method === "GET" && url[0] === "/board") {
+      if (!mayRead(addressOf(req))) return void res.writeHead(429).end();
+      const course = /^course=([a-z0-9-]{1,40})$/.exec(url[1] ?? "")?.[1];
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+      return void res.end(JSON.stringify(relayRef?.board(course) ?? { playing: 0, ready: 0, open: [] }));
+    }
     if (req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ ok: true, uptime: Math.round((Date.now() - started) / 1000), ...relayRef?.stats(), ...server }));

@@ -1,7 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // lobbyClient.ts: talks to the relay, reconnects on its own, and resends this phone's scores after every reconnect
-import { parseServer, type ClientMsg, type ScoreEvent } from "../../../contracts/src";
-import { IDLE, approveLocal, reduce, restore, save, snapshot, type LobbyState, type Saved } from "./lobby";
+import { parseServer, type ClientMsg, type Listing, type ScoreEvent } from "../../../contracts/src";
+import { IDLE, approveLocal, isFull, reduce, restore, save, snapshot, type LobbyState, type Saved } from "./lobby";
 
 // NHR: one websocket, as small as the client needs
 export interface Socket {
@@ -14,6 +14,24 @@ export interface SocketHandlers {
   message(text: string): void;
   closed(): void;
 }
+// NHR: a keystore that fails (it happens after a restore or an update) must not stop a group: the value then lives until the app closes
+export function sturdy(v: Vault): Vault {
+  const kept = new Map<string, string>();
+  return {
+    async get(k) {
+      if (kept.has(k)) return kept.get(k)!;
+      try { return await v.get(k); } catch { return null; }
+    },
+    async set(k, value) {
+      try { await v.set(k, value); kept.delete(k); } catch { kept.set(k, value); }
+    },
+    async del(k) {
+      kept.delete(k);
+      try { await v.del(k); } catch {}
+    },
+  };
+}
+
 // NHR: dial type; the real one wraps the phone's WebSocket, tests use the ws package
 export type Dial = (url: string, h: SocketHandlers) => Socket;
 
@@ -57,7 +75,7 @@ const TOKEN = "mycaddy-lobby-token";
 const DEVICE = "mycaddy-device-id";
 const BATCH = 200;
 
-type Intent = { kind: "none" } | { kind: "create" } | { kind: "join"; code: string } | { kind: "resume" };
+type Intent = { kind: "none" } | { kind: "create" } | { kind: "join"; code: string } | { kind: "ask"; ref: string } | { kind: "resume" };
 
 // NHR: lobby client
 export class LobbyClient {
@@ -82,19 +100,20 @@ export class LobbyClient {
     this.h.changed(next);
   }
 
-  // NHR: one random device id per install, so a dropped phone gets its own place back
-  private async deviceId(): Promise<string> {
-    const have = await this.d.vault.get(DEVICE);
-    if (have) return have;
+  // NHR: one random id per group, so a dropped phone gets its own place back, and two organisers cannot tell it is the same phone
+  private async deviceId(group: string): Promise<string> {
+    const [have, forGroup] = ((await this.d.vault.get(DEVICE)) ?? "").split("|");
+    if (have && (forGroup === undefined || forGroup === group)) return have;
     const id = this.d.randomHex(16);
-    await this.d.vault.set(DEVICE, id);
+    await this.d.vault.set(DEVICE, `${id}|${group}`);
     return id;
   }
 
   // NHR: organiser opens a lobby
-  async create(name: string, mode: "play" | "competition", holes: 9 | 18) {
+  async create(name: string, mode: "play" | "competition", holes: 9 | 18, course: string | null = null, listing: Listing | null = null) {
     this.stop();
-    this.set({ ...IDLE, role: "organiser", myName: name, mode, holes, createdAt: this.d.now() });
+    const t = this.d.now();
+    this.set({ ...IDLE, role: "organiser", myName: name, mode, holes, createdAt: t, since: t, course, listing });
     this.intent = { kind: "create" };
     this.dialNow();
   }
@@ -102,9 +121,30 @@ export class LobbyClient {
   // NHR: player asks to join with a code
   async join(code: string, name: string) {
     this.stop();
-    this.set({ ...IDLE, role: "player", myName: name, code });
+    this.set({ ...IDLE, role: "player", myName: name, code, since: this.d.now() });
     this.intent = { kind: "join", code };
     this.dialNow();
+  }
+
+  // NHR: ask to join a group seen on the lobby board; its invite code comes only once the organiser says yes
+  async ask(ref: string, name: string) {
+    this.stop();
+    this.set({ ...IDLE, role: "player", myName: name, ref, since: this.d.now() });
+    this.intent = { kind: "ask", ref };
+    this.dialNow();
+  }
+
+  // NHR: put the group on the lobby board, or take it off; sent again after every reconnect
+  open(listing: Listing | null) {
+    if (this.s.role !== "organiser") return;
+    this.set({ ...this.s, listing, spots: listing ? this.s.spots : 0 });
+    this.out({ t: "open", listing });
+  }
+
+  // NHR: take a player out of the group
+  remove(playerId: string) {
+    if (this.s.role !== "organiser" || playerId === this.s.myId) return;
+    this.out({ t: "remove", playerId });
   }
 
   // NHR: carry on after the app was closed
@@ -115,6 +155,7 @@ export class LobbyClient {
     this.set(s);
     if (s.role === "organiser" && s.lobbyId && (await this.d.vault.get(TOKEN))) this.intent = { kind: "resume" };
     else if (s.role === "player" && s.code) this.intent = { kind: "join", code: s.code };
+    else if (s.role === "player" && s.ref) this.intent = { kind: "ask", ref: s.ref };
     else return;
     this.dialNow();
   }
@@ -125,7 +166,7 @@ export class LobbyClient {
 
   // NHR: organiser lets a player in or turns them away
   approve(playerId: string, ok: boolean) {
-    if (this.s.role !== "organiser") return;
+    if (this.s.role !== "organiser" || (ok && isFull(this.s))) return;
     this.set(approveLocal(this.s, playerId, ok));
     this.out({ t: "approve", playerId, ok });
   }
@@ -144,6 +185,8 @@ export class LobbyClient {
 
   // NHR: leave the lobby; scores stay on the phone
   async leave() {
+    // NHR: said before hanging up, so the seat is free at once
+    this.out({ t: "leave" });
     this.stop();
     await this.d.vault.del(TOKEN);
     this.set(IDLE);
@@ -215,13 +258,15 @@ export class LobbyClient {
 
   private async hello() {
     const i = this.intent;
-    if (i.kind === "create") return this.out({ t: "create", name: this.s.myName, mode: this.s.mode, holes: this.s.holes });
-    if (i.kind === "join") return this.out({ t: "join", code: i.code, name: this.s.myName, deviceId: await this.deviceId() });
+    if (i.kind === "create") return this.out({ t: "create", name: this.s.myName, mode: this.s.mode, holes: this.s.holes, ...(this.s.course ? { course: this.s.course } : {}) });
+    if (i.kind === "join") return this.out({ t: "join", code: i.code, name: this.s.myName, deviceId: await this.deviceId(i.code) });
+    if (i.kind === "ask") return this.out({ t: "ask", ref: i.ref, name: this.s.myName, deviceId: await this.deviceId(i.ref) });
     if (i.kind === "resume") {
       const token = await this.d.vault.get(TOKEN);
       const snap = snapshot(this.s, this.h.all());
       if (!token || !snap || !this.s.lobbyId || !this.s.code) return this.set({ ...this.s, phase: "failed", error: "DENIED" });
       this.out({ t: "resume", lobbyId: this.s.lobbyId, code: this.s.code, organiserToken: token, snapshot: snap });
+      if (this.s.listing) this.out({ t: "open", listing: this.s.listing });
       this.resend();
     }
   }
@@ -240,9 +285,15 @@ export class LobbyClient {
       await this.d.vault.set(TOKEN, m.organiserToken);
       this.intent = { kind: "resume" };
     }
+    if (m.t === "approved" && m.code && this.intent.kind === "ask") {
+      const [id] = ((await this.d.vault.get(DEVICE)) ?? "").split("|");
+      await this.d.vault.set(DEVICE, `${id}|${m.code}`);
+      this.intent = { kind: "join", code: m.code };
+    }
     this.set(reduce(this.s, m));
     const now = this.s.phase;
     // NHR: once inside, send everything this phone holds; the relay drops repeats by id
+    if (m.t === "created" && this.s.listing) this.out({ t: "open", listing: this.s.listing });
     if (m.t === "created" || (m.t === "approved" && m.playerId === this.s.myId && before !== "denied")) this.resend();
     // NHR: these end the lobby for this phone, so stop dialling
     if (now === "denied" || now === "expired" || now === "failed") {
@@ -251,6 +302,6 @@ export class LobbyClient {
       this.set({ ...s, link: "offline" });
     }
     // NHR: a relay that has not been rebuilt yet; drop the link and try again after a pause
-    if (m.t === "error" && m.code === "UNKNOWN_LOBBY" && this.s.role === "player" && this.intent.kind === "join") this.sock?.close();
+    if (m.t === "error" && m.code === "UNKNOWN_LOBBY" && this.s.role === "player" && this.intent.kind !== "none") this.sock?.close();
   }
 }

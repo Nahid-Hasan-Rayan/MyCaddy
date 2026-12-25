@@ -1,6 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // lobby.ts: lobby state, invite codes and the mapping between phone events and relay events; no sockets here
-import { RULES, type ScoreEvent, type ServerMsg, type ErrorCode, type Snapshot } from "../../../contracts/src";
+import { RULES, publicName, type BoardEntry, type Listing, type Tag, type ScoreEvent, type ServerMsg, type ErrorCode, type Snapshot } from "../../../contracts/src";
 import type { StoredEvent } from "../ports";
 
 // NHR: role type
@@ -43,13 +43,26 @@ export interface LobbyState {
   devices: Record<string, string>;
   names: Record<string, string>;
   error: ErrorCode | null;
+  // NHR: when this phone started or joined the group, to tell this round's group from the last one's
+  since: number | null;
+  course: string | null;
+  // NHR: the group's name on the lobby board, for a golfer who asked from there
+  ref: string | null;
+  // NHR: what the organiser put on the board, and how many places the relay says are left
+  listing: Listing | null;
+  spots: number | null;
+  // NHR: true when the organiser took this player out after letting them in
+  removed: boolean;
 }
 
 // NHR: empty lobby
 export const IDLE: LobbyState = {
   phase: "idle", role: "player", link: "offline", lobbyId: null, code: null, inviteUrl: null, expiresAt: null, createdAt: null,
-  myId: null, myName: "", mode: "play", holes: 18, lock: null, members: [], requests: [], devices: {}, names: {}, error: null,
+  myId: null, myName: "", mode: "play", holes: 18, lock: null, members: [], requests: [], devices: {}, names: {}, error: null, since: null, course: null, ref: null, listing: null, spots: null, removed: false,
 };
+
+// NHR: a group was started or asked for, and the server has not answered yet; it sleeps when nobody plays, so this can take a minute
+export const reaching = (s: LobbyState): boolean => s.phase === "idle" && s.since !== null && s.error === null;
 
 const CODE = new RegExp(`^[${RULES.codeAlphabet}]{${RULES.codeLength}}$`);
 
@@ -90,16 +103,24 @@ export function reduce(s: LobbyState, m: ServerMsg): LobbyState {
       return { ...s, phase: "waiting", myId: m.playerId, error: null };
     }
     case "approved":
-      if (m.playerId === s.myId && s.role === "player") return { ...s, phase: "in", error: null };
+      if (m.playerId === s.myId && s.role === "player") return { ...s, phase: "in", code: m.code ?? s.code, error: null };
       return s;
     case "denied":
-      if (m.playerId === s.myId && s.role === "player") return { ...s, phase: "denied" };
+      if (m.playerId === s.myId && s.role === "player") return { ...s, phase: "denied", removed: s.phase === "in" };
       return { ...s, requests: s.requests.filter((r) => r.playerId !== m.playerId) };
     case "state": {
       const names = { ...s.names };
       for (const p of m.players) names[p.id] = p.name;
       const ids = new Set(m.players.map((p) => p.id));
-      return { ...s, members: m.players, lock: m.lock, names, requests: s.requests.filter((r) => !ids.has(r.playerId)) };
+      // NHR: a player who was here and has gone must not be brought back when the relay is rebuilt
+      const gone = new Set(s.members.map((p) => p.id).filter((id) => !ids.has(id)));
+      const devices = Object.fromEntries(Object.entries(s.devices).filter(([id]) => !gone.has(id)));
+      return { ...s, members: m.players, lock: m.lock, names, devices, requests: s.requests.filter((r) => !ids.has(r.playerId)) };
+    }
+    case "listed": {
+      // NHR: no places left because the group is full keeps the listing, so it opens again when someone leaves; otherwise it has run out
+      const full = !!s.listing && s.members.length + s.listing.guests >= s.listing.size;
+      return { ...s, spots: m.spots, listing: m.spots || full ? s.listing : null };
     }
     case "events":
       return s;
@@ -110,7 +131,7 @@ export function reduce(s: LobbyState, m: ServerMsg): LobbyState {
 
 function onError(s: LobbyState, code: ErrorCode): LobbyState {
   if (code === "EXPIRED") return { ...s, phase: "expired", error: code };
-  if (code === "DENIED" && s.phase === "waiting") return { ...s, phase: "denied", error: code };
+  if (code === "DENIED" && s.role === "player" && (s.phase === "waiting" || s.phase === "idle")) return { ...s, phase: "denied", error: code };
   // NHR: the relay refused the organiser's token, so this lobby cannot be rebuilt
   if (code === "DENIED" && s.role === "organiser") return { ...s, phase: "failed", error: code };
   // NHR: after a relay restart a known lobby is briefly unknown until the organiser resumes it; keep trying
@@ -129,15 +150,22 @@ export function approveLocal(s: LobbyState, playerId: string, ok: boolean): Lobb
 
 // NHR: plain words for each connection problem, shown on the lobby screen
 export function explain(s: LobbyState): string | null {
-  if (s.phase === "denied") return "The organiser did not let you in.";
+  if (s.phase === "denied") return s.removed ? "The organiser took you out of the group. Your scores are still on this phone." : "The organiser did not let you in.";
   if (s.phase === "expired") return "This lobby has expired. Your scores are still on this phone.";
-  if (s.phase === "failed" && s.error === "CAP") return "This lobby already has four players.";
+  if (s.phase === "failed" && s.error === "CAP") return "This group already has four players.";
+  if (s.phase === "failed" && s.ref) return "That group is not looking for players any more.";
   if (s.phase === "failed") return "No lobby has that code. Check it and try again.";
   if (s.error === "RATE") return "Too many tries. Wait a minute and try again.";
   if (s.phase === "in" && s.link !== "online") return "Reconnecting. Scores are saved here and will be sent when the link is back.";
   if (s.error === "UNKNOWN_LOBBY") return "Waiting for the organiser to reconnect the lobby.";
   return null;
 }
+
+// NHR: whether the group and this round belong together: a round that ended before the group began must never be sent to it
+export const sameRound = (s: Pick<LobbyState, "since">, round: { ended: boolean; endedAt?: number } | null): boolean =>
+  !!round && (!round.ended || (s.since !== null && round.endedAt !== undefined && s.since < round.endedAt));
+// NHR: how long a phone stays in the group after its round ended, so the last scores reach everyone
+export const STAY_MS = 120_000;
 
 // NHR: which local player each lobby player is; me maps to my lobby id, others get a "lobby-" prefix
 export interface IdMap {
@@ -185,7 +213,7 @@ export function snapshot(s: LobbyState, events: ScoreEvent[]): Snapshot | null {
     players.push({ id, name: s.names[id] ?? id, deviceId, approved: true });
   }
   const sorted = [...events].sort((a, b) => a.ts - b.ts);
-  return { mode: s.mode, holes: s.holes, lock: s.lock, createdAt: s.createdAt, expiresAt: s.expiresAt, players: players.slice(0, RULES.maxPlayers), events: sorted.slice(-RULES.maxBatch) };
+  return { mode: s.mode, holes: s.holes, lock: s.lock, createdAt: s.createdAt, expiresAt: s.expiresAt, players: players.slice(0, RULES.maxPlayers), events: sorted.slice(-RULES.maxBatch), ...(s.course ? { course: s.course } : {}) };
 }
 
 // NHR: what is kept on the phone between app launches; the organiser token is kept apart in the keystore
@@ -197,3 +225,37 @@ export function save(s: LobbyState): Saved {
 }
 // NHR: restore
 export const restore = (v: Saved): LobbyState => ({ ...IDLE, ...v, link: "offline" });
+
+// NHR: tee-off choices for an open group: now, or a time a little ahead, rounded to five minutes
+export const TEE_IN = [0, 30, 60, 120] as const;
+// NHR: tee off at
+export const teeOffAt = (minutes: number, now: number): number | null => (minutes === 0 ? null : Math.ceil((now + minutes * 60_000) / 300_000) * 300_000);
+
+const clock = (t: number) => {
+  const d = new Date(t);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+// NHR: tag words
+export const TAG_WORDS: Record<Tag, string> = { relaxed: "Relaxed", steady: "Steady pace", learning: "Still learning", quick: "Quick round" };
+// NHR: one line about an open group
+export function about(e: BoardEntry, now: number): string {
+  const when = e.teeOff === null || e.teeOff <= now ? "ready now" : `tee off ${clock(e.teeOff)}`;
+  return [`${when[0]!.toUpperCase()}${when.slice(1)}`, `${e.holes} holes`, e.mode === "competition" ? "Competition" : e.tag ? TAG_WORDS[e.tag] : null].filter(Boolean).join(", ");
+}
+const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+// NHR: the board in two short lines for the screen
+export function boardLines(playing: number, ready: number, open: number): { now: string; looking: string } {
+  return {
+    now: playing || ready ? [playing ? `${n(playing, "group", "groups")} playing now` : "", ready ? `${n(ready, "group", "groups")} getting ready` : ""].filter(Boolean).join(", ") : "No groups out right now",
+    looking: open ? `${n(open, "group is", "groups are")} looking for players` : "No group is looking for players",
+  };
+}
+// NHR: the board out loud
+export function sayBoard(b: { playing: number; open: BoardEntry[] }, ms: boolean): string {
+  const first = b.open[0];
+  if (ms) return `${b.playing} kumpulan sedang bermain. ${first ? `${b.open.length} kumpulan mencari pemain. ${first.host} ada ${first.spots} tempat.` : "Tiada kumpulan mencari pemain."}`;
+  const now = b.playing ? `${n(b.playing, "group is", "groups are")} playing now.` : "No groups are playing right now.";
+  return `${now} ${first ? `${n(b.open.length, "group is", "groups are")} looking for players. ${first.host} has room for ${first.spots}.` : "No group is looking for players."}`;
+}
+// NHR: what strangers will see as the organiser's name
+export const shownOnBoard = publicName;

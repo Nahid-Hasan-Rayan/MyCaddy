@@ -2,7 +2,7 @@
 // relaySocket.ts: the phone's WebSocket and keystore behind the lobby client's small interfaces
 import * as SecureStore from "expo-secure-store";
 import { getRandomBytes } from "expo-crypto";
-import type { Dial, Vault } from "../core/lobbyClient";
+import { sturdy, type Dial, type Vault } from "../core/lobbyClient";
 
 // NHR: only secure websockets leave the phone; plain ws is allowed for a laptop relay on the same network
 export function relayUrlOk(url: string): boolean {
@@ -35,11 +35,11 @@ export const dial: Dial = (url, h) => {
 };
 
 // NHR: keystore values readable only while the phone is unlocked and never backed up to another device
-export const vault: Vault = {
+export const vault: Vault = sturdy({
   get: (k) => SecureStore.getItemAsync(k),
   set: (k, v) => SecureStore.setItemAsync(k, v, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
   del: (k) => SecureStore.deleteItemAsync(k),
-};
+});
 
 // NHR: random hex
 export const randomHex = (bytes: number) => Array.from(getRandomBytes(bytes), (b) => b.toString(16).padStart(2, "0")).join("");

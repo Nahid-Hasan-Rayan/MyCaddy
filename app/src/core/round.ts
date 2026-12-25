@@ -25,6 +25,7 @@ export interface Round {
   players: Player[];
   current: number;
   ended: boolean;
+  endedAt?: number;
 }
 
 const NR = -1;

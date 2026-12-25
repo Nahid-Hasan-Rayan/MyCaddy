@@ -37,3 +37,15 @@ A deep Q-network needs many recorded or simulated shots from this golfer, which 
 Averaging helps slowly, because one second's GPS error looks much like the next. Up to v0.19.0 the engine counted one more independent reading for every 5 s of standing still. For an error that fades with a 5 s time constant that is too generous: with 5 m reported accuracy, 10 s of waiting claimed 2.0 m when the error is really 2.45 m. `effectiveFixes` now uses the exact variance of a mean of such readings, and a test compares it with 20,000 simulated golfers (within 2%). On today's community map the whole give-or-take moves by about 0.1 m at most, because the map error of 8 m dominates. On a surveyed map it is up to about 0.3 m.
 
 The 5 s itself is an assumption. If the M62's error fades more slowly, the margin is still too small, so the distance trial should log fixes at one marked point for ten minutes and measure it. The cap of four readings and the 2 m floor stay as a guard until then.
+
+## D13. The app's own reader for paper cards
+Google's ML Kit reads text on the phone, but its terms say that it sends usage metrics to Google, and it does not promise handwriting. That does not fit "nothing leaves the phone". The app therefore has a small network of its own (93 KB), trained on the MNIST digits drawn into scorecard boxes. The golfer marks four corners, which replaces the hardest and least reliable step, finding the table. A box below 90% certainty, or a score far from par, has to be looked at.
+
+## D14. The lobby board holds no free text
+Apple's and Google's rules for content from users ask for filtering, reporting, blocking and terms. The board avoids most of that by offering choices only: course, time, size, kind of round. The one free part, the shown name, is reduced to letters and checked against a short word list. Golfers can hide a group, organisers can turn away and remove. There is no way to report someone to us yet, which a public release in a store would need.
+
+## D15. Asking takes no seat
+Before v0.20.0 a waiting request took one of the four seats, so three strangers could have blocked a group. Now only players who were let in take a seat, six can wait, and the board gives a reference that works only while the group is open. The invite code reaches a golfer from the lobby only with the organiser's yes. Each group gets a new device id, so two organisers cannot tell that the same phone was in both.
+
+## D16. What the counts mean
+"Playing now" counts groups connected through the relay with at least one score and a phone heard in the last 20 minutes. Groups on one phone never touch the server, so they are not counted, and the screen says so.

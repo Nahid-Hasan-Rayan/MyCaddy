@@ -6,6 +6,8 @@
 | ONNX Runtime (inside sherpa-onnx) | The maths behind it | MIT |
 | Kroko ASR, streaming English, August 2025 (Banafo) | Turns English speech into text | **To confirm.** Sources disagree: a mirror lists the community models as CC BY-SA 4.0, and older pages of the authors say free for non-commercial use with a paid licence for commercial use |
 | melspectrogram and speech_embedding (Google, as packaged by openWakeWord 0.5.1) | The first layers that turn sound into numbers, inside `words/wake.bin` | Apache 2.0 |
+| jpeg-js 0.4.4 (Eugene Ware and others) | Opens the photo of a paper card | BSD 3-Clause, with parts under Apache 2.0 |
+| MNIST digits (LeCun, Cortes, Burges) | Taught the card reader handwriting. Not shipped, except six test cards drawn with them | CC BY-SA 3.0 |
 | ESC-10 clips (K. J. Piczak and Freesound authors) | Outdoor sounds the detector was taught to ignore. Not shipped | CC BY |
 | CLINC150 (Larson and others, 2019) | 1,549 everyday sentences, as examples of what is not a golf request, in `tools/brain/offtopic.json`. 2,020 others were used only for measuring | CC BY 3.0 |
 | Computer-made voices: LibriTTS-R, VCTK, CMU Arctic and L2-ARCTIC speakers through Piper and VITS | Taught the detector the name in about a thousand voices. Not shipped | LibriTTS-R and VCTK CC BY 4.0, CMU Arctic free. **L2-ARCTIC is CC BY-NC 4.0** |
