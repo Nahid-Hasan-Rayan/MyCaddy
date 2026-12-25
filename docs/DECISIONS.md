@@ -32,3 +32,8 @@ Rounds, statistics and estimates are worked out on the phone. A group plays on o
 
 ## D11. Expected strokes instead of a trained shot policy
 A deep Q-network needs many recorded or simulated shots from this golfer, which do not exist yet. The caddy's call compares a small set of clubs and aims by expected strokes on the map, which can be checked by hand and explained. Its spread for each club already comes from the golfer's own shots. The same states, actions and costs could later serve as a simulator and as the baseline a trained policy has to beat.
+
+## D12. The margin shrinks only as fast as the error does
+Averaging helps slowly, because one second's GPS error looks much like the next. Up to v0.19.0 the engine counted one more independent reading for every 5 s of standing still. For an error that fades with a 5 s time constant that is too generous: with 5 m reported accuracy, 10 s of waiting claimed 2.0 m when the error is really 2.45 m. `effectiveFixes` now uses the exact variance of a mean of such readings, and a test compares it with 20,000 simulated golfers (within 2%). On today's community map the whole give-or-take moves by about 0.1 m at most, because the map error of 8 m dominates. On a surveyed map it is up to about 0.3 m.
+
+The 5 s itself is an assumption. If the M62's error fades more slowly, the margin is still too small, so the distance trial should log fixes at one marked point for ten minutes and measure it. The cap of four readings and the 2 m floor stay as a guard until then.

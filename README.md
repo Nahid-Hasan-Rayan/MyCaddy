@@ -6,8 +6,8 @@
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-655%20passing-0a5a45">
-  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-54%2F54-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-688%20passing-0a5a45">
+  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-125%2F125-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
   <img alt="Offline first" src="https://img.shields.io/badge/offline-first-ff5a4a">
@@ -148,10 +148,10 @@ Never used in any mode: elevation, slope, "plays like" distances, measured wind,
 
 <p align="center"><img src="docs/media/anim-give-or-take.svg" width="720" alt="Animated: the margin narrows as fixes are averaged"></p>
 
-Phone GPS errors stay correlated for about 5 s, so ten fixes one second apart are worth far fewer than ten independent readings. With $r_{68}$ the 68% radius the phone reports, $n$ fixes and interval $\Delta t$:
+The engine assumes that phone GPS errors stay correlated for about 5 s, which is still to be checked on the phone, so ten fixes one second apart are worth far fewer than ten independent readings. With $r_{68}$ the 68% radius the phone reports, $n$ fixes and interval $\Delta t$:
 
 $$
-n_\text{eff} = \min\!\left(4,\; 1 + \frac{(n-1)\,\Delta t}{5\,\text{s}}\right), \qquad
+n_\text{eff} = \min\!\left(4,\; \frac{n}{1 + 2\sum_{k=1}^{n-1}\left(1-\frac{k}{n}\right)e^{-k\,\Delta t/5\,\text{s}}}\right), \qquad
 \sigma_\text{gps} = \max\!\left(2\,\text{m},\; \frac{r_{68}/\sqrt{-2\ln 0.32}}{\sqrt{n_\text{eff}}}\right)
 $$
 
@@ -246,6 +246,11 @@ flowchart LR
 - **One honest lesson.** "What should I work on?" answers from your own shots, or says there are too few.
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
+
+**New in v0.19.1: proof**
+
+- **An honest margin while you wait.** Standing still for 2 to 15 seconds used to shrink the GPS part of the give-or-take up to about half a metre too fast. It now follows the error it assumes exactly (`docs/DECISIONS.md`, D12).
+- **The caddy's call is checked by hand.** 30 worked cases, and 71 more planted bugs that the tests must notice (`docs/evidence/planted-bugs.md`).
 
 **New in v0.19.0: a caddie, not a rangefinder**
 
@@ -408,13 +413,13 @@ The demo walk maps a real walk onto the real hole. With $L$ the hole length and 
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 655 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 688 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never saves a score without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
 | No voice recording is kept | every enrolment and identification clip deleted after measuring | 0 left | `app/test/voiceId.test.ts` |
 | Compass walk turns with the golfer | turning right moves you off the line, turning round walks you back | all pass | `app/test/fieldWalk.test.ts` |
-| Tests catch real mistakes | 54 planted bugs (mutation testing) | 54 caught | `npm run quality:mutate` |
+| Tests catch real mistakes | 125 planted bugs (mutation testing), 70 of them in app code | 125 caught; before tests were written for them, 10 of the last 19 were | `npm run quality:mutate`, `docs/evidence/planted-bugs.md` |
 | No invented numbers | 500 fuzzed model replies through the number guard | 0 got through | `tools/fuzz` |
 | No message leaks past the rules | every message type × mode × device flag | 0 leaks | `engine/test/rules.audit.test.ts` |
 | No lost scores in a group | 4 simulated phones, a dropped phone and a relay restart, against the real relay | 0 lost | `app/test/lobby.e2e.test.ts` |

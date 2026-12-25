@@ -11,6 +11,8 @@ export interface Mutant {
   to: string;
   tests: string[];
   why: string;
+  // NHR: app code has its own test settings
+  app?: true;
 }
 
 // NHR: mutants
@@ -38,7 +40,8 @@ export const mutants: Mutant[] = [
   { file: "tools/pack/canonical.ts", from: "const { signature: _signature, ...rest } = pack;", to: "const rest = pack;", tests: ["tools/pack"], why: "signature included in signed bytes" },
   { file: "tools/pack/validate.ts", from: "if (area(z.polygon) < 1)", to: "if (area(z.polygon) < 0)", tests: ["tools/pack"], why: "zero-area hazards accepted" },
   { file: "contracts/src/relay.ts", from: "joinAttemptsPerMinute: 10,", to: "joinAttemptsPerMinute: 11,", tests: ["server/relay/test/relay"], why: "join rate limit" },
-  { file: "engine/src/gps.ts", from: "return Math.min(MAX_EFFECTIVE, 1 + spanS / CORRELATION_S);", to: "return fixes;", tests: ["engine/test/gps"], why: "fixes treated as independent" },
+  { file: "engine/src/gps.ts", from: "return Math.min(MAX_EFFECTIVE, Math.max(1, n / shared));", to: "return fixes;", tests: ["engine/test/gps"], why: "fixes treated as independent" },
+  { file: "engine/src/gps.ts", from: "Math.max(1, n / shared)", to: "1 + ((n - 1) * intervalS) / CORRELATION_S", tests: ["engine/test/gps"], why: "margin shrinks faster than the error does" },
   { file: "engine/src/gps.ts", from: "return Math.max(GPS_FLOOR_M, one / Math.sqrt(effectiveFixes(fixes, intervalS)));", to: "return one / Math.sqrt(effectiveFixes(fixes, intervalS));", tests: ["engine/test/gps"], why: "GPS floor removed" },
   { file: "engine/src/gps.ts", from: "const pin = i.pinMarked ? PIN_MARKED_M : PIN_GUESS_M;", to: "const pin = 0;", tests: ["engine/test/gps"], why: "pin error ignored" },
   { file: "engine/src/green.ts", from: "return fromMeters(mean, cx / (3 * area), cy / (3 * area));", to: "return mean;", tests: ["engine/test/green"], why: "vertex mean instead of area centroid" },
@@ -69,21 +72,100 @@ export const mutants: Mutant[] = [
   { file: "tools/pack/layout.ts", from: "if (row.waterSeen !== undefined && row.waterSeen !== hasWater)", to: "if (false)", tests: ["tools/pack/layout"], why: "scorecard water check disabled" },
   { file: "server/relay/src/relay.ts", from: "|| this.totalEvents >= MAX_TOTAL_EVENTS)", to: ")", tests: ["server/relay/test/relay"], why: "no whole-relay event cap" },
   { file: "server/relay/src/server.ts", from: "list[list.length - trustedHops]", to: "list[0]", tests: ["server/relay/test/address"], why: "spoofable left-most address" },
+  { app: true, file: "app/src/core/shot.ts", from: "for (const h of hazards) if (inside(x, y, h)) return h.type;\n    if (inside(x, y, green)) return \"green\";", to: "if (inside(x, y, green)) return \"green\";\n    for (const h of hazards) if (inside(x, y, h)) return h.type;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "green checked before bunker" },
+  { app: true, file: "app/src/core/shot.ts", from: "water: 1.25, ob: 2 }", to: "water: 0, ob: 2 }", tests: ["app/test/shot.test", "app/test/worked.test"], why: "water costs nothing" },
+  { app: true, file: "app/src/core/shot.ts", from: "export const FAIRWAY_M = 16;", to: "export const FAIRWAY_M = 30;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "fairway twice as wide" },
+  { app: true, file: "app/src/core/shot.ts", from: "const x = dx * along + dy * side, y = dy * along - dx * side;", to: "const x = dx * along - dy * side, y = dy * along + dx * side;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "left and right swapped in the spread" },
+  { app: true, file: "app/src/core/shot.ts", from: "return haversine(from, c) >= haversine(hole.tee, c) - TEE_M;", to: "return haversine(from, c) >= haversine(hole.tee, c) + TEE_M;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "tee shot not recognised" },
+  { app: true, file: "app/src/core/shot.ts", from: "(onTee || m.club !== \"Driver\")", to: "true", tests: ["app/test/shot.test", "app/test/worked.test"], why: "driver from the fairway" },
+  { app: true, file: "app/src/core/shot.ts", from: "if (l === \"ob\") return 1 + far;", to: "if (l === \"ob\") return far;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "no penalty out of bounds" },
+  { app: true, file: "app/src/core/shot.ts", from: "L.cost < R.cost ? \"left\" : \"right\"", to: "L.cost < R.cost ? \"right\" : \"left\"", tests: ["app/test/shot.test", "app/test/worked.test"], why: "wrong side to miss" },
+  { app: true, file: "app/src/core/shot.ts", from: "const AIM_OFF = 0.02;", to: "const AIM_OFF = 0;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "aim moves for noise" },
+  { app: true, file: "app/src/core/shot.ts", from: "options.sort((a, b) => a.r.strokes - b.r.strokes)", to: "options.sort((a, b) => b.r.strokes - a.r.strokes)", tests: ["app/test/shot.test", "app/test/worked.test"], why: "worst option first" },
+  { app: true, file: "app/src/core/shot.ts", from: "Math.hypot(m.sd, gps)", to: "m.sd", tests: ["app/test/shot.test", "app/test/worked.test"], why: "GPS error ignored in the call" },
+  { app: true, file: "app/src/core/shot.ts", from: "m.mean <= D + 18", to: "m.mean <= D + 60", tests: ["app/test/shot.test", "app/test/worked.test"], why: "clubs far too long allowed" },
+  { app: true, file: "app/src/core/outbox.ts", from: "guard(m.text, [...m.facts, ...(m.names ?? []).flatMap(numbersIn)], 0.5)", to: "({ ok: true, invented: [] as number[] })", tests: ["app/test/core.test", "app/test/shot.test"], why: "number guard skipped" },
+  { app: true, file: "app/src/core/outbox.ts", from: "return \"blocked\";", to: "", tests: ["app/test/core.test", "app/test/shot.test"], why: "blocked message still sent" },
+  { app: true, file: "app/src/core/outbox.ts", from: "const NEVER_HELD: MessageType[] = [\"safety_alert\", \"scoring\"];", to: "const NEVER_HELD: MessageType[] = [\"scoring\"];", tests: ["app/test/core.test", "app/test/shot.test"], why: "safety alert held by quiet" },
+  { app: true, file: "app/src/core/outbox.ts", from: "effectiveMode(c.mode, c.handicapRound, c.organiserLock)", to: "c.mode", tests: ["app/test/core.test", "app/test/shot.test"], why: "handicap round not forced to competition" },
+  { app: true, file: "app/src/core/round.ts", from: "strokes: e.strokes ?? NR", to: "strokes: e.strokes ?? 0", tests: ["app/test/core.test"], why: "not recorded becomes zero" },
+  { app: true, file: "app/src/core/round.ts", from: "n.strokes < 1 || n.strokes > 20", to: "n.strokes < 0 || n.strokes > 20", tests: ["app/test/core.test"], why: "score of zero accepted" },
+  { app: true, file: "app/src/core/round.ts", from: "...(current ? { supersedes: current.eventId } : {})", to: "", tests: ["app/test/core.test"], why: "correction does not point to the old score" },
+  { app: true, file: "app/src/core/leaders.ts", from: "if (best.length > 1) {", to: "if (best.length > 9) {", tests: ["app/test/leaders.test", "app/test/worked.test"], why: "tie gives the token away" },
+  { app: true, file: "app/src/core/leaders.ts", from: "if (s.some((x) => x.n == null)) break;", to: "if (s.some((x) => x.n == null)) continue;", tests: ["app/test/leaders.test", "app/test/worked.test"], why: "unfinished hole skipped" },
+  { app: true, file: "app/src/core/leaders.ts", from: "a.toPar - b.toPar || b.holes - a.holes", to: "a.strokes - b.strokes", tests: ["app/test/leaders.test", "app/test/worked.test"], why: "leader by strokes, not by par" },
+  { app: true, file: "app/src/core/leaders.ts", from: "if (n < 1 || n > 20) return null;", to: "", tests: ["app/test/leaders.test", "app/test/worked.test"], why: "spoken score out of range" },
+  { app: true, file: "app/src/core/distance.ts", from: "> OFF_HOLE_M", to: "> OFF_HOLE_M * 100", tests: ["app/test/core.test", "app/test/worked.test"], why: "advice given far from the hole" },
+  { app: true, file: "app/src/core/distance.ts", from: "const k = 1 / Math.max(1, f.radius68) ** 2;", to: "const k = 1;", tests: ["app/test/core.test", "app/test/worked.test"], why: "poor fixes count as much as good ones" },
+  { app: true, file: "app/src/core/distance.ts", from: "STILL_M + Math.max(last.radius68, f.radius68)", to: "9999", tests: ["app/test/core.test", "app/test/worked.test"], why: "average kept while walking" },
+  { app: true, file: "app/src/core/twin.ts", from: "!s.practice || ++half % 2 === 0", to: "true", tests: ["app/test/worked.test"], why: "practice shots count in full" },
+  { app: true, file: "app/src/core/twin.ts", from: "export const PRIOR_STRENGTH = 5;", to: "export const PRIOR_STRENGTH = 50;", tests: ["app/test/worked.test"], why: "golfer's own shots barely count" },
+  { app: true, file: "app/src/core/session.ts", from: "return said.some((x) => {", to: "return [].some((x: { text: string; ts: number }) => {", tests: ["app/test/smartTalk.test"], why: "caddy answers its own voice" },
+  { app: true, file: "app/src/core/arrive.ts", from: "if (now - this.since < STAY_MS) return false;", to: "", tests: ["app/test/shot.test"], why: "page turns while walking past a tee" },
+  { app: true, file: "app/src/core/arrive.ts", from: "if (!(this.reached || scored) ||", to: "if (", tests: ["app/test/shot.test"], why: "page turns before the hole is played" },
+  { app: true, file: "app/src/core/lobby.ts", from: "if (role === \"player\" && pid !== map.meLobby) return null;", to: "", tests: ["app/test/lobby.test"], why: "player sends another player's score" },
+  { app: true, file: "app/src/core/lobby.ts", from: "s.phase === \"in\" && s.lock === \"competition\"", to: "false", tests: ["app/test/lobby.test"], why: "organiser lock ignored" },
+  { app: true, file: "app/src/core/bothWays.ts", from: "ways.find(sure) ?? ways.find(maybe)", to: "ways[0]", tests: ["app/test/shot.test"], why: "second stream never used" },
+  { app: true, file: "app/src/core/voicePack.ts", from: "if (!n) return null;", to: "if (!n) { a++; continue; }", tests: ["app/test/brain.test"], why: "unrecorded word silently dropped" },
+  { app: true, file: "app/src/core/shot.ts", from: "trees: 0.8, bunker: 0.5", to: "trees: 0.25, bunker: 0.5", tests: ["app/test/shot.test", "app/test/worked.test"], why: "trees cost the same as rough" },
+  { app: true, file: "app/src/core/shot.ts", from: "bunker: 0.5, water", to: "bunker: 0, water", tests: ["app/test/shot.test", "app/test/worked.test"], why: "sand costs nothing" },
+  { app: true, file: "app/src/core/shot.ts", from: "export const ROUGH_M = 34;", to: "export const ROUGH_M = 60;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "trees start much further out" },
+  { app: true, file: "app/src/core/shot.ts", from: "export const CHIP_M = 35;", to: "export const CHIP_M = 20;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "chip range shorter" },
+  { app: true, file: "app/src/core/shot.ts", from: "const SHORT_COST = 0.012;", to: "const SHORT_COST = 0;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "coming up short is free" },
+  { app: true, file: "app/src/core/shot.ts", from: "const OFF_GRASS = 0.15;", to: "const OFF_GRASS = 0;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "aiming off the grass is free" },
+  { app: true, file: "app/src/core/shot.ts", from: "Math.hypot(m.across, gps * 0.5)", to: "m.across", tests: ["app/test/shot.test", "app/test/worked.test"], why: "GPS error ignored sideways" },
+  { app: true, file: "app/src/core/shot.ts", from: "D < short.mean * 0.8", to: "D < short.mean * 0.5", tests: ["app/test/shot.test", "app/test/worked.test"], why: "part swing hardly used" },
+  { app: true, file: "app/src/core/shot.ts", from: "bad[k] >= 0.12", to: "bad[k] >= 0.6", tests: ["app/test/shot.test", "app/test/worked.test"], why: "danger rarely named" },
+  { app: true, file: "app/src/core/shot.ts", from: "< 0.12 ? null : L.cost", to: "< 2 ? null : L.cost", tests: ["app/test/shot.test", "app/test/worked.test"], why: "side to miss rarely given" },
+  { app: true, file: "app/src/core/shot.ts", from: "after.mean < leave - 12 ? null", to: "false ? null", tests: ["app/test/shot.test", "app/test/worked.test"], why: "next club named when nothing gets there" },
+  { app: true, file: "app/src/core/shot.ts", from: "const l = g.lie(x, y);\n    strokes += wa * wb", to: "const l = g.lie(x, y);\n    strokes += wa", tests: ["app/test/shot.test", "app/test/worked.test"], why: "side weights dropped" },
+  { app: true, file: "app/src/core/leaders.ts", from: "carried = 0;\n  }\n  return", to: "\n  }\n  return", tests: ["app/test/leaders.test", "app/test/worked.test"], why: "tokens not reset after a win" },
+  { app: true, file: "app/src/core/distance.ts", from: "export const STILL_M = 4;", to: "export const STILL_M = 40;", tests: ["app/test/core.test", "app/test/worked.test"], why: "walks still averaged" },
+  { app: true, file: "app/src/core/twin.ts", from: "m.mean < distance ? 4 : 0", to: "m.mean < distance ? 0 : 4", tests: ["app/test/core.test", "app/test/worked.test"], why: "leans short instead of long" },
+  { app: true, file: "app/src/core/twin.ts", from: "export const PRIOR_SD = 0.18;", to: "export const PRIOR_SD = 0.05;", tests: ["app/test/core.test", "app/test/shot.test", "app/test/worked.test"], why: "starting spread far too narrow" },
+  { app: true, file: "app/src/core/shot.ts", from: "const SHORT_M = 5;", to: "const SHORT_M = 25;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "short shots free up to 25 m" },
+  { app: true, file: "app/src/core/shot.ts", from: "const SHORT_MOST = 0.3;", to: "const SHORT_MOST = 0.05;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "short penalty capped too low" },
+  { app: true, file: "app/src/core/shot.ts", from: "m.mean >= Math.min(D, longest) * 0.45", to: "m.mean >= Math.min(D, longest) * 0.9", tests: ["app/test/shot.test", "app/test/worked.test"], why: "shorter clubs never tried" },
+  { app: true, file: "app/src/core/shot.ts", from: "near < 22 ?", to: "near < 0 ?", tests: ["app/test/shot.test", "app/test/worked.test"], why: "rough right beside the green" },
+  { app: true, file: "app/src/core/shot.ts", from: "Math.hypot(x - last.x, y - last.y) - 10", to: "Math.hypot(x - last.x, y - last.y) + 30", tests: ["app/test/shot.test", "app/test/worked.test"], why: "long of the green counts as trees" },
+  { app: true, file: "app/src/core/shot.ts", from: "m.mean + m.sd >= D - 12", to: "m.mean + m.sd >= D + 40", tests: ["app/test/shot.test", "app/test/worked.test"], why: "shots at the green described as positioning" },
+  { app: true, file: "app/src/core/shot.ts", from: "leave = approach ? 0 : Math.hypot(landing.x - g.pin.x, landing.y - g.pin.y)", to: "leave = approach ? 0 : D", tests: ["app/test/shot.test", "app/test/worked.test"], why: "distance left is wrong" },
+  { app: true, file: "app/src/core/shot.ts", from: "options.slice(0, 3)", to: "options.slice(0, 1)", tests: ["app/test/shot.test", "app/test/worked.test"], why: "why has nothing to compare with" },
+  { app: true, file: "app/src/core/shot.ts", from: "side = m.bias + sign * b * m.across", to: "side = sign * b * m.across", tests: ["app/test/shot.test", "app/test/worked.test"], why: "usual miss ignored when choosing a side" },
+  { app: true, file: "app/src/core/shot.ts", from: "bias: 0 };", to: "bias: 30 };", tests: ["app/test/shot.test", "app/test/worked.test"], why: "part swing pushed sideways" },
+  { app: true, file: "app/src/core/callText.ts", from: "const STRAIGHT_M = 3;", to: "const STRAIGHT_M = 12;", tests: ["app/test/shot.test", "app/test/worked.test"], why: "aim off the pin not spoken" },
+  { app: true, file: "app/src/core/callText.ts", from: "c.miss === \"left\" ? w.right : w.left", to: "c.miss === \"left\" ? w.left : w.right", tests: ["app/test/shot.test", "app/test/worked.test"], why: "danger said on the wrong side" },
+  { app: true, file: "app/src/core/callText.ts", from: "gain < LEVEL", to: "gain < 1", tests: ["app/test/shot.test", "app/test/worked.test"], why: "every club called nearly the same" },
+  { app: true, file: "app/src/core/leaders.ts", from: "r.place = 1 + on.filter((x) => x.toPar < r.toPar).length;", to: "r.place = 1 + on.indexOf(r);", tests: ["app/test/leaders.test", "app/test/worked.test"], why: "ties given different places" },
+  { app: true, file: "app/src/core/leaders.ts", from: "me.toPar - top[0]!.toPar", to: "me.toPar", tests: ["app/test/leaders.test", "app/test/worked.test"], why: "strokes behind counted from par" },
+  { app: true, file: "app/src/core/distance.ts", from: "haversine(asked, now) > Math.max(10, giveOrTake)", to: "haversine(asked, now) > 100", tests: ["app/test/core.test", "app/test/worked.test"], why: "old advice kept after walking on" },
+  { app: true, file: "app/src/core/distance.ts", from: "(pin === \"front\" ? 0.25 : 0.75);\n  const b =", to: "(pin === \"front\" ? 0.75 : 0.25);\n  const b =", tests: ["app/test/core.test", "app/test/worked.test"], why: "front and back pin swapped" },
+  { app: true, file: "app/src/core/distance.ts", from: "radii[Math.floor(n / 2)]!", to: "radii[0]!", tests: ["app/test/core.test", "app/test/worked.test"], why: "best accuracy claimed instead of the middle one" },
+  { app: true, file: "app/src/core/twin.ts", from: "filter((x) => !x.practice)", to: "filter(() => true)", tests: ["app/test/demoData.test", "app/test/core.test", "app/test/worked.test"], why: "practice shots raise a drift note" },
 ];
 
-// NHR: run
+const vitest = (m: Mutant) => spawnSync("npx", ["vitest", "run", ...(m.app ? ["--config", "vitest.app.config.ts"] : []), ...m.tests], { encoding: "utf8", timeout: 120_000 }).status === 0;
+
+// NHR: run; a mistake counts as caught only when the same tests pass without it, so a missing test file cannot score
 export function run(list = mutants) {
   const results: { m: Mutant; killed: boolean; note: string }[] = [];
+  const clean = new Map<string, boolean>();
   for (const m of list) {
     const original = readFileSync(m.file, "utf8");
     if (!original.includes(m.from)) {
       results.push({ m, killed: false, note: "pattern not found" });
       continue;
     }
+    const set = m.tests.join(" ");
+    if (!clean.has(set)) clean.set(set, vitest(m));
+    if (!clean.get(set)) {
+      results.push({ m, killed: false, note: "tests already fail" });
+      continue;
+    }
     try {
-      writeFileSync(m.file, original.replace(m.from, m.to));
-      const r = spawnSync("npx", ["vitest", "run", ...m.tests], { encoding: "utf8", timeout: 120_000 });
-      results.push({ m, killed: r.status !== 0, note: r.status !== 0 ? "killed" : "SURVIVED" });
+      writeFileSync(m.file, original.replace(m.from, () => m.to));
+      const killed = !vitest(m);
+      results.push({ m, killed, note: killed ? "killed" : "SURVIVED" });
     } finally {
       writeFileSync(m.file, original);
     }

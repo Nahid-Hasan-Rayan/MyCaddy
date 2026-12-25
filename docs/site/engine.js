@@ -699,8 +699,11 @@ var MyCaddyEngine = (() => {
   var PIN_GUESS_M = 0;
   function effectiveFixes(fixes, intervalS) {
     if (!Number.isFinite(fixes) || !Number.isFinite(intervalS) || fixes <= 1) return 1;
-    const spanS = (fixes - 1) * Math.max(0, intervalS);
-    return Math.min(MAX_EFFECTIVE, 1 + spanS / CORRELATION_S);
+    const n = Math.floor(fixes);
+    const keep = Math.exp(-Math.max(0, intervalS) / CORRELATION_S);
+    let shared = 1;
+    for (let k = 1, r = keep; k < n; k++, r *= keep) shared += 2 * (1 - k / n) * r;
+    return Math.min(MAX_EFFECTIVE, Math.max(1, n / shared));
   }
   function averagedGpsSigma(radius68, fixes, intervalS) {
     const one = radius68 * RADIUS68_TO_SIGMA;

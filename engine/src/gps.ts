@@ -14,11 +14,15 @@ export const PIN_MARKED_M = 2;
 // NHR: error when the pin is guessed as the green centre
 export const PIN_GUESS_M = 0;
 
-// NHR: independent readings worth of fixes taken intervalS apart
+// NHR: independent readings worth of fixes taken intervalS apart, for an error that fades as exp(-t / CORRELATION_S).
+// NHR: the variance of a mean of n such fixes is (one fix's variance / n) x (1 + 2 x sum of (1 - k/n) x keep^k), and this is what divides it
 export function effectiveFixes(fixes: number, intervalS: number): number {
   if (!Number.isFinite(fixes) || !Number.isFinite(intervalS) || fixes <= 1) return 1;
-  const spanS = (fixes - 1) * Math.max(0, intervalS);
-  return Math.min(MAX_EFFECTIVE, 1 + spanS / CORRELATION_S);
+  const n = Math.floor(fixes);
+  const keep = Math.exp(-Math.max(0, intervalS) / CORRELATION_S);
+  let shared = 1;
+  for (let k = 1, r = keep; k < n; k++, r *= keep) shared += 2 * (1 - k / n) * r;
+  return Math.min(MAX_EFFECTIVE, Math.max(1, n / shared));
 }
 
 // NHR: GPS sigma in metres from the 68% accuracy radius the phone reports
