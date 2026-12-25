@@ -71,7 +71,7 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
       stop.current = null;
       setState("idle");
       setLive("");
-      if (bySound && (known || text.trim())) return setTries((l) => [...l, { heard: [...(known ? [name] : []), ...(text.trim() ? [text.trim()] : [])].join(", "), ok: known, note: known ? "I heard my name." : `I heard words, but not my name. Start with "Hey ${name}", a little louder.` }]);
+      if (bySound && (known || text.trim())) return setTries((l) => [...l, { heard: [...(known ? [`Hey ${name}`] : []), ...(text.trim() ? [text.trim()] : [])].join(", "), ok: known, note: known ? "I heard you call me." : `I heard words, but not my name. Start with "Hey ${name}", a little louder.` }]);
       if (!text.trim()) {
         if (!again) return void setTimeout(() => !gone.current && void listen(!long, true), 500);
         return setNote(silentWhy(lastListen(), name));
@@ -101,24 +101,24 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
         known = true;
         text = "";
         app.haptic();
-        setLive(name);
+        setLive(`Hey ${name}`);
         wait(4500);
       },
-      alone: () => (clearTimeout(late), end()),
+      alone: (ways) => (clearTimeout(late), (text = ways?.[0] ?? text), end()),
       // NHR: the name read from the written words counts just as much
       aside: (h) => {
         const hit = calledIn(h.alternatives[0] ?? "", name);
         if (hit) known = true;
         else if (!known) return;
         text = hit ? hit.slice(name.length).replace(/^[^\p{L}\p{N}]+/u, "") : h.alternatives[0] ?? text;
-        setLive([name, text].filter(Boolean).join(", "));
+        setLive([`Hey ${name}`, text].filter(Boolean).join(", "));
         if (h.final && text) end();
         else wait(h.final ? 2200 : 4500);
       },
       heard: (h) => {
         clearTimeout(late);
         text = h.alternatives[0] || text;
-        setLive(text);
+        setLive(known ? `Hey ${name}, ${text}` : text);
         if (h.final) end();
         else wait(bySound ? 4500 : 1800);
       },

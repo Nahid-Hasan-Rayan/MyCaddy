@@ -17,3 +17,18 @@ Rule 4.3a(1) allows distance and direction information and bans elevation and in
 
 ## D6. Hazard risk is two-dimensional
 `assessHazards` now integrates the along and sideways spread over the hazard polygon, so side hazards count. `club.across` sets the sideways spread and defaults to the along spread. The depth-only value stays in `pDepth`.
+
+## D7. The call is the option with the fewest expected strokes
+`app/src/core/shot.ts` stands a grid of 91 landing points in for each club's spread and adds up what each would cost: a simple strokes-to-finish line by distance and handicap, plus a price for rough, trees, sand, water and out of bounds. The line and the prices are proposals, set so the calls look sensible on 18 real holes. They are not fitted to real rounds, and the "Why?" sheet says so. An aim leaves the straight line only when it saves 0.02 strokes or more, because smaller differences are noise. Published advice agrees that most missed greens are short, so a club that stops short pays a little for each metre.
+
+## D8. Tokens
+One token for each hole. The lowest score alone takes it, and a tie carries it to the next hole. Holes count in playing order and only when everyone has a score. Scores are gross, because partners have only a name in the app. Tokens are points, not money. The rule is ours and may change when the stakeholder confirms theirs (`playTokens`).
+
+## D9. No slope, and ratings of mood only outside play
+The course map has no heights, so the caddy says the data is missing. Rule 4.3a also bars elevation and a player's physical or mental state from devices during a round. Ratings of focus, confidence, stress and tiredness are therefore optional, off until agreed to, and asked for only before and after a round. They are not shown during play, never change a score, and are not used in advice or in the score estimate. A pattern is mentioned only after 10 rounds and always as a pattern, not a cause. `trial` in `app/src/core/checkin.ts` tests on later rounds whether a rating would have improved the estimate, and shows both errors.
+
+## D10. No accounts and no server for scores
+Rounds, statistics and estimates are worked out on the phone. A group plays on one phone, or on several through the relay, which keeps nothing.
+
+## D11. Expected strokes instead of a trained shot policy
+A deep Q-network needs many recorded or simulated shots from this golfer, which do not exist yet. The caddy's call compares a small set of clubs and aims by expected strokes on the map, which can be checked by hand and explained. Its spread for each club already comes from the golfer's own shots. The same states, actions and costs could later serve as a simulator and as the baseline a trained policy has to beat.

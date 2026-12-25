@@ -64,7 +64,7 @@ describe("waiting for the name", () => {
     x.hear("Mango", false);
     expect(x.p.shown.at(-1)).toBe("called");
     x.hear("Mango what club");
-    expect(x.p.woke).toEqual(["Mango what club"]);
+    expect(x.p.woke).toEqual(["Hey Mango what club"]);
     expect(x.p.open).toBe(false);
     expect(x.p.opened).toBe(1);
   });
@@ -75,14 +75,14 @@ describe("waiting for the name", () => {
     x.hear("Hey Mango how", false);
     await x.run(PAUSE_MS + 10);
     x.hear("Hey Mango how far");
-    expect(x.p.woke).toEqual(["Mango how"]);
+    expect(x.p.woke).toEqual(["Hey Mango how"]);
   });
   it("@S02 the name still counts when the phone ends the session early", async () => {
     const x = phone();
     await x.run();
     x.hear("Mango how far", false);
     x.fail("no-match");
-    expect(x.p.woke).toEqual(["Mango how far"]);
+    expect(x.p.woke).toEqual(["Hey Mango how far"]);
   });
   it("@S02 listens again after silence, and starts afresh now and then", async () => {
     const x = phone();
@@ -140,11 +140,11 @@ describe("waiting for the name", () => {
     expect(a.shown.at(-1)).toBe("called");
     a.on.heard({ alternatives: ["how"], final: false });
     a.on.heard({ alternatives: ["how far is it"], final: true });
-    expect(a.woke).toEqual(["Mango, how far is it"]);
+    expect(a.woke).toEqual(["Hey Mango, how far is it"]);
     const b = await run("en");
     b.on.name!();
     b.on.alone!();
-    expect(b.woke).toEqual(["Mango"]);
+    expect(b.woke).toEqual(["Hey Mango"]);
     // NHR: the name missed by its sound is still found in the written words
     const c = await run("en");
     c.on.aside!({ alternatives: ["we walked over there"], final: true });
@@ -152,21 +152,21 @@ describe("waiting for the name", () => {
     c.on.aside!({ alternatives: ["hey mango what club"], final: false });
     expect(c.shown.at(-1)).toBe("called");
     c.on.aside!({ alternatives: ["hey mango what club should I use"], final: true });
-    expect(c.woke).toEqual(["Mango, what club should I use"]);
+    expect(c.woke).toEqual(["Hey Mango, what club should I use"]);
     // NHR: a pause after the name does not cut the question off
     const d = await run("en");
     d.on.aside!({ alternatives: ["hey mango"], final: true });
     await vi.advanceTimersByTimeAsync(1500);
     expect(d.woke).toEqual([]);
     d.on.aside!({ alternatives: ["how far is it"], final: true });
-    expect(d.woke).toEqual(["Mango, how far is it"]);
+    expect(d.woke).toEqual(["Hey Mango, how far is it"]);
     const f = await run("en");
     f.on.aside!({ alternatives: ["hey mango"], final: true });
     await vi.advanceTimersByTimeAsync(2300);
-    expect(f.woke).toEqual(["Mango"]);
+    expect(f.woke).toEqual(["Hey Mango"]);
     const m = await run("ms");
     m.on.name!();
-    expect(m.woke).toEqual(["Mango"]);
+    expect(m.woke).toEqual(["Hey Mango"]);
   });
   it("@C5 is off until the golfer turns it on", () => expect(readSettings({}).voice).toMatchObject({ handsFree: false, wakeAsked: false, heardAs: [] }));
 });

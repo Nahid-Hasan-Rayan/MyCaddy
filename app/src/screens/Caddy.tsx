@@ -3,11 +3,11 @@
 import React, { useState } from "react";
 import { TextInput, View } from "react-native";
 import { useApp } from "../state";
-import { Button, H1, H2, IconButton, Num, Row, Screen, Sheet, Small, T, useField, useLook } from "../ui/kit";
+import { Button, Fold, H1, H2, IconButton, Num, Row, Screen, Sheet, Small, T, useField, useLook } from "../ui/kit";
 import { radius } from "../ui/theme";
 import { clock } from "../core/dates";
 import { cardNote } from "../core/caddy";
-import { show } from "../core/settings";
+import { caddyLabel, show } from "../core/settings";
 import { useSignal } from "../live";
 import { useVoiceHub } from "../voiceHub";
 
@@ -37,21 +37,17 @@ export function Caddy() {
   };
   return (
     <Screen follow={app.outbox.transcript.length} footer={<><TextInput accessibilityLabel="Type to the caddy" placeholder="how far, scorecard, I got a four" placeholderTextColor={field.placeholderTextColor} value={text} onChangeText={setText} onSubmitEditing={() => command()} style={[field.style, { flex: 1, minWidth: 0 }]} /><IconButton tone="filled" name="send" label="Send" disabled={!text.trim()} onPress={() => command()} /><IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} /></>}>
-      <H1>{app.settings.caddyName}</H1>
+      <H1>{caddyLabel(app.settings)}</H1>
       <T muted>{mode}</T>
       {(() => {
         const a = app.attention();
         if (a.level === "inactive") return null;
         const word = a.level === "full" ? "Full answers" : a.level === "brief" ? "Brief answers" : "Only when asked";
         return (
-          <View style={{ marginTop: 14, padding: 14, borderRadius: radius.md, backgroundColor: p.surface }}>
-            <Row style={{ justifyContent: "space-between" }}>
-              <T weight="700">{app.settings.talk === "auto" ? `Automatic: ${word}` : `Set to ${app.settings.talk}`}</T>
-              <Num size={22}>{`${a.score ?? 0}/100`}</Num>
-            </Row>
+          <Fold title={app.settings.talk === "auto" ? `Automatic: ${word}` : `Set to ${app.settings.talk}`} summary={`How busy you seem: ${a.score ?? 0} of 100`}>
             {a.reasons.map((r, i) => <Small key={i} style={{ marginTop: 4 }}>{r}</Small>)}
             <Small style={{ marginTop: 6 }}>Load comes from what you do in the app only, never from your body.</Small>
-          </View>
+          </Fold>
         );
       })()}
       <Row style={{ marginTop: 16, marginBottom: 8 }}>

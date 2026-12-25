@@ -2,6 +2,8 @@
 // demoData.ts: a seeded sample golfer, so every feature has something to show in a classroom demo
 import { newCard, recordTee, type Card as RecallCard, type HoleArms, type Visit } from "../engine";
 import type { Shot } from "./twin";
+import type { PastRound } from "./history";
+import type { CheckIn } from "./checkin";
 
 // NHR: the same shape the app stores for a real golfer; kept under its own key so the two never mix
 export interface DemoHistory {
@@ -11,6 +13,20 @@ export interface DemoHistory {
   practice: { ts: number; drill: string; hits: number }[];
   recall: RecallCard[];
   rounds: { ts: number; gross: number; holes: number }[];
+  past: PastRound[];
+  checkins: CheckIn[];
+}
+
+const PARS = [4, 4, 5, 3, 4, 4, 4, 3, 5, 4, 5, 4, 3, 4, 4, 3, 5, 4];
+// NHR: a card that adds up to the round's score exactly: bogeys and doubles are put on the holes in a mixed order
+function cardFor(gross: number, r: () => number): number[] {
+  const out = [...PARS];
+  for (let left = gross - PARS.reduce((a, b) => a + b, 0); left > 0; left--) {
+    let i = Math.floor(r() * 18);
+    while (out[i]! >= PARS[i]! + 3) i = (i + 1) % 18;
+    out[i]!++;
+  }
+  return out;
 }
 
 // NHR: names for the simulated playing partners in a demo group round
@@ -100,7 +116,13 @@ export function demoHistory(stated: Record<string, number>, now: number, seed = 
 
   const rounds = [97, 94, 95, 91, 92, 89].map((gross, i) => ({ ts: now - (56 - i * 9) * DAY, gross, holes: 18 }));
 
-  return { shots, visits, arms, practice, recall, rounds };
+  const order = PARS.map((_, i) => i + 1);
+  const past: PastRound[] = rounds.map((x, i) => {
+    const mine = cardFor(x.gross, r);
+    return { id: `demo-${i}`, ts: x.ts, course: "Bukit Jalil Golf & Country Resort", tee: "white", order, players: [{ id: "p1", name: "You", me: true }, { id: "p2", name: DEMO_PLAYERS[i % 3]!, me: false }], strokes: { p1: mine, p2: cardFor(90 + Math.floor(r() * 14), r) }, putts: mine.map((s, k) => Math.min(s - 1, s > PARS[k]! + 1 || r() < 0.2 ? 3 : 2)), fairways: PARS.map((p) => (p > 3 ? r() < 0.45 : null)) };
+  });
+  const checkins: CheckIn[] = past.map((p, i) => ({ id: `demo-c${i}`, ts: p.ts - 5 * 3_600_000, when: "before", round: p.id, ratings: { focus: 2 + Math.floor(r() * 4), confidence: 2 + Math.floor(r() * 3), stress: 1 + Math.floor(r() * 4) } }));
+  return { shots, visits, arms, practice, recall, rounds, past, checkins };
 }
 
 // NHR: a believable score for a simulated partner on a hole, from the hole's par

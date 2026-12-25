@@ -47,6 +47,11 @@ interface Hub {
   setStatus(s: SessionStatus): void;
   // NHR: whether the caddy waits for its name, and why not when it cannot
   waiting: Signal<Waiting>;
+  // NHR: the words being said right now, shown as they arrive
+  words: Signal<string>;
+  // NHR: a finished hole with no score: asked about now, or added to the answer being given
+  due: Signal<number | null>;
+  tail: { current: number | null };
   // NHR: counts up when waiting for the name should start again
   nudge: Signal<number>;
 }
@@ -104,6 +109,9 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const status = useRef(signal<SessionStatus>({ phase: "idle", line: "" })).current;
   const waiting = useRef(signal<Waiting>("off")).current;
   const nudge = useRef(signal(0)).current;
+  const words = useRef(signal("")).current;
+  const due = useRef(signal<number | null>(null)).current;
+  const tail = useRef<number | null>(null);
   const [seed, setSeed] = useState<{ text: string; n: number; typed: boolean } | null>(null);
 
   const register = useCallback((h: Handlers, priority = 1) => {
@@ -141,6 +149,6 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
     setLive(true);
   }, []);
 
-  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith, live, setLive, wake, hold, setHold, status, setStatus: status.set, waiting, nudge }), [register, run, has, view, requestView, open, seed, openWith, live, wake, hold]);
+  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith, live, setLive, wake, hold, setHold, status, setStatus: status.set, waiting, nudge, words, due, tail }), [register, run, has, view, requestView, open, seed, openWith, live, wake, hold]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

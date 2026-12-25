@@ -2,16 +2,16 @@
   "expo": {
     "name": "MyCaddy",
     "slug": "mycaddy",
-    "version": "0.18.0",
+    "version": "0.19.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "splash": { "backgroundColor": "#0a5a45", "resizeMode": "contain", "image": "./assets/splash-icon.png" },
-    "ios": { "supportsTablet": false, "buildNumber": "1800", "bundleIdentifier": "my.nhr.mycaddy", "infoPlist": { "NSLocationWhenInUseUsageDescription": "MyCaddy measures distances to the green on your phone. Your location is never stored with your name or sent anywhere." } },
+    "ios": { "supportsTablet": false, "buildNumber": "1900", "bundleIdentifier": "my.nhr.mycaddy", "infoPlist": { "NSLocationWhenInUseUsageDescription": "MyCaddy measures distances to the green on your phone. Your location is never stored with your name or sent anywhere." } },
     "android": {
       "package": "my.nhr.mycaddy",
       "allowBackup": false,
-      "versionCode": 1800,
+      "versionCode": 1900,
       "adaptiveIcon": { "foregroundImage": "./assets/android-icon-foreground.png", "monochromeImage": "./assets/android-icon-monochrome.png", "backgroundColor": "#0a5a45" },
       "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "VIBRATE", "RECORD_AUDIO", "ACTIVITY_RECOGNITION"],
       "blockedPermissions": ["android.permission.READ_CONTACTS", "android.permission.ACCESS_BACKGROUND_LOCATION", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]

@@ -30,6 +30,10 @@ export interface WakeParts {
   said(): { text: string; ts: number }[];
   show(w: Waiting): void;
   wake(text: string): void;
+  // NHR: of two ways the same sentence was written, the one that means something
+  pick?(ways: string[]): string;
+  // NHR: the words so far, so the golfer sees them arrive
+  hear?(text: string): void;
   // NHR: told the moment the name is known, before the rest of the sentence
   called?(): void;
 }
@@ -37,6 +41,9 @@ export interface WakeParts {
 // NHR: starts waiting; nudge is called when the caddy stops or starts talking or the app returns, stop ends it for good
 export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
   let over = false;
+  // NHR: the whole call as it was said, so the golfer sees that "Hey" was heard too
+  const call = `Hey ${o.name}`;
+  const pick = (ways: string[]) => (ways.length > 1 && o.pick ? o.pick(ways) : ways[0] ?? "");
   let close: (() => void) | null = null;
   let turn = 0;
   let health = micFresh();
@@ -60,7 +67,7 @@ export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
     if (over) return;
     over = true;
     rest();
-    o.wake(text);
+    o.wake(text.startsWith(o.name) ? `Hey ${text}` : text);
   };
 
   const open = async () => {
@@ -87,14 +94,15 @@ export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
     // NHR: the app's own ears know the name by its sound; what comes after it is the whole sentence
     const bySound = !!o.mic.knowsName?.();
     let after = "";
-    const sentence = () => (after ? `${o.name}, ${after}` : o.name);
+    const sentence = () => (after ? `${call}, ${after}` : call);
     close = o.mic.listen(o.lang, [`Hey ${o.name}`, o.name, `${o.name} how far`, `${o.name} what club`, "caddy"], {
       heard: (h: Heard) => {
         if (ended || over || mine !== turn) return;
         if (bySound) {
           if (!called) return;
-          after = h.alternatives[0] ?? after;
+          after = (h.final ? pick(h.alternatives) : h.alternatives[0]) || after;
           called = sentence();
+          if (after) o.hear?.(called);
           clearTimeout(pause);
           if (h.final) return hand(called);
           return void (pause = setTimeout(() => hand(called), LAST_MS));
@@ -121,6 +129,7 @@ export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
         if (o.lang !== "en") return hand(o.name);
         after = hit ? hit.slice(o.name.length).replace(/^[^\p{L}\p{N}]+/u, "") : text;
         called = sentence();
+        if (after) o.hear?.(called);
         clearTimeout(pause);
         if (h.final && after) return hand(called);
         pause = setTimeout(() => hand(called), h.final ? GO_ON_MS : LAST_MS);
@@ -131,12 +140,17 @@ export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
         o.called?.();
         // NHR: the engine's words are in English; in Malay the talk opens at once and the phone's own service listens
         if (o.lang !== "en") return hand(o.name);
-        called = o.name;
+        called = call;
         after = "";
         clearTimeout(pause);
         pause = setTimeout(() => hand(called), 2 * LAST_MS);
       },
-      alone: () => !ended && !over && mine === turn && hand(o.name),
+      // NHR: only the name, unless the second way of writing it down holds a request
+      alone: (ways) => {
+        if (ended || over || mine !== turn) return;
+        after = ways?.length ? pick(["", ...ways]) : "";
+        hand(sentence());
+      },
       ended: () => finish(null),
       failed: (w) => finish(w),
     }, { continuous: bySound || !health.single, ...(bySound ? { how: "wait" as const } : {}) });

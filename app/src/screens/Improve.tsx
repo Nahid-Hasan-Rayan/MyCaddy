@@ -9,20 +9,23 @@ import { radius } from "../ui/theme";
 import { DRILLS, armSummary, drillMet, dueCards, practicePlan, MIN_PLAYS } from "../engine";
 import { show } from "../core/settings";
 import { driftNotes, type ClubModel } from "../core/twin";
+import { golfStats, practiceStats } from "../core/history";
 import { Plan } from "./Plan";
+import { Rounds } from "./Rounds";
 import { useViewRequest } from "../voiceHub";
 
-type Sub = "twin" | "plan" | "practice" | "strategy" | "recall";
+type Sub = "twin" | "rounds" | "plan" | "practice" | "strategy" | "recall";
 
 // NHR: improve screen
 export function Improve() {
   const [sub, setSub] = useState<Sub>("twin");
-  useViewRequest("improve", (v) => setSub(v === "bag" ? "twin" : v === "tees" ? "strategy" : v === "practice" ? "practice" : v === "recall" ? "recall" : v === "plan" ? "plan" : "twin"));
+  useViewRequest("improve", (v) => setSub(v === "bag" ? "twin" : v === "rounds" ? "rounds" : v === "tees" ? "strategy" : v === "practice" ? "practice" : v === "recall" ? "recall" : v === "plan" ? "plan" : "twin"));
   return (
     <Screen>
-      <Track label="Improve section" options={[["twin", "Bag"], ["plan", "Plan"], ["practice", "Practice"], ["strategy", "Tees"], ["recall", "Recall"]]} value={sub} onChange={setSub} />
+      <Track label="Improve section" options={[["twin", "Bag"], ["rounds", "Rounds"], ["practice", "Practice"], ["plan", "More"]]} value={sub === "strategy" || sub === "recall" ? "plan" : sub} onChange={setSub} />
+      {sub === "plan" || sub === "strategy" || sub === "recall" ? <View style={{ marginTop: 10 }}><Track label="More tools" options={[["plan", "Plan"], ["strategy", "Tees"], ["recall", "Recall"]]} value={sub} onChange={setSub} /></View> : null}
       <View style={{ height: 20 }} />
-      {sub === "twin" ? <Bag /> : sub === "plan" ? <Plan /> : sub === "practice" ? <Practice /> : sub === "strategy" ? <Strategy /> : <Recall />}
+      {sub === "twin" ? <Bag /> : sub === "rounds" ? <Rounds /> : sub === "plan" ? <Plan /> : sub === "practice" ? <Practice /> : sub === "strategy" ? <Strategy /> : <Recall />}
     </Screen>
   );
 }
@@ -110,7 +113,8 @@ function Pattern({ m }: { m: ClubModel }) {
 function Practice() {
   const app = useApp();
   const { p } = useLook();
-  const stats = { fairways: [6, 14] as [number, number], greens: [4, 18] as [number, number], upDowns: [3, 12] as [number, number], putts: 34 };
+  const g = golfStats(app.data.past, (h) => app.course.cards.find((c) => c.hole === h)?.par ?? 4);
+  const { stats, own } = practiceStats(g, { fairways: [6, 14], greens: [4, 18], upDowns: [3, 12], putts: 34 });
   const plan = practicePlan(stats);
   const [drill, setDrill] = useState<string | null>(null);
   const [hits, setHits] = useState<number | null>(null);
@@ -119,7 +123,7 @@ function Practice() {
   return (
     <View>
       <H1>{focus[0]!.toUpperCase() + focus.slice(1)}</H1>
-      <T muted>Chosen from typical numbers, not from your own rounds yet.</T>
+      <T muted>{own.length ? `Chosen from your own ${own.join(", ")} over ${g.rounds} ${g.rounds === 1 ? "round" : "rounds"}, and typical numbers for the rest.` : "Chosen from typical numbers, not from your own rounds yet."}</T>
       <T style={{ marginTop: 16 }}>Change drill after every ball. It feels harder, because you choose the shot fresh each time.</T>
       <View style={{ marginTop: 14, backgroundColor: p.surface, borderRadius: radius.md, paddingHorizontal: 14 }}>
         {plan.drills.map((id, i) => {

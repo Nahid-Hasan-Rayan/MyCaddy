@@ -65,3 +65,21 @@ What changed: the ears were trained again with the caddy's voice from 20 dB unde
 **The cost.** It now stops itself now and then, and "hey man" can wake it. "Go on" carries on with the answer.
 
 **Limits.** The v0.17.0 and v0.18.0 columns use the same clips. The thresholds were chosen on them, so expect a little less. How well the M62 takes the caddy's voice out of the microphone is not known, so which of the three rows applies is not known either. Earphones avoid the problem. No real person has been measured.
+
+## v0.19.0: "Hey", and the words after it
+
+On the M62 the app seemed to hear only "Mango". On the 160 clips above, the detector caught "Hey Mango" 56 times of 56, but "Hey" was never written on the screen, because the app filled in the bare name. It now writes "Hey Mango" whenever the name wakes it by sound, also when only "Mango" was said.
+
+The words after the name were the real loss. Two new sets of 200 spoken golf requests (20 wordings, half accented, with noise and echo, all computer-made voices) went through the real Android code. The second set was made after the last change to the rules and was not tuned on.
+
+| | v0.18.0 | v0.19.0 |
+|---|---|---|
+| Set 1, understood | 50% | 68% |
+| Set 1, asked back "Did you say...?" | 12% | 13% |
+| Set 2, understood | 54% | 74% |
+| Set 2, asked back | 13% | 10% |
+| Set 2, a wrong action | 5% | 6% |
+
+"Understood" is the right request, or for a score the right read-back. Part of the gain is that questions such as "how do I play this hole?" had no answer before. A wrong action is mostly a score read back wrongly, which is not saved without a yes.
+
+What changed: after the name, two streams write the sentence, one from the name on and one that never stopped, and the one that means something is used. This doubles the work for the few seconds after the name. The effect on the M62's battery and speed has not been measured.

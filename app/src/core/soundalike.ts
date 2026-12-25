@@ -41,6 +41,8 @@ const NUMBERS = ["two", "three", "four", "five", "six", "seven", "eight", "nine"
 const SAID: string[][] = [
   ["how far is it", "how far", "how far to the pin", "how far to the green", "what is the distance"],
   ["what club should I hit", "what club", "which club", "which club should I use", "what should I hit"],
+  ["how do I play this hole", "what is the plan", "what is the plan for this hole", "how should I play this hole"],
+  ["where should I aim", "where do I aim"], ["what is the best shot", "what is my best shot"],
   ["why that club", "why"],
   ["any hazards", "what are the hazards", "where is the water", "where are the bunkers", "is there water"],
   ["should I lay up", "lay up"],
@@ -49,6 +51,7 @@ const SAID: string[][] = [
   ["open my bag", "my bag", "show my bag"], ["open practice"], ["open settings", "settings"], ["what do you remember about me"],
   ["what is the weather like", "how is the weather", "weather"], ["will it rain today", "is it going to rain"],
   ["how am I doing", "what is my score", "what's my score"],
+  ["who is winning", "who is leading", "show me the leaderboard"],
   ["say that again", "repeat that", "repeat that please", "what did you say", "repeat"],
   ["stop", "please stop", "stop it", "stop talking"], ["never mind"],
   ["speak slower", "slower please"], ["speak faster"],
@@ -71,6 +74,22 @@ const list = () => (made ??= SAID.flatMap((ws, meaning) => ws.map((text) => ({ m
 export const SAME = 0.2;
 export const ALIKE = 0.36;
 const CLEAR_BY = 0.05;
+
+// NHR: said right after the caddy's name, a short phrase is nearly always a request, so a looser match is still worth asking about, never doing (proposal)
+export const NEAR = 0.5;
+const NEAR_BY = 0.02;
+// NHR: the one request a half-heard phrase is nearest to, or null; d says how near, 0 is the same
+export function nearest(text: string): { text: string; d: number } | null {
+  const s = soundsOf(text);
+  if (s.length < 3 || tidy(text).split(" ").length > 8) return null;
+  const best = new Map<number, { d: number; first: string }>();
+  for (const x of list()) {
+    const d = distance(s, x.sounds);
+    if (d < (best.get(x.meaning)?.d ?? 9)) best.set(x.meaning, { d, first: x.first });
+  }
+  const [a, b] = [...best.values()].sort((x, y) => x.d - y.d);
+  return a && a.d <= NEAR && (!b || b.d - a.d >= NEAR_BY) ? { text: a.first, d: a.d } : null;
+}
 
 // NHR: the request a phrase sounds like: sure enough to do, worth asking about, or none
 export function soundsLike(text: string): { text: string; sure: boolean } | null {

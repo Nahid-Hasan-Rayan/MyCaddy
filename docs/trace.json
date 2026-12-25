@@ -79,6 +79,24 @@
   },
   {
     "tag": "A53",
+    "title": "@A53 nothing is said about a pattern before ten rounds, and never as a cause",
+    "file": "app/test/history.test.ts",
+    "line": 71
+  },
+  {
+    "tag": "A53",
+    "title": "@A53 asked about the slope, it says the data is missing and never guesses",
+    "file": "app/test/leaders.test.ts",
+    "line": 66
+  },
+  {
+    "tag": "A53",
+    "title": "@A53 on every hole of the real course, from every part of it, each number spoken is a checked one",
+    "file": "app/test/shot.test.ts",
+    "line": 73
+  },
+  {
+    "tag": "A53",
     "title": "@A53 an online answer with a distance or a club is not spoken",
     "file": "app/test/smartTalk.test.ts",
     "line": 250
@@ -489,7 +507,7 @@
     "tag": "C5",
     "title": "@C5 a phone voice that needs the internet is never chosen",
     "file": "app/test/brain.test.ts",
-    "line": 265
+    "line": 247
   },
   {
     "tag": "C5",
@@ -502,6 +520,12 @@
     "title": "@C5 cannot be talked out of being a caddy",
     "file": "app/test/gauntlet.test.ts",
     "line": 34
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 are off until agreed to, and an empty one is a skip",
+    "file": "app/test/history.test.ts",
+    "line": 62
   },
   {
     "tag": "C5",
@@ -718,6 +742,12 @@
     "title": "@C6 the organiser's competition lock forces Competition mode",
     "file": "app/test/lobby.test.ts",
     "line": 55
+  },
+  {
+    "tag": "C6",
+    "title": "@C6 none of it gets out in Competition or in a handicap round",
+    "file": "app/test/shot.test.ts",
+    "line": 93
   },
   {
     "tag": "C6",
@@ -1008,6 +1038,12 @@
     "line": 16
   },
   {
+    "tag": "M02",
+    "title": "@M02 the golfer may call it anything on screen, and the word that wakes it stays",
+    "file": "app/test/leaders.test.ts",
+    "line": 70
+  },
+  {
     "tag": "M03",
     "title": "@M03 stop during a question saves nothing, repeat and wait keep the question open",
     "file": "app/test/control.test.ts",
@@ -1075,6 +1111,36 @@
   },
   {
     "tag": "M03",
+    "title": "@M03 keeps every player's card as it was played, with gaps left as gaps",
+    "file": "app/test/history.test.ts",
+    "line": 17
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 the lowest score alone takes the hole, a tie carries over, worked out by hand",
+    "file": "app/test/leaders.test.ts",
+    "line": 15
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 a hole counts only when everyone has a score, and no token is ever lost or made up",
+    "file": "app/test/leaders.test.ts",
+    "line": 20
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 ranks by score against par, shares a place on a tie, and puts players with no score last",
+    "file": "app/test/leaders.test.ts",
+    "line": 36
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 is said in one breath, and the shared text holds names and scores only",
+    "file": "app/test/leaders.test.ts",
+    "line": 40
+  },
+  {
+    "tag": "M03",
     "title": "@M03 not recorded, pick-ups and local guests stay on the phone",
     "file": "app/test/lobby.test.ts",
     "line": 101
@@ -1090,6 +1156,24 @@
     "title": "@M03 an open question is dropped and its score is not saved",
     "file": "app/test/revive.test.ts",
     "line": 23
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 waits until the green was reached and the golfer stands on the next tee",
+    "file": "app/test/shot.test.ts",
+    "line": 117
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 walking past does not count, and a saved score is as good as having seen the green",
+    "file": "app/test/shot.test.ts",
+    "line": 126
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 after a hole with no score, a bare number is the score for that hole, and it is read back",
+    "file": "app/test/shot.test.ts",
+    "line": 143
   },
   {
     "tag": "M03",
@@ -1141,33 +1225,27 @@
   },
   {
     "tag": "M06",
-    "title": "@M06 matches the closest club when nothing is in the way",
-    "file": "app/test/brain.test.ts",
-    "line": 204
-  },
-  {
-    "tag": "M06",
     "title": "@M06 is short, and compares the two clubs when it can",
     "file": "app/test/brain.test.ts",
-    "line": 219
+    "line": 201
   },
   {
     "tag": "M06",
     "title": "@M06 every piece points inside the sound file",
     "file": "app/test/brain.test.ts",
-    "line": 251
+    "line": 233
   },
   {
     "tag": "M06",
     "title": "@M06 everything it knows, and the everyday replies with numbers, can be said in it",
     "file": "app/test/brain.test.ts",
-    "line": 255
+    "line": 237
   },
   {
     "tag": "M06",
     "title": "@M06 numbers are said exactly, in order, and unknown words fall back to the phone's voice",
     "file": "app/test/brain.test.ts",
-    "line": 259
+    "line": 241
   },
   {
     "tag": "M06",
@@ -1195,6 +1273,30 @@
   },
   {
     "tag": "M06",
+    "title": "@M06 with nothing in the way it takes enough club and aims at the pin",
+    "file": "app/test/shot.test.ts",
+    "line": 36
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 knows a putt, a chip and a part swing, and keeps the driver for the tee",
+    "file": "app/test/shot.test.ts",
+    "line": 58
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 the closer to the hole, the fewer strokes, and sand and water always cost more",
+    "file": "app/test/shot.test.ts",
+    "line": 67
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 says it the way a caddie would, in either language",
+    "file": "app/test/shot.test.ts",
+    "line": 101
+  },
+  {
+    "tag": "M06",
     "title": "@M06 the outbox tells what shows it after every line and every decision",
     "file": "app/test/smooth.test.ts",
     "line": 57
@@ -1210,12 +1312,6 @@
     "title": "@M07 safety advice, secrets and health details cannot be taught",
     "file": "app/test/brain.test.ts",
     "line": 163
-  },
-  {
-    "tag": "M07",
-    "title": "@M07 water in range of the closest club makes the next one cheaper, by hand",
-    "file": "app/test/brain.test.ts",
-    "line": 209
   },
   {
     "tag": "M07",
@@ -1240,6 +1336,18 @@
     "title": "@M07 on an iPhone the newest sheet is on top, and a safety alert is above every sheet",
     "file": "app/test/ownEars.test.ts",
     "line": 85
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 water beside the green moves the aim to the other side and says which side to miss",
+    "file": "app/test/shot.test.ts",
+    "line": 44
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 a pond where the driver lands makes a shorter club cheaper, and only then",
+    "file": "app/test/shot.test.ts",
+    "line": 51
   },
   {
     "tag": "M07",
@@ -1287,19 +1395,19 @@
     "tag": "M08",
     "title": "@M08 finds the club that comes up short, with the right count",
     "file": "app/test/brain.test.ts",
-    "line": 229
+    "line": 211
   },
   {
     "tag": "M08",
     "title": "@M08 finds a steady miss to one side, and says nothing with too few shots",
     "file": "app/test/brain.test.ts",
-    "line": 236
+    "line": 218
   },
   {
     "tag": "M08",
     "title": "@M08 notices when a club is getting steadier",
     "file": "app/test/brain.test.ts",
-    "line": 242
+    "line": 224
   },
   {
     "tag": "M08",
@@ -1336,6 +1444,48 @@
     "title": "@M08 the tee learner has enough plays on hole 1 to name a proven club",
     "file": "app/test/demoData.test.ts",
     "line": 45
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 averages use complete rounds only, and a missing value is never a zero",
+    "file": "app/test/history.test.ts",
+    "line": 24
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 greens are worked out from the score and the putts, by hand",
+    "file": "app/test/history.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 practice uses the golfer's own numbers only once there are enough",
+    "file": "app/test/history.test.ts",
+    "line": 38
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 the estimate for a hole starts at the handicap and moves towards the golfer's own scores",
+    "file": "app/test/history.test.ts",
+    "line": 45
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 one made before play goes with the round that ends the same day, and no other",
+    "file": "app/test/history.test.ts",
+    "line": 66
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 the test of its worth looks only at later rounds: a real link helps, noise does not",
+    "file": "app/test/history.test.ts",
+    "line": 80
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 ideas are for practice, and nothing is made up without a rating",
+    "file": "app/test/history.test.ts",
+    "line": 91
   },
   {
     "tag": "M08",
@@ -1528,6 +1678,12 @@
     "title": "@M10 the map arrow points the way the golfer faces",
     "file": "app/test/fieldWalk.test.ts",
     "line": 229
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 the sample golfer's cards add up to the scores shown",
+    "file": "app/test/history.test.ts",
+    "line": 53
   },
   {
     "tag": "M10",
@@ -3001,6 +3157,24 @@
   },
   {
     "tag": "S02",
+    "title": "@S02 past rounds open by voice",
+    "file": "app/test/history.test.ts",
+    "line": 96
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 each name takes the number after it",
+    "file": "app/test/leaders.test.ts",
+    "line": 52
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 it is read back once, saved on a yes, and goes to the hole that was asked about",
+    "file": "app/test/leaders.test.ts",
+    "line": 58
+  },
+  {
+    "tag": "S02",
     "title": "@S02 the top guess is trusted when it parses",
     "file": "app/test/listen.test.ts",
     "line": 14
@@ -3202,6 +3376,30 @@
     "title": "@S02 a stuck engine is reported while listening, and never after the microphone was closed",
     "file": "app/test/revive.test.ts",
     "line": 53
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the plan and the shot are understood in many wordings, only during a round",
+    "file": "app/test/shot.test.ts",
+    "line": 137
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 finds the request behind a badly written name",
+    "file": "app/test/shot.test.ts",
+    "line": 156
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 takes the way that means something, and the nearest one when neither does",
+    "file": "app/test/shot.test.ts",
+    "line": 162
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a half-heard request after the name is asked back, never carried out",
+    "file": "app/test/shot.test.ts",
+    "line": 168
   },
   {
     "tag": "S02",

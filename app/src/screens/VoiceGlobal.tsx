@@ -10,11 +10,12 @@ import { useApp } from "../state";
 import { lesson, steadiest } from "../core/lesson";
 import { playingHandicap } from "../core/course";
 import { spellCode } from "../core/spokenGroup";
+import { playTokens, sayLeaders, standings } from "../core/leaders";
 import { groupName } from "../core/settings";
 import { RETRY, useVoiceHandlers, useVoiceHub } from "../voiceHub";
 
 const TAB_WORD: Record<Tab, [string, string]> = { play: ["Play", "Main"], improve: ["Improve", "Tingkatkan"], caddy: ["Caddy", "Kedi"], me: ["Settings", "Tetapan"] };
-const VIEW_WORD: Record<string, [string, string]> = { hole: ["The hole", "Lubang"], scorecard: ["Scorecard", "Kad skor"], bag: ["Your bag", "Beg anda"], practice: ["Practice", "Latihan"], tees: ["Best club off each tee", "Kayu terbaik dari tee"], recall: ["Recall questions", "Soalan ingatan"], plan: ["Shot plan", "Pelan pukulan"] };
+const VIEW_WORD: Record<string, [string, string]> = { hole: ["The hole", "Lubang"], scorecard: ["Scorecard", "Kad skor"], rounds: ["Your rounds", "Pusingan anda"], bag: ["Your bag", "Beg anda"], practice: ["Practice", "Latihan"], tees: ["Best club off each tee", "Kayu terbaik dari tee"], recall: ["Recall questions", "Soalan ingatan"], plan: ["Shot plan", "Pelan pukulan"] };
 
 // NHR: registers the app-wide handlers at the lowest priority, so a screen that can answer always does first
 export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, openName, closeTop }: { setTab: (t: Tab) => void; openSafety: () => void; openVoiceSetup: () => void; openMemory: () => void; openName: () => void; closeTop: () => boolean }) {
@@ -188,7 +189,10 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
     },
     putts: async (c) => {
       if (!inRound) return roundFirst;
-      const h = app.round!.current;
+      // NHR: putts said on the way to the next tee belong to the hole just scored
+      const o = playOrder(app.round!.holes, app.round!.start);
+      const here = app.round!.current, before = o[o.indexOf(here) - 1];
+      const h = app.cards.get(cellKey("p1", here))?.strokes == null && before && app.cards.get(cellKey("p1", before))?.strokes != null && app.cards.get(cellKey("p1", before))?.putts == null ? before : here;
       const strokes = app.cards.get(cellKey("p1", h))?.strokes;
       if (strokes == null) return ms ? "Beritahu skor lubang ini dahulu." : "Tell me your score for this hole first.";
       if (c.n >= strokes) return ms ? "Putt tidak boleh sebanyak skor." : "Putts can't be as many as the score.";
@@ -239,6 +243,22 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
     },
     score: () => onHole(),
     club: () => onHole(),
+    holePlan: () => onHole(),
+    leaders: () => {
+      if (!app.round) return roundFirst;
+      const o = playOrder(app.round.holes, app.round.start);
+      const strokes = (id: string, h: number) => app.cards.get(cellKey(id, h))?.strokes ?? null;
+      return sayLeaders(standings(app.round.players, o, (h) => app.course.cards.find((k) => k.hole === h)?.par ?? 4, strokes), playTokens(app.round.players, o, strokes), s.lang);
+    },
+    // NHR: every score is one stored event of its own, so a stop in the middle loses nothing that was saved
+    scores: async (c) => {
+      if (!inRound) return roundFirst;
+      const h = c.hole ?? app.round!.current;
+      for (const x of c.list) await app.score(x.playerId, h, x.strokes, { source: "voice" });
+      const line = c.list.map((x) => `${x.name} ${x.strokes}`).join(", ");
+      app.flash(ms ? `Disimpan untuk lubang ${h}` : `Saved for hole ${h}`);
+      return ms ? `Disimpan. ${line}.` : `Saved. ${line}.`;
+    },
     distance: () => onHole(),
     hazards: () => onHole(),
     layup: () => onHole(),

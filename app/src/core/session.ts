@@ -16,6 +16,8 @@ export interface Overheard {
   sinceLast: number;
   // NHR: the caddy has just asked to be taught an answer, so even one word may be that answer
   teaching?: boolean;
+  // NHR: the caddy has just asked for a score and these words make a number, even when they were written as "for" or "to"
+  counting?: boolean;
   // NHR: other golfers are in this round, so some talk is between them
   group?: boolean;
 }
@@ -47,7 +49,7 @@ export function calledFirst(text: string, caddyName: string): boolean {
 
 // NHR: with the microphone always on, talk between players must be left alone: it is not answered, kept or sent
 export function attend(o: Overheard): boolean {
-  if (named(o.text, o.caddyName) || o.teaching) return true;
+  if (named(o.text, o.caddyName) || o.teaching || o.counting) return true;
   if (isScrap(o.text)) return false;
   // NHR: one word that means nothing to the caddy is a misheard scrap too
   if (!o.understood && !o.waiting && tidy(o.text).split(" ").length < 2) return false;

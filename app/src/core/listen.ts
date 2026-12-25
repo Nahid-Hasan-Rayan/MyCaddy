@@ -31,7 +31,7 @@ export interface ListenOptions {
 // NHR: recognizer port; speech is turned into text on the phone only, never sent to a server
 export interface Recognizer {
   ready(lang: "en" | "ms"): Promise<{ ok: true } | { ok: false; why: Unavailable }>;
-  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void; name?(): void; stop?(): void; alone?(): void; aside?(h: Heard): void; maybe?(): void }, opts?: ListenOptions): () => void;
+  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void; name?(): void; stop?(): void; alone?(ways?: string[]): void; aside?(h: Heard): void; maybe?(): void }, opts?: ListenOptions): () => void;
   // NHR: ask the phone to download offline speech; false when the phone cannot offer it
   getPack?(lang: "en" | "ms"): Promise<boolean>;
   // NHR: load the speech engine ahead of the first use

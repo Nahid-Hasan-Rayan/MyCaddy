@@ -21,8 +21,8 @@ for (const x of ["I'm back, and I'm listening.", "I keep missing you. Say \"refr
 for (const x of [...ASKED, ...OFTEN]) add(`Did you say, ${x}?`);
 
 // NHR: fixed English replies are read from the source, so a new reply is recorded without listing it here
-const MALAY = /\b(saya|anda|tidak|tak|yang|untuk|dan|lubang|boleh|kata|ini|itu|baik|belum|kayu|mod|jarak|tiada|padang|main|pukul|dengan|dalam|ialah|semua|lagi|dimatikan|dihidupkan|bola|cuaca|hari|pusat|sila|semasa|telefon|peraturan|jika|adakah|sila|suara|berapa|satu|pemain|tanya|rehat|sasaran|kedi|masih|kita|mari|bagus|cuba|awak|sudah|hanya|keluar|kunci|dibuka|permintaan|penganjur|kod|kumpulan|panggilan|mesej|ditolak|masuk)\b/i;
-for (const f of ["core/dialog.ts", "core/smalltalk.ts", "core/general.ts", "core/voiceSettings.ts", "core/caddy.ts", "core/lesson.ts", "core/phrases.ts", "core/online.ts", "core/spokenGroup.ts", "core/missed.ts", "screens/VoiceGlobal.tsx", "screens/Conversation.tsx", "screens/Play.tsx", "screens/Safety.tsx", "state.tsx"]) {
+const MALAY = /\b(sasar|hayunan|lancar|saya|anda|tidak|tak|yang|untuk|dan|lubang|boleh|kata|ini|itu|baik|belum|kayu|mod|jarak|tiada|padang|main|pukul|dengan|dalam|ialah|semua|lagi|dimatikan|dihidupkan|bola|cuaca|hari|pusat|sila|semasa|telefon|peraturan|jika|adakah|sila|suara|berapa|satu|pemain|tanya|rehat|sasaran|kedi|masih|kita|mari|bagus|cuba|awak|sudah|hanya|keluar|kunci|dibuka|permintaan|penganjur|kod|kumpulan|panggilan|mesej|ditolak|masuk)\b/i;
+for (const f of ["core/dialog.ts", "core/smalltalk.ts", "core/general.ts", "core/voiceSettings.ts", "core/caddy.ts", "core/callText.ts", "core/leaders.ts", "core/lesson.ts", "core/phrases.ts", "core/online.ts", "core/spokenGroup.ts", "core/missed.ts", "screens/VoiceGlobal.tsx", "screens/Conversation.tsx", "screens/Play.tsx", "screens/Safety.tsx", "state.tsx"]) {
   const src = readFileSync(new URL(f, app), "utf8").split("\n").filter((l) => !/^\s*(\/\/|import)/.test(l)).join("\n");
   for (const m of src.matchAll(/"((?:[^"\\\n]|\\.){4,400})"|'((?:[^'\\\n]|\\.){4,400})'|`([^`\n]{4,400})`/g)) {
     const t = (m[1] ?? m[2] ?? m[3]!).replace(/\\(["'])/g, "$1").replace(/(?<!\$)\{name\}/g, "Mango").replaceAll("${c.caddyName}", "Mango").trim();
@@ -45,6 +45,11 @@ const WITH_NUMBERS = [
   "Your {club} came up short # times out of #, by about # {unit}.", "Your {club} missed right # times out of #, by about # {unit}.", "Your {club} missed left # times out of #, by about # {unit}.", "Your {club} varies a lot, from # to # {unit}.",
   "To the pin: # {unit}, give or take #.", "Your {club}: # {unit} average, length spread #, side spread #, from # shots.", "You said #.", "Compared {club}: # {unit} average, # percent water or out of bounds, # percent sand.", "{club}: # {unit} average,", "The first costs fewer strokes on average.",
   "Logging your {club}.", "Handicap index #.", "Pin set to the front.", "Pin set to the middle.", "Pin set to the back.", "Hole # is not in this round.", "We are # minutes behind time par.", "About # holes of daylight left at this pace.",
+  // NHR: the caddy's call
+  "{club}. Aim at the pin.", "Aim # {unit} left of the pin.", "Aim # {unit} right of the pin.", "Aim down the middle.", "Aim down the left side.", "Aim down the right side.",
+  "That leaves about # {unit}.", "That leaves about # {unit}, a {club}.", "That leaves about # {unit}, an eight iron.", ...["left", "right"].flatMap((a) => [`If you miss, miss ${a}.`, ...["water", "out of bounds", "sand"].map((d) => `There's ${d} on the ${a}.`)]),
+  "I like the {club} better here.", "Compared with your {club}: nearly the same, so either is fine.", "Compared with your {club}: it saves about a stroke.", "Compared with your {club}: it saves about one stroke in every # shots like this.", "Water or out of bounds: # percent against # percent.",
+  "Hole #, par #, # {unit}.", "What did you make on hole #?", "Okay. Hole # stays empty for now.", "That's every hole.", "# in all.", "What did everyone make on hole #?", "You lead at # over.", "You lead at # under.", "You lead at level par.", "You're # back.", "The next hole is worth #.", "Tokens: You #.", "Say \"end the round\" when you're ready.",
   "Did you mean", "or", "The forecast for the course: {sky}, # degrees, feels like #.", "Tomorrow's forecast: {sky}, # to # degrees, # percent chance of rain.", "Wind # kilometres an hour from the {way}.", "# percent chance of rain in the next few hours.", "The forecast says # degrees, feels like #.", "The forecast says {sky} right now.", "By the forecast:", "wind # kilometres an hour from the {way}.", "Almost no wind.", "No calls.", "No messages.", "# putts saved on hole #.", "# putt saved on hole #.", "Join group", "The group code is", ...[..."ABCDEFGHJKLMNPQRSTUVWXYZ"], "# holes, from the white tees.", "from the blue tees.", "from the red tees.", "from the black tees.", "from the gold tees.",
 ];
 const fill = (t: string): string[] => {
@@ -54,9 +59,9 @@ const fill = (t: string): string[] => {
 };
 for (const p of WITH_NUMBERS) for (const t of fill(p)) for (const part of t.split("#")) {
   const text = part.replace(/^[\s,]+/, "").trim();
-  if (pieceKey(text)) add(text);
+  if (pieceKey(text) && !/\ba eight\b/.test(text)) add(text);
 }
-for (let n = 0; n <= 420; n++) lines.set(`${n}`, `${n},`);
+for (let n = 0; n <= 560; n++) lines.set(`${n}`, `${n},`);
 for (let n = 0; n <= 200; n++) lines.set(`${n}.`, `${n}.`);
 
 // NHR: spellings that make the voice say a word properly; the key, and the text on screen, stay as they are

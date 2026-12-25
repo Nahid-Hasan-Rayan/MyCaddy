@@ -4,7 +4,7 @@
 // NHR: bump a version whenever the text changes in meaning; the golfer is asked to accept again
 export const TERMS_VERSION = "2026-12-23";
 // NHR: privacy notice version, tracked apart from the terms
-export const PRIVACY_VERSION = "2026-12-25";
+export const PRIVACY_VERSION = "2026-12-26";
 // NHR: where questions, requests and complaints go
 export const CONTACT = "github.com/Nahid-Hasan-Rayan/MyCaddy/issues";
 // NHR: who makes and runs the app
@@ -158,6 +158,8 @@ const PRIVACY_EN: LegalDoc = {
     { h: "2. What is processed, and why", p: [
       "Scores, putts, penalties, shots, clubs, practice and settings: to keep your scorecard and learn how far you hit each club. Stored encrypted on your phone.",
       "The name or alias you type: to label your scorecard and, in a group round, to show other players who you are.",
+      "Past rounds: each card you finish, with the names of the players on it, so you can look back and see your averages. Stored encrypted on your phone.",
+      "How you felt (off by default): if you agree, your own ratings of focus, confidence, stress and tiredness, before and after a round. They are never asked for or used during play, never change a score, are never sent, and you can edit or delete each one.",
       "Your location: only while a round is open, to measure distances. It is used and then dropped. It is never stored and never sent.",
       "Your speech: after you tap the microphone, until you switch it off, or while hands-free listens for the caddy's name. During a talk or with hands-free on, the microphone also stays open while the caddy speaks, only to notice \"stop\" and its name. To find them, the words of the moment are read on the phone and dropped at once; they are not kept or sent. A bar on the screen shows when the microphone is on. Speech becomes text on the phone, by the app's own engine or by the phone's recogniser in on-device mode. No recording is kept. Talk between players that is not meant for the caddy is dropped at once.",
       "What you tell the caddy (memory): notes you ask it to keep, simple facts such as what you like and your goals, words you teach it, questions it could not answer and the answers you teach it, what you ask most, and a written log of the latest 2,000 exchanges, so it can remember and suit you. Words only, never sound. Stored encrypted on your phone. You can see it, delete any part of it, or switch it off.",
@@ -167,6 +169,7 @@ const PRIVACY_EN: LegalDoc = {
     ] },
     { h: "3. Sensitive personal data", p: [
       "A voice ID is biometric data, which the law treats as sensitive personal data. It is created only after you give explicit agreement for your own voice, it never leaves the phone, and you can delete it at any time in Voice ID or with Delete everything.",
+      "Ratings of stress or tiredness say something about how you feel, so they are treated with the same care: only with your agreement, only on this phone.",
       "MyCaddy does not collect health, heart rate or any other body data. When it notices health details, beliefs or passwords in what you say, it does not keep them. It works from a list of words, so please do not rely on it to catch everything.",
     ] },
     { h: "4. Children", p: [
@@ -213,6 +216,8 @@ const PRIVACY_MS: LegalDoc = {
     { h: "2. Apa yang diproses, dan sebabnya", p: [
       "Skor, pukulan putt, penalti, pukulan, kayu golf, latihan dan tetapan: untuk menyimpan kad skor anda dan mempelajari jarak pukulan setiap kayu. Disimpan secara tersulit di telefon anda.",
       "Nama atau nama samaran yang anda taip: untuk melabel kad skor anda dan, dalam pusingan berkumpulan, menunjukkan siapa anda kepada pemain lain.",
+      "Pusingan lepas: setiap kad yang anda tamatkan, dengan nama pemain di atasnya, supaya anda boleh lihat semula purata anda. Disimpan secara disulitkan dalam telefon.",
+      "Perasaan anda (dimatikan secara lalai): jika anda bersetuju, penilaian anda sendiri tentang fokus, keyakinan, tekanan dan keletihan, sebelum dan selepas pusingan. Ia tidak ditanya atau digunakan semasa bermain, tidak mengubah skor, tidak dihantar, dan anda boleh ubah atau padam setiap satu.",
       "Lokasi anda: hanya semasa pusingan dibuka, untuk mengukur jarak. Ia digunakan lalu dibuang. Ia tidak pernah disimpan dan tidak pernah dihantar.",
       "Pertuturan anda: selepas anda menekan mikrofon, sehingga anda mematikannya, atau semasa bebas tangan mendengar nama kedi. Semasa perbualan atau dengan bebas tangan, mikrofon juga kekal hidup semasa kedi bercakap, hanya untuk mendengar \"stop\" dan namanya. Bar di skrin menunjukkan bila mikrofon hidup. Pertuturan ditukar kepada teks di telefon, oleh enjin aplikasi sendiri atau pengecam telefon dalam mod peranti. Tiada rakaman disimpan. Perbualan antara pemain yang bukan untuk kedi dibuang serta-merta.",
       "Apa yang anda beritahu kedi (ingatan): nota yang anda minta disimpan, fakta ringkas seperti kesukaan dan sasaran anda, perkataan yang anda ajar, apa yang paling kerap anda tanya, dan log bertulis 2,000 perbualan terkini, supaya ia ingat dan sesuai dengan anda. Perkataan sahaja, bukan bunyi. Disimpan secara tersulit di telefon anda. Anda boleh melihatnya, memadam mana-mana bahagian, atau mematikannya.",
@@ -222,6 +227,7 @@ const PRIVACY_MS: LegalDoc = {
     ] },
     { h: "3. Data peribadi sensitif", p: [
       "ID suara ialah data biometrik, yang dianggap oleh undang-undang sebagai data peribadi sensitif. Ia hanya dibuat selepas anda memberi persetujuan nyata bagi suara anda sendiri, ia tidak pernah keluar dari telefon, dan anda boleh memadamnya pada bila-bila masa di ID Suara atau dengan Padam semua.",
+      "Penilaian tekanan atau keletihan menunjukkan perasaan anda, jadi ia dijaga sama rapi: hanya dengan persetujuan anda, dan hanya dalam telefon ini.",
       "MyCaddy tidak mengumpul data kesihatan, kadar denyutan jantung atau data tubuh yang lain. Apabila ia mengesan butiran kesihatan, kepercayaan atau kata laluan dalam kata-kata anda, ia tidak menyimpannya. Ia menggunakan senarai perkataan, jadi jangan bergantung kepadanya untuk mengesan semuanya.",
     ] },
     { h: "4. Kanak-kanak", p: [

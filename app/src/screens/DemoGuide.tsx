@@ -58,16 +58,16 @@ function DemoGuideBody({ open, onClose, onGo }: { open: boolean; onClose: () => 
     },
     { title: "Walk to the green", say: "Walk forward. The yardage drops with each step and the give-or-take band shows on the map. No phone signal or course needed. If the step counter is off, tap Step or turn on Auto walk." },
     { title: "Turn and walk", say: 'Turn to your right and keep walking. The arrow on the map turns with you and you drift right of the fairway, towards trouble. Turn back and tap "Face green" to line up again.' },
-    { title: "Honest numbers", say: 'Tap "What club?", then "Why?". Every number shows where it came from: GPS fixes, map error and your club twin.', action: { label: "Open the hole", tab: "play", run: () => undefined } },
+    { title: "Honest numbers", say: 'The caddy\'s call is on the screen: the club, where to aim, and what is left after it. Tap "What club?" to hear it, then "Why?". Every number shows where it came from: GPS fixes, map error and your club twin.', action: { label: "Open the hole", tab: "play", run: () => undefined } },
     { title: "Weak GPS", say: 'Turn on "Under trees" in the demo card. The give-or-take widens and "Weak GPS" shows. The caddy never guesses.' },
     {
       title: "Hazard risk",
-      say: `Jumps to hole ${waterHole}, which has water. Pick a club and the risk of finding the water shows as a percentage and a band.`,
+      say: `Jumps to hole ${waterHole}, which has water. The caddy says where to aim and which side to miss. Open "More on this hole" to see the risk of finding the water as a percentage and a band.`,
       action: { label: `Go to hole ${waterHole}`, tab: "play", run: () => app.goHole(waterHole) },
     },
     {
       title: "Talk to the caddy",
-      say: 'Opens a conversation. Say "how far?", then "what club?", then "and the 3 wood?". Say "I got a four", then "yes". Say "show the scorecard", "next hole", or "thanks" to finish. It answers out loud and keeps listening.',
+      say: 'Opens a conversation. Say "how far?", then "what club?", then "and the 3 wood?". Say "how do I play this hole?". Say "next hole", and it asks for your score: say "four", then "yes". Say "show the scorecard", or "thanks" to finish. It answers out loud and keeps listening.',
       action: { label: "Start talking", run: () => (app.settings.voice.stayOn ? hub.setLive(true) : hub.setOpen(true)) },
     },
     {
@@ -97,7 +97,7 @@ function DemoGuideBody({ open, onClose, onGo }: { open: boolean; onClose: () => 
       action: { label: "Ban devices", tab: "play", run: () => app.update({ mode: "competition", distanceAllowed: false }) },
     },
     { title: "Nothing is lost", say: "Save a score, then force stop the app from Android settings and open it again. The round and the score are still there." },
-    { title: "Group round", say: 'Tap "Group" and start a group. A second phone joins with the code, the organiser lets it in, and scores appear on both phones.', action: { label: "Back to normal play", tab: "play", run: () => app.update({ mode: "learn", distanceAllowed: true }) } },
+    { title: "Group round", say: 'On one phone: say "Ayham five, Ghazi six, me four", then "yes", then "who is winning?". On several: on the Scorecard, tap "Score on several phones". A second phone joins with the code, the organiser lets it in, and scores appear on both phones.', action: { label: "Back to normal play", tab: "play", run: () => app.update({ mode: "learn", distanceAllowed: true }) } },
     { title: "Ask in your own words", say: 'Tap the microphone and ask "how do I stop slicing", then "who designed this clubhouse". It answers the first, and says it has not learned the second. Tell it the answer, say yes, and ask again.', action: { label: "Back to Learn mode", tab: "play", run: () => app.update({ mode: "learn", distanceAllowed: true }) } },
     { title: "The learning twin", say: "Improve shows the bag as distances with their spread, drift warnings, the tee learner and recall cards. Plan simulates 1,000 tee shots on any hole, before the round only.", action: { label: "Open Improve", tab: "improve", run: () => undefined } },
     { title: "Talks less when you are busy", say: "The Caddy tab shows the live load score and its reasons: closed answers, quiet requests, pace and time since your last shot. Behaviour only, never your body.", action: { label: "Open Caddy", tab: "caddy", run: () => undefined } },

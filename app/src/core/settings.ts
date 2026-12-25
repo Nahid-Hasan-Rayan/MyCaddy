@@ -22,6 +22,8 @@ export const Settings = z.object({
   onboarded: z.boolean().default(false),
   // NHR: whatever an older record says, the name is the same for everyone
   caddyName: z.string().catch(CADDY_NAME).default(CADDY_NAME).transform((): string => CADDY_NAME),
+  // NHR: what the golfer calls it on screen; the word that wakes it stays the same
+  caddyAlias: z.string().max(16).catch("").default(""),
   lang: z.enum(["en", "ms"]).default("en"),
   caddieLang: z.enum(["en", "ms"]).default("ms"),
   talk: z.enum(["auto", "full", "brief", "silent"]).default("auto"),
@@ -49,6 +51,8 @@ export const Settings = z.object({
   onlineWording: z.boolean().default(false),
   // NHR: forecast, look-ups and open conversation from the internet; about also sends likes and goals, never a name
   online: z.object({ answers: z.boolean().default(false), about: z.boolean().default(false) }).prefault({}),
+  // NHR: ask how the golfer feels before and after a round; off until agreed to, and never asked during play
+  checkins: z.boolean().default(false),
   // NHR: keep what the golfer tells the caddy, encrypted on this phone
   memory: z.boolean().default(true),
   // NHR: note who called or wrote during a round; off until the golfer turns it on and allows it on the phone
@@ -72,6 +76,9 @@ export function readSettings(raw: unknown): Settings {
 export function shownName(s: Settings): string {
   return (s.identity.useAlias ? s.identity.alias : s.identity.real).trim() || "You";
 }
+
+// NHR: the caddy's name on screen: the golfer's own choice, or Mango
+export const caddyLabel = (s: Pick<Settings, "caddyAlias">): string => s.caddyAlias.trim() || CADDY_NAME;
 
 // NHR: the name a group sees; "You" means something else on another golfer's phone
 export const groupName = (s: Settings): string => (shownName(s) === "You" ? "Golfer" : shownName(s));

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-419%20passing-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-655%20passing-0a5a45">
   <img alt="Mutation score" src="https://img.shields.io/badge/mutation-54%2F54-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
@@ -247,6 +247,19 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.19.0: a caddie, not a rangefinder**
+
+- **The caddy's call.** Club, where to aim, what is left after it, and which side to miss, on the screen without asking. It tries each club at many aims on the real hole map and takes the one that should finish the hole in the fewest strokes (`app/src/core/shot.ts`). It knows a putt, a chip and a part swing. The scoring model behind it is a proposal, not measured from golfers.
+- **"How do I play this hole?"** plans it from the tee. "Where do I aim?", "what's the shot?" and "what now?" work too. In Competition none of this is given.
+- **A score for every hole.** Leave a hole without one and the caddy asks for it. A bare "five" is enough, and it is read back. On the next tee the page turns by itself.
+- **Four golfers, one phone.** "Ali five, Ben six, me four" scores the hole. A running leaderboard, tokens for each hole won, and a result to share.
+- **Your rounds are kept.** Every card, with averages, putts, greens and fairways, and how many holes are behind each number. An estimate for the next round and for each hole.
+- **How you felt, if you want.** Four ratings from 1 to 5 before and after a round, off until you agree. Never asked during play, never used in advice.
+- **"Hey" is on the screen.** The name was heard before, but only "Mango" was written. Words now appear while you say them.
+- **Fewer lost words.** Each sentence is written down twice and the better one is used. A half-heard request gets "Did you say...?" (`docs/evidence/wake.md`).
+- **Simpler.** One call and two buttons on the hole screen, everything else behind "More on this hole". Settings show the few things people change.
+- **Slope is not in the map**, so the caddy says so and never guesses. You can give it your own name on screen; "Hey Mango" still wakes it.
+
 **New in v0.18.0: it hears you the first time**
 
 - **Two pairs of ears.** The name and "stop" are found by their sound and also in the written words. One is enough.
@@ -395,7 +408,7 @@ The demo walk maps a real walk onto the real hole. With $L$ the hole length and 
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 622 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 655 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never saves a score without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
