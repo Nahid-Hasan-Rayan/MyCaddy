@@ -64,6 +64,9 @@ export interface Speaker {
   like?(text: string): [number, number] | null;
   // NHR: speak softly for this many milliseconds, so the golfer can be heard
   hush?(ms: number): void;
+  // NHR: hold the sentence and go on with it later; pause gives false when the phone's voice cannot do that
+  pause?(): boolean;
+  resume?(): void;
 }
 
 // NHR: short haptic tick on save

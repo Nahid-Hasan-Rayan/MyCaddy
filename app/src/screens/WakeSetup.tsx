@@ -11,6 +11,7 @@ import { whyText } from "../core/listen";
 import { callToLearn } from "../core/calls";
 import { calledIn } from "../core/mishear";
 import { lastListen, silentWhy, voiceReport } from "../core/voiceLog";
+import { selfTest, type Check } from "../core/selfTest";
 import appJson from "../../app.json";
 
 const TRIES = 3;
@@ -127,12 +128,28 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
     }, { continuous: long, sure: true, ...(bySound ? { how: "wait" as const } : {}) });
   };
 
-  const share = async () => {
-    const about = await app.mic?.about?.().catch(() => []) ?? [];
-    void app.shareText(voiceReport([`MyCaddy ${appJson.expo.version} voice check`, ...about, `Spellings heard: ${tries.map((t) => `"${t.heard}"`).join(", ") || "none"}`]));
+  const [checks, setChecks] = useState<Check[] | null>(null);
+  const [testing, setTesting] = useState(false);
+  // NHR: the caddy tests itself: microphone, hearing, and going quiet when told
+  const test = async () => {
+    if (!app.mic) return setNote(whyText("no_service"));
+    setNote("");
+    setChecks(null);
+    setTesting(true);
+    const r = await app.mic.ready("en").catch(() => ({ ok: false as const, why: "no_service" as const }));
+    const l = r.ok ? await selfTest({ mic: app.mic, speak: app.speak, stop: app.stopSpeaking, wait: (ms) => new Promise((f) => setTimeout(f, ms)) }).catch(() => null) : null;
+    if (gone.current) return;
+    setTesting(false);
+    if (l) setChecks(l);
+    else setNote(r.ok ? "The check could not finish. Try again." : whyText(r.why));
   };
 
-  const busy = state !== "idle";
+  const share = async () => {
+    const about = await app.mic?.about?.().catch(() => []) ?? [];
+    void app.shareText(voiceReport([`MyCaddy ${appJson.expo.version} voice check`, ...(checks ?? []).map((c) => `${c.name}: ${c.ok ? "ok" : "PROBLEM"}. ${c.say}`), ...about, `Spellings heard: ${tries.map((t) => `"${t.heard}"`).join(", ") || "none"}`]));
+  };
+
+  const busy = state !== "idle" || testing;
   const good = tries.filter((t) => t.ok).length;
   return (
     <Sheet open={open} onClose={onClose}>
@@ -140,18 +157,20 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
       <T muted>{`Tap Listen, wait for the buzz, then say "Hey ${name}, how far?". You see what I heard each time. No sound is kept.`}</T>
       <View style={{ alignItems: "center", marginTop: 26, marginBottom: 18 }}><Orb phase={state === "open" ? "listening" : state === "opening" ? "thinking" : "idle"} size={84} /></View>
       <View accessible accessibilityLabel="Sound level" style={{ height: 8, borderRadius: 4, marginBottom: 14, backgroundColor: p.surface2 }}><View style={{ height: 8, borderRadius: 4, backgroundColor: p.accent, width: `${state === "open" ? Math.max(0, Math.min(100, (level + 2) * 9)) : 0}%` }} /></View>
-      <T center weight="700" size={20}>{state === "opening" ? "Wait..." : busy ? live || `Now say "Hey ${name}, how far?"` : good >= TRIES ? "Ready" : `${good} of ${TRIES}`}</T>
+      <T center weight="700" size={20}>{testing ? "Testing. Please stay quiet." : state === "opening" ? "Wait..." : busy ? live || `Now say "Hey ${name}, how far?"` : good >= TRIES ? "Ready" : `${good} of ${TRIES}`}</T>
       {tries.slice(-4).map((t, i) => (
         <View key={i} style={{ marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: p.surface }}>
           <T weight="600">{`Heard "${t.heard}"`}</T>
           <Small color={t.ok ? undefined : p.danger}>{t.note}</Small>
         </View>
       ))}
+      {checks?.map((c) => <View key={c.name} style={{ marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: p.surface }}><T weight="700" color={c.ok ? undefined : p.danger}>{`${c.name}: ${c.ok ? "good" : "problem"}`}</T><Small>{c.say}</Small></View>)}
       {note ? <Card tone="warn"><T>{note}</T></Card> : null}
       <Row style={{ marginTop: 18 }}>
         <Button flex={1} icon="mic" busy={busy} title={good >= TRIES ? "Once more" : "Listen"} kind={good >= TRIES ? "alt" : "primary"} onPress={() => void listen()} />
         <Button flex={1} kind={good >= TRIES ? "primary" : "alt"} title={good ? "Done" : "Close"} onPress={() => { if (good) void app.update((x) => ({ voice: { ...x.voice, handsFree: true, wakeAsked: true } })); onClose(); }} />
       </Row>
+      {s.lang === "en" ? <Button style={{ marginTop: 10 }} kind="alt" disabled={busy} title="Test everything (10 seconds)" onPress={() => void test()} /> : null}
       <Button style={{ marginTop: 10 }} kind="ghost" title="Share the voice check" onPress={() => void share()} />
       {s.voice.heardAs.length ? <Button style={{ marginTop: 10 }} kind="ghost" title="Forget what you learned" onPress={() => { setTries([]); void app.update((x) => ({ voice: { ...x.voice, heardAs: [] } })); }} /> : null}
     </Sheet>

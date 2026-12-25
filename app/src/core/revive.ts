@@ -2,16 +2,13 @@
 // revive.ts: notices when the microphone is open but the caddy hears nothing, so it can restart its ears by itself
 import { signal } from "../live";
 
-// NHR: what is wrong: no sound at all, no message from the engine, or a voice that never becomes words
-export type Sick = "silent" | "stuck" | "wordless";
+// NHR: what is wrong: a voice that never becomes words. A microphone that gives no sound at all is the keeper's work (keeper.ts)
+export type Sick = "wordless";
 // NHR: counts up each time; the reason is for the voice check
-export const sick = signal<{ n: number; why: Sick }>({ n: 0, why: "silent" });
+export const sick = signal<{ n: number; why: Sick }>({ n: 0, why: "wordless" });
 
-// NHR: limits (proposals): a real room is never perfectly silent, and a voice this loud should have given a word
-const NOTHING = -8;
+// NHR: limits (proposals): a voice this loud should have given a word
 const VOICE = 3.5;
-const SILENT_MS = 15_000;
-const STUCK_MS = 10_000;
 const WORDLESS_MS = 12_000;
 // NHR: a restart that did not help is not tried over and over; another app, or a phone call, may have the microphone
 const WAIT_MS = [0, 60_000, 300_000];
@@ -31,7 +28,6 @@ export const heardWell = (): void => void (tries = 0);
 export class EarWatch {
   private opened = 0;
   private last = 0;
-  private quietSince = 0;
   private voice = 0;
   constructor(private readonly words: boolean) {}
 
@@ -40,8 +36,6 @@ export class EarWatch {
   }
 
   level(x: number, now: number): void {
-    if (x > NOTHING) this.quietSince = 0;
-    else this.quietSince ||= now;
     // NHR: only the time since the last message counts, and never more than half a second of it
     if (x >= VOICE) this.voice += Math.min(500, now - this.last);
     this.last = now;
@@ -53,11 +47,8 @@ export class EarWatch {
     heardWell();
   }
 
-  check(now: number): Sick | null {
-    if (!this.opened) return null;
-    if (now - this.last > STUCK_MS) return "stuck";
-    if (this.quietSince && now - this.quietSince > SILENT_MS) return "silent";
-    return this.words && this.voice > WORDLESS_MS ? "wordless" : null;
+  check(): Sick | null {
+    return this.opened && this.words && this.voice > WORDLESS_MS ? "wordless" : null;
   }
 }
 

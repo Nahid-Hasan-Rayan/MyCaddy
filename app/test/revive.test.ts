@@ -36,21 +36,19 @@ describe("noticing that nothing is heard", () => {
   afterEach(() => vi.useRealTimers());
 
   const feed = (w: EarWatch, level: number, from: number, ms: number) => { for (let t = from; t <= from + ms; t += 160) w.level(level, t); return from + ms; };
-  it("@S02 perfect silence, no messages, and a voice without words are each noticed; a quiet course is not", () => {
-    const a = new EarWatch(true); a.open(1); expect(a.check(feed(a, -12, 1, 16_000))).toBe("silent");
-    const b = new EarWatch(true); b.open(1); expect(b.check(11_000)).toBe("stuck");
-    const c = new EarWatch(true); c.open(1); expect(c.check(feed(c, 6, 1, 13_000))).toBe("wordless");
-    const d = new EarWatch(true); d.open(1); expect(d.check(feed(d, 0, 1, 600_000))).toBeNull();
-    const e = new EarWatch(false); e.open(1); expect(e.check(feed(e, 6, 1, 60_000))).toBeNull();
-    const f = new EarWatch(true); f.open(1); feed(f, 6, 1, 10_000); f.word(); expect(f.check(feed(f, 6, 10_000, 5_000))).toBeNull();
+  it("@S02 a voice that never becomes words is noticed; a quiet course, and waiting for the name, are not", () => {
+    const c = new EarWatch(true); c.open(1); feed(c, 6, 1, 13_000); expect(c.check()).toBe("wordless");
+    const d = new EarWatch(true); d.open(1); feed(d, 0, 1, 600_000); expect(d.check()).toBeNull();
+    const e = new EarWatch(false); e.open(1); feed(e, 6, 1, 60_000); expect(e.check()).toBeNull();
+    const f = new EarWatch(true); f.open(1); feed(f, 6, 1, 10_000); f.word(); feed(f, 6, 10_000, 5_000); expect(f.check()).toBeNull();
   });
   it("@S02 it does not restart over and over when that does not help", () => {
     let n = 0;
-    for (let t = 0; t < 1_200_000; t += 2000) if (tellSick("silent", 20_000_000 + t)) n++;
+    for (let t = 0; t < 1_200_000; t += 2000) if (tellSick("wordless", 20_000_000 + t)) n++;
     expect(n).toBeLessThanOrEqual(6);
     expect(n).toBeGreaterThanOrEqual(3);
   });
-  it("@S02 a stuck engine is reported while listening, and never after the microphone was closed", () => {
+  it("@S02 talk without words is reported while listening, and never after the microphone was closed", () => {
     let send: (e: EarEvent) => void = () => {};
     const how: string[] = [];
     const ears: Ears = { start: (_i, _o, _r, h) => void how.push(h), stop() {}, on: (f) => ((send = f), { remove() {} }) };
@@ -61,8 +59,8 @@ describe("noticing that nothing is heard", () => {
     vi.advanceTimersByTime(30_000);
     expect(sick.get().n).toBe(before);
     const close = listen();
-    vi.advanceTimersByTime(14_000);
-    expect(sick.get()).toEqual({ n: before + 1, why: "stuck" });
+    for (let k = 0; k < 90; k++) { vi.advanceTimersByTime(160); send({ id, kind: "level", text: "", level: 6 }); }
+    expect(sick.get()).toEqual({ n: before + 1, why: "wordless" });
     close();
     beKeen();
     expect(isKeen()).toBe(true);

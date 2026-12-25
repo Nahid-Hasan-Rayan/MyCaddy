@@ -34,6 +34,8 @@ export interface WakeParts {
   pick?(ways: string[]): string;
   // NHR: the words so far, so the golfer sees them arrive
   hear?(text: string): void;
+  // NHR: what was said, without the caddy's own words heard back; began is when the first word arrived
+  notMine?(words: string, began: number): string;
   // NHR: told the moment the name is known, before the rest of the sentence
   called?(): void;
 }
@@ -94,6 +96,16 @@ export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
     // NHR: the app's own ears know the name by its sound; what comes after it is the whole sentence
     const bySound = !!o.mic.knowsName?.();
     let after = "";
+    let first = 0;
+    // NHR: the caddy's own last words can sound like its name; then nobody called, and the waiting goes on
+    const meant = (words: string): boolean => {
+      if (!words || !o.notMine) return true;
+      const left = o.notMine(words, first || Date.now());
+      if (!left) return (again(100), o.show("waiting"), false);
+      after = left;
+      called = sentence();
+      return true;
+    };
     const sentence = () => (after ? `${call}, ${after}` : call);
     close = o.mic.listen(o.lang, [`Hey ${o.name}`, o.name, `${o.name} how far`, `${o.name} what club`, "caddy"], {
       heard: (h: Heard) => {
@@ -104,7 +116,8 @@ export function waitForName(o: WakeParts): { nudge(): void; stop(): void } {
           called = sentence();
           if (after) o.hear?.(called);
           clearTimeout(pause);
-          if (h.final) return hand(called);
+          first ||= Date.now();
+          if (h.final) return void (meant(after) && hand(called));
           return void (pause = setTimeout(() => hand(called), LAST_MS));
         }
         const hit = h.alternatives.map((a) => (isEcho(a, o.said(), Date.now()) ? null : calledIn(a, o.name))).find((x) => x);

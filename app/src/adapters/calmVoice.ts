@@ -68,7 +68,7 @@ export class CalmVoice {
       if (out.exists) out.delete();
       out.create();
       out.write(all);
-      this.player?.remove();
+      this.silence();
       const player = (this.player = createAudioPlayer({ uri: out.uri }, { updateInterval: 200 }));
       player.shouldCorrectPitch = true;
       player.setPlaybackRate(rate);
@@ -102,10 +102,37 @@ export class CalmVoice {
     }, ms);
   }
 
+  // NHR: hold the sentence where it is, because the golfer may have called; false when nothing is being played
+  pause(): boolean {
+    if (!this.player?.playing) return false;
+    this.player.pause();
+    return true;
+  }
+
+  // NHR: go on from the same place
+  resume(): void {
+    if (!this.player) return;
+    this.player.volume = 1;
+    this.player.play();
+  }
+
+  // NHR: remove() alone only takes the player off a list, and the sound plays on to its end; it has to be paused first
+  private silence(): void {
+    const p = this.player;
+    this.player = null;
+    if (!p) return;
+    clearTimeout(this.soft);
+    try {
+      p.volume = 0;
+      p.pause();
+    } finally {
+      p.remove();
+    }
+  }
+
   // NHR: stop at once
   stop(): void {
     this.turn++;
-    this.player?.remove();
-    this.player = null;
+    this.silence();
   }
 }
