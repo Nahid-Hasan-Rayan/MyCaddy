@@ -8,7 +8,7 @@ import { bareAnswer, keepQuestion, learnAnswer, learnPhrase, phraseFor, refuseTo
 import { fresh, isQuestion, turn, type DialogContext, type DialogState } from "../src/core/dialog";
 import { emptyMemory, forget, readMemory, type Memory } from "../src/core/memory";
 import { DEFAULT_STATED, readSettings } from "../src/core/settings";
-import { clubCost, spokenWhy, weighClubs } from "../src/core/caddy";
+import { spokenWhy } from "../src/core/caddy";
 import { lesson, steadiest, trend } from "../src/core/lesson";
 import { clubModel, type Shot } from "../src/core/twin";
 import type { Reading } from "../src/core/distance";
@@ -197,29 +197,11 @@ describe("learning from the golfer", () => {
   });
 });
 
-describe("the wiser club", () => {
-  const model = (club: string, stated: number) => clubModel(club, stated, []);
-  const reading = (pin: number, hazards: { type: "water" | "bunker"; p: number }[] = []) => ({ pin, giveOrTake: 5, hazards: hazards.map((h) => ({ p: h.p, hazard: { type: h.type } })) }) as unknown as Reading;
-
-  it("@M06 matches the closest club when nothing is in the way", () => {
-    const l = weighClubs([model("7-iron", 140), model("8-iron", 128), model("6-iron", 152)], 140, () => reading(140));
-    expect(l[0]!.model.club).toBe("7-iron");
-  });
-
-  it("@M07 water in range of the closest club makes the next one cheaper, by hand", () => {
-    const seven = model("7-iron", 140), eight = model("8-iron", 130);
-    const l = weighClubs([seven, eight], 138, (m) => reading(138, [{ type: "water", p: m.club === "7-iron" ? 0.4 : 0.05 }]));
-    expect(l[0]!.model.club).toBe("8-iron");
-    const c = clubCost(seven, reading(138, [{ type: "water", p: 0.4 }]));
-    expect(c.cost).toBeCloseTo(Math.sqrt(2 ** 2 + seven.sd ** 2 + seven.across ** 2 + 5 ** 2) / 45 + 0.4 * 1.4, 6);
-  });
-});
-
 describe("the reason out loud", () => {
   it("@M06 is short, and compares the two clubs when it can", () => {
-    const why = ["To the pin: 150 m, give or take 6 (GPS 2.6 m from 9 fixes).", "Your 7-iron: 141 m average (reliable).", "Compared 7-iron: 141 m average, 3% water or out of bounds, 0% sand. 6-iron: 152 m average, 20% water or out of bounds, 0% sand. The first costs fewer strokes on average."];
-    expect(spokenWhy(why)).toBe("Compared 7-iron: 141 m average, 3% water or out of bounds. 6-iron: 152 m average, 20% water or out of bounds. The first costs fewer strokes on average.");
-    expect(spokenWhy(why.slice(0, 2))).toBe("To the pin: 150 m, give or take 6. Your 7-iron: 141 m average.");
+    const why = ["Compared with your 3-wood: it saves about one stroke in every 7 shots like this.", "To the pin: 150 m, give or take 6 (GPS 2.6 m from 9 fixes).", "Your 7-iron: 141 m average (reliable)."];
+    expect(spokenWhy(why)).toBe(why[0]);
+    expect(spokenWhy(why.slice(1))).toBe("To the pin: 150 m, give or take 6. Your 7-iron: 141 m average.");
   });
 });
 

@@ -109,6 +109,8 @@ class Session(
     var mic: AudioRecord? = null
     var quiet: AcousticEchoCanceler? = null
     var stream: OnlineStream? = null
+    // NHR: after the name two streams write the same sentence: one starts at the name, the other never stopped, so a word said right after the name is in one of them
+    var whole: OnlineStream? = null
     var why = ""
     try {
       val engine = Engine.get(context)
@@ -166,7 +168,8 @@ class Session(
           // NHR: the sentence starts after the name, so the name itself is never written down as some other word
           ears.forget()
           say("name", level = ears.lastSure.toDouble())
-          stream?.release()
+          whole?.release()
+          whole = stream
           stream = engine.createStream()
           aside = false
           last = ""
@@ -176,6 +179,8 @@ class Session(
           level.again()
           stream.acceptWaveform(level.even(back, back.size), RATE)
           level.again()
+          while (early.isNotEmpty()) whole?.acceptWaveform(early.removeFirst(), RATE)
+          whole?.acceptWaveform(even, RATE)
         } else if (aside && how == WAIT && !level.near) {
           // NHR: nobody is speaking: nothing is written down, which saves the battery; the last half second is kept, for the start of a word
           early.addLast(even)
@@ -185,15 +190,18 @@ class Session(
           if (record && !aside && kept.size < 250) kept.add(block.copyOf(n))
           while (early.isNotEmpty()) stream?.acceptWaveform(early.removeFirst(), RATE)
           stream?.acceptWaveform(even, RATE)
+          whole?.acceptWaveform(even, RATE)
         }
         val s = stream ?: continue
         // NHR: the engine holds its last words back until more sound comes; quiet is handed to it at once, so the answer comes sooner
         val finished = level.finished()
         if (finished) {
           s.acceptWaveform(FloatArray(RATE * 3 / 2), RATE)
+          whole?.acceptWaveform(FloatArray(RATE * 3 / 2), RATE)
           level.again()
         }
         while (on && engine.isReady(s)) engine.decode(s)
+        whole?.let { w -> while (on && engine.isReady(w)) engine.decode(w) }
         val text = engine.getResult(s).text.trim()
         val some = text.any { it.isLetterOrDigit() }
         if ((finished || engine.isEndpoint(s)) && (some || since < 0)) {
@@ -205,6 +213,11 @@ class Session(
             since = -1
             if (record) say("audio", save(kept))
             kept.clear()
+            whole?.let { w ->
+              say("also", engine.getResult(w).text.trim())
+              w.release()
+            }
+            whole = null
             say("final", text)
             if (once || how != TALK) break
           }
@@ -215,6 +228,7 @@ class Session(
         // NHR: only the name was said; the caddy answers "Yes?"
         if (since >= 0 && !some && !level.speaking && ++since > ONLY_NAME) {
           since = -1
+          whole?.let { w -> say("also", engine.getResult(w).text.trim()) }
           say("alone")
           if (how != TALK) break
         }
@@ -230,6 +244,7 @@ class Session(
       try { quiet?.release() } catch (e: Exception) { }
       mic?.let { Mic.leave(it, keep && how != GUARD && why.isEmpty()) }
       stream?.release()
+      whole?.release()
       say("ended", why)
     }
   }

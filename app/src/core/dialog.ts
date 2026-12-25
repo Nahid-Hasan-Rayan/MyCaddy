@@ -15,7 +15,8 @@ import { NEAR_AT, bareAnswer, phraseFor, refuseToLearn, taughtFor, taughtInOne }
 import { nameHeard, unmishear } from "./mishear";
 import { calledFirst } from "./session";
 import { oftenLike } from "./askedOften";
-import { soundsLike } from "./soundalike";
+import { groupScores } from "./leaders";
+import { nearest, soundsLike } from "./soundalike";
 import { groupAct, spellCode, spokenCode, type GroupAct } from "./spokenGroup";
 import { askedLog, askedMissed, clearsMissed } from "./spokenPhone";
 import type { MissedKind } from "./missed";
@@ -25,7 +26,7 @@ import { spokenSetting, type SpokenSetting } from "./voiceSettings";
 // NHR: the four tabs and the views inside them that voice can open
 export type Tab = "play" | "improve" | "caddy" | "me";
 // NHR: views inside the tabs
-export type View = "hole" | "scorecard" | "bag" | "practice" | "tees" | "recall" | "plan";
+export type View = "hole" | "scorecard" | "bag" | "practice" | "tees" | "recall" | "plan" | "rounds";
 // NHR: play modes voice can switch to
 export type PlayMode = "play" | "learn" | "relax" | "practice" | "competition";
 
@@ -36,6 +37,9 @@ export type Command =
   | { do: "hazards" }
   | { do: "layup" }
   | { do: "why" }
+  | { do: "holePlan" }
+  | { do: "leaders" }
+  | { do: "scores"; hole?: number; list: { playerId: string; name: string; strokes: number }[] }
   // NHR: hole is given when an earlier hole is scored or put right
   | { do: "score"; playerId: string; name: string; strokes: number; hole?: number }
   | { do: "putts"; n: number }
@@ -130,6 +134,10 @@ export interface DialogContext {
 // NHR: open questions the caddy is waiting on an answer for
 export type Pending =
   | { kind: "confirm_score"; playerId: string; name: string; strokes: number; low: boolean; hole?: number }
+  // NHR: the whole group's scores for one hole, read back together
+  | { kind: "confirm_scores"; hole: number; list: { playerId: string; name: string; strokes: number }[] }
+  // NHR: a finished hole with no score; a plain number is the answer
+  | { kind: "hole_score"; hole: number }
   | { kind: "let_in"; playerId: string; name: string }
   | { kind: "join_code" }
   | { kind: "confirm_group"; act: "start" | "leave" | "join"; code?: string }
@@ -337,6 +345,7 @@ const PHRASES: [RegExp, (t: string, c: DialogContext) => Command | null][] = [
   [/\b(tee clubs?|best club off|tees tab)\b/, () => ({ do: "go", tab: "improve", view: "tees" })],
   [/\b(recall|quiz)\b/, () => ({ do: "go", tab: "improve", view: "recall" })],
   [/\b(shot plan|plan (the|a|my) shot|plan tab)\b/, () => ({ do: "go", tab: "improve", view: "plan" })],
+  [/\b(my|past|old|previous|show (?:me )?(?:the )?) ?(rounds|round history|stats|statistics|averages?)\b|^(round )?(history|statistics|stats)$/, () => ({ do: "go", tab: "improve", view: "rounds" })],
   [/\b(my game|improve)\b/, () => ({ do: "go", tab: "improve" })],
   [/\b(settings|tetapan)\b|\bopen me\b/, () => ({ do: "go", tab: "me" })],
   [/\b(caddy tab|chat|transcript)\b/, () => ({ do: "go", tab: "caddy" })],
@@ -496,7 +505,7 @@ function keepAnswer(q: string, a: string, s: DialogState, c: DialogContext): Tur
 }
 
 // NHR: commands found from a single key word; in a longer sentence the word may mean something else
-const WEAK = new Set<Command["do"]>(["club", "distance", "hazards", "layup", "why", "help", "go", "open", "where", "tally", "weather", "speech", "quiet", "logShot", "hole", "endRound"]);
+const WEAK = new Set<Command["do"]>(["club", "distance", "hazards", "layup", "why", "holePlan", "help", "go", "open", "where", "tally", "weather", "speech", "quiet", "logShot", "hole", "endRound"]);
 const others = (said: string, id: string) => brain().guess(said, 4).filter((x) => x.id !== "none" && x.id !== id && x.score > 0.55).map((x) => x.id).slice(0, 1);
 
 // NHR: one turn of the conversation; pure, so every path is tested without a microphone.
@@ -505,7 +514,22 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
   const named = nameHeard(heard, c.caddyName);
   const bare = withoutName(named, c.caddyName);
   const plain = meant(unmishear(bare));
-  const t = answer(state, plain === unmishear(bare) ? unmishear(named) : plain, plain, c);
+  if (c.inRound && SLOPE_ASK.test(tidy(plain))) {
+    const say = c.lang === "ms" ? "Peta saya tiada data cerun untuk padang ini, jadi saya tidak akan meneka. Lihat dari tepi, dan rasa dengan kaki anda." : "My map has no slope for this course, so I won't guess. In a competition the Rules don't allow it anyway. Look at it from the side, and feel it with your feet.";
+    return { state: { ...state, turns: state.turns + 1, pending: null, lastSaid: say }, say, gate: "small_talk", expect: "any" };
+  }
+  const caddie = caddieAsk(tidy(plain), c);
+  if (caddie) return { state: { ...state, turns: state.turns + 1, pending: null, topic: "club" }, command: caddie, expect: "any" };
+  const right = unmishear(bare);
+  const t0 = answer(state, plain !== right ? plain : right === bare ? named : `${c.caddyName}, ${right}`, plain, c);
+  // NHR: called by name and only half heard: a short yes or no is better than "say that again"
+  const lost = t0.open && !t0.command && !t0.gate && t0.state.pending?.kind !== "teach";
+  const near = lost && c.lang === "en" && c.inRound && calledFirst(named, c.caddyName) && !isRemarkable(bare) ? nearest(plain) : null;
+  if (near) {
+    const q = `Did you say, ${near.text}?`;
+    return { state: { ...state, turns: state.turns + 1, pending: { kind: "sounded_like", text: near.text }, lastSaid: q }, say: q, expect: "yes_no" };
+  }
+  const t = t0;
   // NHR: said to the caddy by name, not a question, and nothing to carry out: it is written down
   if (t.open && !t.command && !t.asked && c.memory && calledFirst(named, c.caddyName) && !isQuestion(bare) && isRemark(bare)) {
     const no = refuseToKeep(bare);
@@ -515,6 +539,9 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
   }
   return t;
 }
+
+// NHR: five words or more that make a sentence of their own are taken as they are
+const isRemarkable = (x: string): boolean => tidy(x).split(" ").length >= 5 && isRemark(x);
 
 // NHR: something told, not something asked for: "we are playing with Ali today" is kept, "roll the big dice" is not
 const isRemark = (x: string): boolean => {
@@ -689,7 +716,24 @@ function byGolf(state: DialogState, raw: string, plain: string, c: DialogContext
   return { state: { ...state, turns: state.turns + 1, pending: { kind: "sounded_like", text: like.text }, lastSaid: q }, say: q, expect: "yes_no" };
 }
 
+// NHR: what golfers ask the person carrying their bag, in the ways they ask it; each is the whole sentence, so nothing else is bent into one
+const LEAD = "(?:(?:so|ok|okay|right|and|now|please|well|alright|mango|caddy) )*";
+const HERE = "(?: (?:here|now|from here|next|on this (?:hole|one|shot)|with this(?: one| shot)?))?";
+const PLAN_ASK = new RegExp(`^${LEAD}(?:how (?:do|should|would|can|must) (?:i|you|we) (?:play|attack|approach) (?:this|the|it)(?: hole| one)?|(?:what s|what is|whats|tell me|give me)(?: the| your| our| a| my)? (?:game |hole )?plan(?: for (?:this|the)(?: hole| one)?)?|(?:hole|game) plan|plan (?:this|the) hole(?: for me)?|walk me through (?:this|the) hole|talk me through (?:this|the|it)(?: hole)?|(?:macam mana|bagaimana) (?:nak |saya )?main lubang ini|apa pelan(?:nya)?)${HERE}$`);
+const CALL_ASK = new RegExp(`^${LEAD}(?:(?:what s|what is|whats|give me|tell me|show me)(?: the| my| your)? (?:best |smart |smartest |right |next |safe |safest )?(?:shot|play|call|line|target|advice)|what (?:do|should|would|can|must) (?:i|you|we) (?:do|play|hit|use|take)|where (?:do|should|must|would) (?:i|you|we) (?:aim|hit (?:it|this)|miss(?: it)?|land (?:it|this)|point)|(?:which|what) (?:side|way)(?: is| s| do i aim| should i aim)?(?: the)?(?: safe| safest| best)?(?: side| miss)?|where(?: is| s) (?:the )?(?:safe|safest|best) (?:side|miss|place|spot)|help me (?:with|on) (?:this|my|the) (?:shot|one)|how (?:do|can|should|would) (?:i|you|we) (?:get (?:it|this|the ball|my ball) (?:in|into|to|in to|close to|close|near|onto|on)(?: the| to the)?(?: hole| pin| flag| green| cup)?|hit this(?: one)?|play this shot|putt this(?: one)?)|i m on (?:the|this) (?:green|tee|fairway)|(?:should|can|could) i go for (?:it|the green|the pin|the flag)|read (?:this|the|my) putt(?: for me)?|what do you (?:recommend|suggest)|what now|(?:sasar|tuju) mana|nak pukul apa|apa patut saya pukul)${HERE}$`);
+const LEADERS_ASK = /^(?:(?:so|ok|okay|mango|caddy) )*(?:who (?:is|s) (?:winning|leading|ahead|in (?:the lead|front)|first)|(?:show |read |what s |tell me |open )*(?:me )?(?:the )?(?:leader ?board|standings|leaders|positions|tokens)|how many tokens.*|who (?:has|have) (?:the most |how many |any )?tokens.*|what s the (?:score|match) (?:between us|now)|siapa (?:mendahului|menang|di hadapan)|papan pendahulu)(?: now| so far| please)?$/;
+// NHR: the ground's height is not in the map, so the caddy says so and never guesses
+const SLOPE_ASK = /^(?:(?:so|ok|okay|and|mango|caddy) )*(?:is (?:it|this|that|the) ?(?:hole|green|shot|putt|fairway|one)? (?:uphill|downhill|up ?hill|down ?hill|flat|sloping|sloped)(?: .{0,24})?|(?:which|what) way (?:does|do|is|will|s) (?:it|this|the) ?(?:hole|green|putt|ground|fairway|slope|land)? ?(?:sloping|slope|break|breaking|breaks|run|fall|go|tilt)?|(?:what s|what is|how much|how steep is|how big is) (?:the |is the |is )?(?:slope|elevation|height|break|incline)(?: (?:here|change|of|on|to)\b.*)?|how (?:steep|high) is (?:it|this|the (?:hole|green|hill))|(?:berapa |macam mana )?(?:cerun|naik bukit|turun bukit).{0,20})$/;
+// NHR: a plan for the hole, or the call for this shot; only during a round, when there is something to answer with
+export function caddieAsk(t: string, c: DialogContext): Command | null {
+  if (!c.inRound) return null;
+  if (LEADERS_ASK.test(t)) return { do: "leaders" };
+  return PLAN_ASK.test(t) ? { do: "holePlan" } : CALL_ASK.test(t) ? { do: "club" } : null;
+}
+
 function asWritten(state: DialogState, raw: string, plain: string, c: DialogContext): Turn {
+  const asks0 = caddieAsk(tidy(plain), c);
+  if (asks0) return { state: { ...state, turns: state.turns + 1, pending: null, topic: "club" }, command: asks0, expect: "any" };
   const base = keywordTurn(state, raw, c);
   const t = tidy(plain);
   const said = plain.replace(/[’‘]/g, "'").trim();
@@ -767,6 +811,29 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
     if (n !== null && n >= 1 && n <= 20 && !understandsAsCommand(t, c)) {
       const q = readBack(p.name, n, p.hole ?? c.hole, c.lang, false);
       return { state: { ...s, pending: { ...p, strokes: n, low: false }, lastSaid: q }, say: q, expect: "yes_no" };
+    }
+  }
+  if (p?.kind === "confirm_scores") {
+    if (YES.test(t)) return { state: { ...s, pending: null }, command: { do: "scores", hole: p.hole, list: p.list }, expect: "any" };
+    if (NO.test(t) && t.split(" ").length <= 3) return done(ms ? "Dibatalkan. Tiada yang disimpan." : "Cancelled. Nothing saved.", { pending: null });
+  }
+  // NHR: "Ali five, Ben six, me four" scores the whole group in one breath, for the hole asked about or the one being played
+  const many = c.inRound && c.players.length > 1 ? groupScores(t, c.players, (p?.kind === "hole_score" ? c.pars?.[p.hole] : undefined) ?? c.par) : null;
+  if (many) {
+    const hole = p?.kind === "hole_score" || p?.kind === "confirm_scores" ? p.hole : c.hole;
+    const list = many.map((x) => ({ playerId: x.id, name: x.me ? label({ id: x.id, name: x.name, me: true }, c.lang) : x.name, strokes: x.strokes }));
+    const q = `${list.map((x) => `${x.name} ${x.strokes}`).join(", ")}, ${ms ? `lubang ${hole}. Simpan?` : `on hole ${hole}. Save it?`}`;
+    return { state: { ...s, pending: { kind: "confirm_scores", hole, list }, lastSaid: q }, say: q, expect: "yes_no" };
+  }
+  if (p?.kind === "hole_score") {
+    if (/^(no|nope|skip( it)?|later|not (now|yet)|never ?mind|i (don t|do not) know|pass|leave it|tidak|nanti|langkau|tak tahu)$/.test(t)) return done(ms ? `Baik. Lubang ${p.hole} kosong dahulu.` : `Okay. Hole ${p.hole} stays empty for now.`, { pending: null });
+    // NHR: a bare "for" or "fire" is a number here, because a number was asked for; it is read back like every score
+    const plain = t.replace(/^(?:i (?:got|made|had|took|scored)|it was|that was|saya dapat) /, "").replace(/^(?:a|an) /, "");
+    const n = plain.split(" ").length <= 3 ? relativeScore(plain, c.pars?.[p.hole] ?? 4) ?? numberIn(plain) ?? numberIn(tidy(unmishear(`i got a ${plain}`))) : null;
+    const me = c.players.find((x) => x.me);
+    if (me && n !== null && n >= 1 && n <= 20) {
+      const q = readBack(label(me, c.lang), n, p.hole, c.lang, false);
+      return { state: { ...s, pending: { kind: "confirm_score", playerId: me.id, name: label(me, c.lang), strokes: n, low: false, hole: p.hole }, lastSaid: q }, say: q, expect: "yes_no" };
     }
   }
   if (p?.kind === "who_for") {

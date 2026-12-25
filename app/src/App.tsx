@@ -11,7 +11,7 @@ import { Icon, Mark } from "./ui/icons";
 import { useOnTop } from "./ui/onTop";
 import { MotionProvider } from "./ui/motion";
 import { BEAT_MS, smooth } from "./core/smooth";
-import { shownName } from "./core/settings";
+import { caddyLabel, shownName } from "./core/settings";
 import { Onboarding } from "./screens/Onboarding";
 import { LegalGate } from "./screens/Legal";
 import { needsAcceptance } from "./core/legal";
@@ -141,7 +141,7 @@ function Shell() {
               <Text maxFontSizeMultiplier={1.3} style={{ color: p.ink, fontWeight: "700", fontSize: 15 }}>Safety</Text>
             </Pressable>
           </View>
-          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.settings.caddyName} is quiet. Safety alerts still sound.</Text></View> : (app.demo.on && app.round) || app.settings.demoData ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open the classroom demo guide.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{[app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
+          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{caddyLabel(app.settings)} is quiet. Safety alerts still sound.</Text></View> : (app.demo.on && app.round) || app.settings.demoData ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open the classroom demo guide.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{[app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
           <KeyboardRoom offset={top}>
           <View style={styles.fill}>
             {TABS.filter((t) => made.has(t)).map((t) => <Page key={t} tab={t} shown={t === shown} />)}

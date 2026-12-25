@@ -4,11 +4,13 @@ import type { Recognizer } from "./listen";
 import { oneSession } from "./micEvents";
 import { EarWatch, isKeen, tellSick } from "./revive";
 import { newListen } from "./voiceLog";
+import { bothWays } from "./bothWays";
+import { CADDY_NAME } from "./settings";
 
 // NHR: one message from the engine; id says which session it belongs to, so a late one from an old session is dropped
 export interface EarEvent {
   id: number;
-  kind: "open" | "name" | "stop" | "alone" | "level" | "best" | "maybe" | "aside" | "asideEnd" | "partial" | "final" | "audio" | "ended";
+  kind: "open" | "name" | "stop" | "alone" | "level" | "best" | "maybe" | "aside" | "asideEnd" | "also" | "partial" | "final" | "audio" | "ended";
   text: string;
   level: number;
 }
@@ -38,8 +40,11 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
     const why = watch.check(Date.now());
     if (why && tellSick(why)) log.error ??= `restarted: ${why}`;
   }, 2000);
+  // NHR: the same sentence as the second stream wrote it
+  let also = "";
   const sub = ears.on((e) => {
     if (e.id !== id) return;
+    if (e.kind === "also") return void (also = e.text);
     if (e.kind === "open") watch.open(Date.now());
     else if (e.kind === "level") watch.level(e.level, Date.now());
     else if (e.kind === "ended") clearInterval(look);
@@ -63,7 +68,12 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
       log.names = (log.names ?? 0) + 1;
       one.told(on.name);
     } else if (e.kind === "stop") one.told(on.stop);
-    else if (e.kind === "alone") one.told(on.alone);
+    else if (e.kind === "alone") {
+      // NHR: the first stream wrote nothing; if the second did, there may have been a request after all
+      const ways = bothWays("", also, CADDY_NAME);
+      also = "";
+      one.told(() => on.alone?.(ways));
+    }
     else if (e.kind === "audio") one.audio(e.text);
     else if (e.kind === "ended") {
       if (e.text) log.error = e.text;
@@ -73,7 +83,9 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
     } else {
       const text = clean(e.text);
       if (text) log.results++;
-      one.heard({ alternatives: [text], final: e.kind === "final" });
+      const final = e.kind === "final";
+      one.heard({ alternatives: final && also ? bothWays(text, also, CADDY_NAME) : [text], final });
+      if (final) also = "";
     }
   });
   ears.start(id, !opts?.continuous, !!opts?.record, [how, ...(opts?.deafTo ?? []), ...(opts?.own ? [`s${opts.own[0]}`, `n${opts.own[1]}`] : []), ...(isKeen() && how !== "guard" ? ["keen"] : [])].join("-"));

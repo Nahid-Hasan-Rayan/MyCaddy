@@ -12,50 +12,9 @@ const r = (x: number) => Math.round(x);
 // NHR: a risk as it is shown, in whole percent, so "10%" and the word beside it always agree
 export const shownRisk = (p: number): number => Math.round(p * 100) / 100;
 
-// NHR: one club weighed for this shot: strokes it is expected to cost from the miss, the water and the sand
-export interface Choice {
-  model: ClubModel;
-  reading: Reading;
-  cost: number;
-  wet: number;
-  sand: number;
-}
-// NHR: proposals, not measured values: metres of miss worth one stroke, and the cost of water, out of bounds and sand
-export const MISS_PER_STROKE = 45;
-// NHR: cost of
-export const COST_OF = { water: 1.4, ob: 2, bunker: 0.6 } as const;
-
-// NHR: what one club is expected to cost: its average miss from the pin plus each hazard's chance times its price
-export function clubCost(m: ClubModel, r: Reading): Choice {
-  const miss = Math.sqrt((m.mean - r.pin) ** 2 + m.sd ** 2 + m.across ** 2 + r.giveOrTake ** 2);
-  let hazard = 0, wet = 0, sand = 0;
-  for (const h of r.hazards) {
-    hazard += h.p * COST_OF[h.hazard.type];
-    if (h.hazard.type === "bunker") sand += h.p;
-    else wet += h.p;
-  }
-  // NHR: short is the common miss, so a club that does not reach on average costs a little more
-  return { model: m, reading: r, cost: miss / MISS_PER_STROKE + hazard + (m.mean < r.pin ? 0.08 : 0), wet: Math.min(1, wet), sand: Math.min(1, sand) };
-}
-
-// NHR: the clubs that could play this shot, cheapest first; read gives the hazards for each club from the same spot
-export function weighClubs(models: ClubModel[], pin: number, read: (m: ClubModel) => Reading | null): Choice[] {
-  const near = [...models].sort((a, b) => Math.abs(a.mean - pin) - Math.abs(b.mean - pin)).slice(0, 4);
-  return near.map((m) => { const r = read(m); return r ? clubCost(m, r) : null; }).filter((x): x is Choice => !!x).sort((a, b) => a.cost - b.cost);
-}
-
-// NHR: why this club and not the nearest other one, in the golfer's own numbers
-function weighed(club: string, choices: Choice[], u: Settings["units"]): string[] {
-  const a = choices.find((c) => c.model.club === club);
-  const b = choices.find((c) => c.model.club !== club);
-  if (!a || !b) return [];
-  const say = (c: Choice) => `${c.model.club}: ${show(c.model.mean, u)} ${u} average, ${r(c.wet * 100)}% water or out of bounds, ${r(c.sand * 100)}% sand`;
-  return [`Compared ${say(a)}. ${say(b)}. The first costs fewer strokes on average.`];
-}
-
-// NHR: "what club?" with the fact chain behind it
-export function clubAdvice(reading: Reading, models: ClubModel[], s: Settings, chosen?: string, choices: Choice[] = []): Message | null {
-  const m = models.find((x) => x.club === chosen) ?? choices[0]?.model ?? pickClub(models, reading.pin);
+// NHR: "what club?" by distance alone, for a hole with no map to weigh aims on
+export function clubAdvice(reading: Reading, models: ClubModel[], s: Settings, chosen?: string): Message | null {
+  const m = models.find((x) => x.club === chosen) ?? pickClub(models, reading.pin);
   if (!m) return null;
   const u = s.units;
   const d = show(reading.pin, u);
@@ -65,7 +24,6 @@ export function clubAdvice(reading: Reading, models: ClubModel[], s: Settings, c
     `To the pin: ${d} ${u}, give or take ${g} (GPS ${reading.gps.toFixed(1)} m from ${reading.fixes} fixes worth ${reading.effective.toFixed(1)} independent readings, map ${reading.map} m).`,
     `Your ${m.club}: ${show(m.mean, u)} ${u} average, length spread ${show(m.sd, u)}, side spread ${show(m.across, u)}, from ${m.count} shots (${m.quality}). You said ${show(m.stated, u)}.`,
     water ? `Water: ${r(water.p * 100)}% chance with this club (${band(shownRisk(water.p))}).` : "No water in range with this club.",
-    ...weighed(m.club, choices, u),
     "No elevation, slope, measured wind or body data used (Rule 4.3a).",
   ];
   return { type: "club_advice", text: PHRASES[s.lang].advice(m.club, d, g, u), facts: [d, g], names: [m.club], asked: true, why };
@@ -111,7 +69,7 @@ export function spokenWhy(why: string[]): string {
   const plain = (t: string) => t.replace(/\s*\([^)]*\)/g, "");
   const two = why.find((x) => x.startsWith("Compared"));
   // NHR: the distance was just heard and a chance of 0% says nothing, so both are left out
-  return two ? two.replace(/, 0% (water or out of bounds|sand)/g, "") : why.slice(0, 2).map(plain).join(" ");
+  return two ? two : why.slice(0, 2).map(plain).join(" ");
 }
 
 // NHR: raw distances to the nearest hazards; no risk or advice, so it is the same message in Competition

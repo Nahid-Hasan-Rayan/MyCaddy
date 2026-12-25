@@ -85,7 +85,8 @@ export function Onboarding() {
         <ThemePicker />
         <Group title="Caddy">
           <Item label="Speaks"><Track label="Language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
-          <Item last label="Measures in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
+          <Item label="Measures in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
+          <Toggle last label={`Answer when I say "Hey ${s.caddyName}"`} hint="The microphone listens for the name while the app is open. Other words are dropped, and no sound is kept. Uses more battery." value={s.voice.handsFree} onChange={(v) => void app.update((x) => ({ voice: { ...x.voice, handsFree: v } }))} />
         </Group>
         <Button style={{ marginTop: 16 }} icon="sound" kind="alt" title={talking ? "Stop" : `Hear ${s.caddyName}`} onPress={() => (talking ? app.stopSpeaking() : (setHeard(true), app.speak(PHRASES[s.lang].hello)))} />
         {heard ? <T muted center style={{ marginTop: 12 }}>{`"${PHRASES[s.lang].hello}"`}</T> : null}
@@ -95,7 +96,7 @@ export function Onboarding() {
 
   const secs = Math.round((Date.now() - started.current) / 1000);
   return (
-    <Screen footer={<Button title={`Start with ${s.caddyName}`} flex={1} onPress={() => void app.update({ onboarded: true, consent: { core: true, lobby: false, at: Date.now() }, legal: acceptNow(Date.now()) }).then(() => app.flash(`Ready. Setup took ${secs} seconds.`))} />}>
+    <Screen footer={<Button title={`Start with ${s.caddyName}`} flex={1} onPress={() => void app.update((x) => ({ onboarded: true, voice: { ...x.voice, wakeAsked: true }, consent: { core: true, lobby: false, at: Date.now() }, legal: acceptNow(Date.now()) })).then(() => app.flash(`Ready. Setup took ${secs} seconds.`))} />}>
       <Progress step={step} onBack={() => setStep("setup")} />
       <H1>How far do you hit?</H1>
       <T muted>A rough guess is fine. Your real distances take over as you log shots.</T>

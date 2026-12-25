@@ -23,6 +23,8 @@ interface Props {
   units?: "m" | "yd";
   dots?: { at: LatLng; bad: boolean }[];
   facing?: LatLng | null;
+  // NHR: where the caddy says to aim
+  aim?: LatLng | null;
 }
 
 // NHR: local frame: origin at the first line point, rotated so the green is straight up
@@ -83,7 +85,7 @@ const Ground = memo(function Ground({ line, green, water, sand, width, plain, ar
 });
 
 // NHR: hole map screen; inset keeps the left side clear for the distances
-export const HoleMap = memo(function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, plain, inset = 0, band, marks, units = "m", dots, facing }: Props) {
+export const HoleMap = memo(function HoleMap({ hole, player, pin, oval, tap, onTap, height = 300, plain, inset = 0, band, marks, units = "m", dots, facing, aim }: Props) {
   const { p } = useLook();
   const [w, setW] = useState(340);
   const f = useMemo(() => frame(hole), [hole]);
@@ -140,10 +142,12 @@ export const HoleMap = memo(function HoleMap({ hole, player, pin, oval, tap, onT
   const me = at;
   const pn = f.fwd(pin);
   const tp = tap ? f.fwd(tap) : null;
+  const am = aim ? f.fwd(aim) : null;
   let ell: React.ReactNode = null;
   if (oval && me) {
-    const dx = pn.x - me.x;
-    const dy = pn.y - me.y;
+    const to = am ?? pn;
+    const dx = to.x - me.x;
+    const dy = to.y - me.y;
     const L = Math.hypot(dx, dy) || 1;
     const d = Math.min(oval.mean, L);
     const cx = X(me.x + (dx / L) * d);
@@ -175,6 +179,12 @@ export const HoleMap = memo(function HoleMap({ hole, player, pin, oval, tap, onT
               <Line x1={X(me.x)} y1={Y(me.y)} x2={X(tp.x)} y2={Y(tp.y)} stroke={p.ink} strokeWidth={2} />
               <Line x1={X(tp.x)} y1={Y(tp.y)} x2={X(pn.x)} y2={Y(pn.y)} stroke={p.ink} strokeWidth={2} strokeDasharray="4 4" />
               <Circle cx={X(tp.x)} cy={Y(tp.y)} r={8} fill={p.surface} stroke={p.ink} strokeWidth={2.5} />
+            </G>
+          ) : me && am ? (
+            <G>
+              <Line x1={X(me.x)} y1={Y(me.y)} x2={X(am.x)} y2={Y(am.y)} stroke={p.accent} strokeWidth={3} />
+              <Circle cx={X(am.x)} cy={Y(am.y)} r={7} fill="none" stroke={p.accent} strokeWidth={2.5} />
+              <Circle cx={X(am.x)} cy={Y(am.y)} r={2} fill={p.accent} />
             </G>
           ) : me ? <Line x1={X(me.x)} y1={Y(me.y)} x2={X(pn.x)} y2={Y(pn.y)} stroke={p.ink} strokeWidth={1.5} opacity={0.6} /> : null}
           <Path d={`M${X(pn.x)} ${Y(pn.y)}v-22`} stroke={p.ink} strokeWidth={2.4} strokeLinecap="round" />

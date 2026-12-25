@@ -10,6 +10,8 @@ import { scorecard, scoreEvent, resolveEvent, cellKey, type Cell, type Round, ty
 import { newTally, Outbox, type Context as OutCtx, type Message, type RoundTally } from "./core/outbox";
 import { FixWindow, type PinSpot } from "./core/distance";
 import { clubModel, type ClubModel, type Shot } from "./core/twin";
+import { PAST_KEPT, toPast, type PastRound } from "./core/history";
+import { attach, CHECKINS_KEPT, type CheckIn } from "./core/checkin";
 import { PHRASES } from "./core/phrases";
 import type { Fix, Ports, StoredEvent } from "./ports";
 import { WalkGps } from "./adapters/fake";
@@ -48,8 +50,11 @@ interface Persisted {
   practice: PracticeEntry[];
   recall: RecallCard[];
   rounds: { ts: number; gross: number; holes: number }[];
+  // NHR: every round as it was played, finished or not, and the golfer's own check-ins
+  past: PastRound[];
+  checkins: CheckIn[];
 }
-const EMPTY: Persisted = { shots: [], visits: {}, arms: {}, practice: [], recall: [], rounds: [] };
+const EMPTY: Persisted = { shots: [], visits: {}, arms: {}, practice: [], recall: [], rounds: [], past: [], checkins: [] };
 
 // NHR: start options type
 export interface StartOptions {
@@ -130,6 +135,8 @@ interface Api {
   outCtx(): OutCtx;
   attention(): Attention;
   noteIgnored(): void;
+  saveCheckIn(c: CheckIn): Promise<void>;
+  dropCheckIn(id: string): Promise<void>;
   exportAll(): Promise<void>;
   setDemoData(on: boolean, fresh?: boolean): Promise<void>;
   speak(text: string, done?: () => void): void;
@@ -492,8 +499,23 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     const cards = scorecard(eventsNow.current);
     const mine = playOrder(round.holes, round.start).map((n) => cards.get(cellKey("p1", n))?.strokes).filter((x): x is number => x != null);
     if (mine.length === round.holes) await saveData((d) => ({ ...d, rounds: [...d.rounds, { ts: ports.clock.now(), gross: mine.reduce((a, b) => a + b, 0), holes: round.holes }].slice(-20) }));
+    // NHR: a round with at least one score is kept whole, with everyone's card; ending it twice keeps one copy
+    const order = playOrder(round.holes, round.start);
+    if (!round.ended && [...cards.values()].some((c) => c.strokes != null)) {
+      const now = ports.clock.now();
+      const tee = new Map(dataNow.current.shots.filter((x) => x.tee && x.hole && x.ts >= round.startedAt).map((x) => [x.hole!, Math.abs(x.side) < 6]));
+      const p = toPast(round, course.pack.name, order, cards, tee, now);
+      await saveData((d) => ({ ...d, past: [...d.past.filter((x) => x.id !== p.id), p].slice(-PAST_KEPT), checkins: attach(d.checkins, p.id, now) }));
+    }
     await saveRound({ ...round, ended: true });
-  }, [round, cards, data, ports, saveData]);
+  }, [round, cards, data, ports, saveData, course]);
+
+  // NHR: a check-in is kept only while the golfer has agreed to it; editing puts the new one in its place
+  const saveCheckIn = useCallback(async (c: CheckIn) => {
+    if (!settingsNow.current.checkins && !dataNow.current.checkins.some((x) => x.id === c.id)) return;
+    await saveData((d) => ({ ...d, checkins: (d.checkins.some((x) => x.id === c.id) ? d.checkins.map((x) => (x.id === c.id ? c : x)) : [...d.checkins, c]).slice(-CHECKINS_KEPT) }));
+  }, [saveData]);
+  const dropCheckIn = useCallback(async (id: string) => saveData((d) => ({ ...d, checkins: d.checkins.filter((x) => x.id !== id) })), [saveData]);
 
   const logShot = useCallback(async (s: Shot, teeMiss?: Visit) => {
     await saveData((d) => {
@@ -724,7 +746,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, setDemoData, speak, stopSpeaking, hush, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, saveCheckIn, dropCheckIn, setDemoData, speak, stopSpeaking, hush, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

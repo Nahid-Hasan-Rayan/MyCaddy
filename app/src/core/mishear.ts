@@ -18,6 +18,10 @@ const FIXES: [RegExp, string][] = [
   [/\bhard or salt\b/i, "hard or soft"],
   [/\b(what|which) (?:clap|crab|cloud)\b/gi, "$1 club"],
   [/\b(three|four|five|six|seven|eight|nine|[3-9]) (?:iran|irene|ion)\b/gi, "$1 iron"],
+  // NHR: only a club is asked for this way, however the word itself was written
+  [/^((?:so |ok |and )?)(?:of )?(?:what|which|whats|what's|watch|whatsapp)(?: (?!ball|tee|tees|shoes?|gloves?|grip|swing|putter|drill|mode|app|word|name|voice|hole|score|side|way|time|if)[a-z]+)? should (i) (use|hit|take|play)[.?!]*$/i, "$1what club should $2 $3"],
+  [/^(?:fell|tell|sell|tel) me,? (?:a |an? ?)?(?:job|jo|jaw|jog|jock|ajolb|ajolk|ajarg|ajog|yoke|choke)[.,?!]*$/i, "tell me a joke"],
+  [/\bwhere(?:'s| is| are)? the (?:walks?|wash|watch|what a|walter|waiter|wart|otter)(?: (?:are|on))?[.?!]*$/i, "where is the water"],
   [/\bpitching which\b/gi, "pitching wedge"],
   [/\bsand which\b/gi, "sand wedge"],
   // NHR: how the app's own engine writes golf words it did not catch cleanly
@@ -33,6 +37,7 @@ const FIXES: [RegExp, string][] = [
   [/\b(what(?:'s| is|'s) (?:a|an|he,?)|made a|got a|for a) (?:buddy|baby|baddie|bertie|birdy|body)\b/gi, "$1 birdie"],
   [/\bhit (?:a ?dr(?:il|o|aw|all|awer)|a drawer)\b/gi, "hit a draw"],
   [/\b(?:i've )?open(?:ed)? my back\b/gi, "open my bag"],
+  [/^(?:open|oppo|up on)(?: up)?(?: (?:my|mine|mind|me|the))? (?:back|bad|bug|big|beg|bank|dick|pack|buck|bark)[.?!]*$/i, "open my bag"],
   [/\bhow (?:dry|do you i) (hit|play|get)\b/gi, "how do i $1"],
   [/\bis (?:it|a|the) (?:a )?going to (?:rain|reign|ring|rein|re|read|ray|run)$/i, "is it going to rain"],
   // NHR: a score is always read back, so a number that only sounds right is safe to try

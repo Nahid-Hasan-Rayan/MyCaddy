@@ -33,8 +33,20 @@ function Mark({ strokes, par }: { strokes: number; par: number }) {
 }
 
 // NHR: score one hole in two or three taps; the old value stays in the history
-export function ScoreSheet({ cell, onClose }: { cell: Cell | null; onClose: () => void }) {
-  return <Sheet open={!!cell} onClose={onClose}>{cell ? <ScoreForm key={`${cell.pid}:${cell.hole}`} cell={cell} onClose={onClose} /> : null}</Sheet>;
+// NHR: with everyone set, saving one score opens the next player who has none on this hole, so one phone scores the whole group
+export function ScoreSheet({ cell, onClose, everyone }: { cell: Cell | null; onClose: () => void; everyone?: boolean }) {
+  const app = useApp();
+  const [then, setThen] = useState<Cell | null>(null);
+  const now = cell && then?.hole === cell.hole ? then : cell;
+  const close = () => (setThen(null), onClose());
+  const saved = (pid: string) => {
+    const l = app.round?.players.filter((x) => !x.id.startsWith("lobby-")) ?? [];
+    const i = l.findIndex((x) => x.id === pid);
+    const next = everyone && cell ? [...l.slice(i + 1), ...l.slice(0, i)].find((x) => !app.cards.get(cellKey(x.id, cell.hole))) : undefined;
+    if (next) setThen({ pid: next.id, hole: cell!.hole });
+    else close();
+  };
+  return <Sheet open={!!cell} onClose={close}>{now ? <ScoreForm key={`${now.pid}:${now.hole}`} cell={now} onClose={() => saved(now.pid)} /> : null}</Sheet>;
 }
 
 function ScoreForm({ cell, onClose }: { cell: Cell; onClose: () => void }) {
@@ -81,7 +93,7 @@ function ScoreForm({ cell, onClose }: { cell: Cell; onClose: () => void }) {
 }
 
 // NHR: scorecard screen
-export function Scorecard({ onEnd }: { onEnd: () => void }) {
+export function Scorecard({ onEnd, onGroup }: { onEnd: () => void; onGroup: () => void }) {
   const app = useApp();
   const { p } = useLook();
   const field = useField();
@@ -163,6 +175,7 @@ export function Scorecard({ onEnd }: { onEnd: () => void }) {
           }} />
         </Row>
       </Fold>
+      {app.lobby.state.phase === "in" || app.lobby.state.phase === "waiting" ? null : <Button style={{ marginTop: 14 }} kind="alt" title="Score on several phones" label="Group round" onPress={onGroup} />}
       {sum.holes ? <Small style={{ marginTop: 12 }}>{`Adjusted gross ${sum.adjustedGross}. This is not an official handicap score.`}</Small> : null}
       <Sheet open={!!readback} onClose={() => setReadback(null)}>
         <H2>Is this right?</H2>

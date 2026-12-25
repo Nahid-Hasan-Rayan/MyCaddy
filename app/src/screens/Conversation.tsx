@@ -13,6 +13,8 @@ import { controlIn, cutIn } from "../core/control";
 import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
 import { turns } from "../core/oneVoice";
 import { attend, calledFirst, FOLLOW_UP_MS, isEcho, isRepeat, isScrap, isSilence, ownWords, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
+import { bestWay } from "../core/bothWays";
+import { askScore } from "../core/callText";
 import { calledIn, nameHeard } from "../core/mishear";
 import { everHeard } from "../core/voiceLog";
 import { beKeen, sick } from "../core/revive";
@@ -142,7 +144,13 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     // NHR: sums, facts, jokes and other answers that are not golf count too, unless other golfers are here to talk to
     return !!t.command || !!t.gate || !!open || !!t.end || (!group && !!t.say && !t.open);
   };
-  const pick = (alts: string[]) => alts.find(means) ?? alts[0] ?? "";
+  // NHR: words that only sound like a request wait behind another way of writing the sentence that is one
+  const sure = (a: string) => {
+    if (!a || !means(a)) return false;
+    const t = turn(dialog.current, a, ctx());
+    return t.state.pending?.kind !== "sounded_like" && t.command?.do !== "lookup";
+  };
+  const pick = (alts: string[]) => bestWay(alts, sure, (a) => !!a && means(a));
 
   // NHR: map a voice match to a player in this round; outside a round only the name is used
   const toGuess = (name: string | null, confidence: number): SpeakerGuess | null => {
@@ -222,6 +230,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     app.stopSpeaking();
     setPhase("thinking", text);
     setHeard("");
+    hub.words.set("");
     app.outbox.say("me", text, "request");
     const t = turn(dialog.current, text, ctx());
     dialog.current = t.state;
@@ -266,6 +275,15 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     if (t.control && ["stop", "wait", "louder"].includes(t.control)) asides.current.add(reply);
     if (!t.control) dialog.current = { ...dialog.current, lastSaid: reply || dialog.current.lastSaid };
     if (reply && !recorded) app.outbox.say("caddy", reply, "scoring");
+    // NHR: the hole just left has no score yet, so the caddy asks for it in the same breath
+    const due = hub.tail.current;
+    hub.tail.current = null;
+    if (due && !dialog.current.pending) {
+      const q = askScore(due, lang, players.filter((x) => !x.id.startsWith("lobby-")).length > 1);
+      app.outbox.say("caddy", q, "scoring");
+      reply = `${reply} ${q}`.trim();
+      dialog.current = { ...dialog.current, pending: { kind: "hole_score", hole: due }, lastSaid: q };
+    }
     if (s.memory && mine() && (t.learned || t.unlearn)) app.learn((m) => (t.learned ? learnPhrase(m, t.learned.text, t.learned.id) : unlearnPhrase(m, t.unlearn!)));
     // NHR: learn from the turn: what is asked for most, words that turned out to mean a request, and what was said
     if (s.memory && mine() && !t.control && t.command?.do !== "forget" && t.command?.do !== "wipe") {
@@ -364,7 +382,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         return;
       }
       const words = finalText?.trim() ?? "";
-      const text = called ? (words ? `${s.caddyName}, ${words}` : s.caddyName) : words;
+      const text = called ? (words ? `Hey ${s.caddyName}, ${words}` : `Hey ${s.caddyName}`) : words;
       health.current = micStep(health.current, { error: fault, heard: !!text, lasted: Date.now() - began });
       if (fault === "language-not-supported") return cannot("no_offline_pack");
       if (fault === "not-allowed") return cannot("no_permission");
@@ -392,7 +410,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       // NHR: the same sentence reported twice is one question
       const twice = isRepeat(text, lastHeard.current, Date.now());
       lastHeard.current = { text, ts: Date.now() };
-      const forMe = !twice && attend({ group, teaching: dialog.current.pending?.kind === "teach", text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending && dialog.current.pending.kind !== "teach", sinceLast: Date.now() - lastTalk.current });
+      const forMe = !twice && attend({ group, counting: dialog.current.pending?.kind === "hole_score" && turn(dialog.current, text, ctx()).state.pending?.kind !== undefined && ["confirm_score", "confirm_scores"].includes(turn(dialog.current, text, ctx()).state.pending!.kind), teaching: dialog.current.pending?.kind === "teach", text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending && dialog.current.pending.kind !== "teach", sinceLast: Date.now() - lastTalk.current });
       if (!forMe || (isEcho(text, [...saidLately.current, ...app.outbox.transcript.slice(-5).filter((l) => l.who === "caddy")], Date.now()) && !named(text, s.caddyName))) {
         setHeard("");
         // NHR: words were heard but not taken as meant for the caddy; the bar says so, and what to do about it
@@ -407,6 +425,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       heard: (h) => {
         awake();
         const words = h.alternatives[0] ?? "";
+        if (!h.final) hub.words.set(called ? `Hey ${s.caddyName}, ${words}` : words);
         if (sheetOpen.current && !isEcho(words, saidLately.current, Date.now())) setHeard(words);
         if (!h.final) return;
         finalText = pick(h.alternatives);
@@ -421,8 +440,10 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         setHeard("");
         hub.setStatus({ phase: "listening", line: ms ? "Ya, saya dengar." : "Yes, I'm listening." });
       },
-      alone: () => {
-        if (called) void finish();
+      alone: (ways) => {
+        if (!called) return;
+        finalText = ways?.length ? pick(["", ...ways]) : finalText;
+        void finish();
       },
       audio: (u) => {
         uri = u;
@@ -473,6 +494,24 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     return () => clearTimeout(id);
   }, [waiting.map((r) => r.playerId).join(",")]);
 
+  // NHR: the golfer has walked to the next tee and the last hole has no score: asked aloud only when the microphone is in use
+  useEffect(() => hub.due.subscribe(() => {
+    const hole = hub.due.get();
+    if (!hole) return;
+    hub.due.set(null);
+    if (app.quiet || !app.mic || hub.hold || busy.current || speaking.current || app.talking.get() || dialog.current.pending || !(live.current || s.voice.handsFree)) return;
+    const q = askScore(hole, lang, players.filter((x) => !x.id.startsWith("lobby-")).length > 1);
+    dialog.current = { ...dialog.current, pending: { kind: "hole_score", hole }, lastSaid: q };
+    app.outbox.say("caddy", q, "scoring");
+    if (live.current) stopListening();
+    setPhase("speaking", q);
+    app.speak(q, () => {
+      lastTalk.current = Date.now();
+      if (live.current) later(gap(400));
+      else hub.setLive(true);
+    });
+  }), [app.quiet, hub.hold, lang, s.voice.handsFree]);
+
   // NHR: the caddy also talks when a button is tapped or a storm is near; the microphone rests until it has finished
   useEffect(() => app.talking.subscribe(() => {
     now.current.over();
@@ -510,7 +549,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     // NHR: nothing usable came after the name: the usual listening goes on
     const goOn = () => (live.current ? later(200) : hub.nudge.set(hub.nudge.get() + 1));
     const hand = (words: string) => end(() => {
-      const text = words ? `${s.caddyName}, ${words}` : s.caddyName;
+      const text = words ? `Hey ${s.caddyName}, ${words}` : `Hey ${s.caddyName}`;
       if (live.current) void now.current.respond(text);
       else hub.wake(text);
     });
@@ -559,11 +598,12 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         if (lang !== "en") return hand("");
         limit = setTimeout(() => end(goOn), 15_000);
       },
-      alone: () => hand(""),
+      alone: (ways) => hand(ways?.length ? pick(["", ...ways]) : ""),
       heard: (h) => {
         if (!taken.current) return;
-        const words = (h.alternatives[0] ?? "").trim();
+        const words = (h.final ? pick(h.alternatives) : h.alternatives[0] ?? "").trim();
         setHeard(words);
+        hub.words.set(h.final ? "" : words);
         if (h.final) hand(words);
       },
       ended: () => end(taken.current ? goOn : undefined),
@@ -779,6 +819,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       mic: app.mic, lang, name: s.caddyName,
       free: () => AppState.currentState === "active" && !speaking.current && !taken.current && !app.talking.get(),
       called: () => app.haptic(),
+      pick,
+      hear: (w) => hub.words.set(w),
       said: () => saidLately.current,
       show: hub.waiting.set,
       wake: (text) => {
