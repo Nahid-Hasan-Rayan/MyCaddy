@@ -45,7 +45,7 @@
     "tag": "A32",
     "title": "@A32 missing map gives no budget",
     "file": "engine/test/gps.test.ts",
-    "line": 22
+    "line": 60
   },
   {
     "tag": "A32",
@@ -1011,7 +1011,7 @@
     "tag": "F7",
     "title": "@F7 a weak fix is flagged",
     "file": "engine/test/gps.test.ts",
-    "line": 23
+    "line": 61
   },
   {
     "tag": "F9",
@@ -1182,6 +1182,18 @@
     "line": 22
   },
   {
+    "tag": "M03",
+    "title": "@M03 the board waits at a hole that is not finished, even when a later one is",
+    "file": "app/test/worked.test.ts",
+    "line": 207
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 strokes behind are counted from the leader, not from par",
+    "file": "app/test/worked.test.ts",
+    "line": 213
+  },
+  {
     "tag": "M05",
     "title": "@M05 hole 1 from the tee reads front < middle < back, near the card",
     "file": "app/test/core.test.ts",
@@ -1302,6 +1314,84 @@
     "line": 57
   },
   {
+    "tag": "M06",
+    "title": "@M06 a ball in the middle of the fairway costs this shot and what is left, and nothing else",
+    "file": "app/test/worked.test.ts",
+    "line": 35
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 the fairway is 16 m each side of the middle, and beyond it the rough costs a quarter of a stroke",
+    "file": "app/test/worked.test.ts",
+    "line": 44
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 more than 34 m from the middle it is trees, and they cost 0.8 of a stroke",
+    "file": "app/test/worked.test.ts",
+    "line": 50
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 a shot that cannot get back to the short grass pays 0.15 more, so a club that can is preferred",
+    "file": "app/test/worked.test.ts",
+    "line": 63
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 the next club is named only when one gets there",
+    "file": "app/test/worked.test.ts",
+    "line": 74
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 coming up short of a green that can be reached costs 0.012 a metre, and never more than 0.3",
+    "file": "app/test/worked.test.ts",
+    "line": 86
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 beside the green, within 22 m of the pin, is short grass",
+    "file": "app/test/worked.test.ts",
+    "line": 92
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 past the green is open ground at first and trees only a long way back",
+    "file": "app/test/worked.test.ts",
+    "line": 98
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 a part swing is meant to go exactly the distance, straight, with 16% and 9% of it as spread",
+    "file": "app/test/worked.test.ts",
+    "line": 105
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 a quarter of a stroke is said as one shot in four, and a hundredth as nearly the same",
+    "file": "app/test/worked.test.ts",
+    "line": 121
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 an aim that saves next to nothing is not worth saying, so the pin stays the target",
+    "file": "app/test/worked.test.ts",
+    "line": 142
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 a club that flies far past the green is never offered",
+    "file": "app/test/worked.test.ts",
+    "line": 146
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 between two clubs it leans 4 m towards the longer, because short is the common miss",
+    "file": "app/test/worked.test.ts",
+    "line": 188
+  },
+  {
     "tag": "M07",
     "title": "@M07 someone in trouble always reaches the safety screen",
     "file": "app/test/brain.test.ts",
@@ -1390,6 +1480,30 @@
     "title": "@M07 overlapping ponds drawn as one shape stay filled",
     "file": "app/test/smooth.test.ts",
     "line": 74
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 a ball out of bounds is played again from the same spot with one stroke added",
+    "file": "app/test/worked.test.ts",
+    "line": 39
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 sand costs half a stroke and water one and a quarter",
+    "file": "app/test/worked.test.ts",
+    "line": 57
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 where sand and green are drawn over each other, it is sand",
+    "file": "app/test/worked.test.ts",
+    "line": 80
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 a weak position widens the spread, so more shots reach the water",
+    "file": "app/test/worked.test.ts",
+    "line": 127
   },
   {
     "tag": "M08",
@@ -1492,6 +1606,42 @@
     "title": "@M08 drift over a full shot history stays quick",
     "file": "app/test/live.test.ts",
     "line": 150
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 the side to miss counts the golfer's own habit",
+    "file": "app/test/worked.test.ts",
+    "line": 116
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 a golfer who always finishes right is aimed left, and the other way round",
+    "file": "app/test/worked.test.ts",
+    "line": 136
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 only shots on the course can say that a club has changed",
+    "file": "app/test/worked.test.ts",
+    "line": 178
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 with no shots yet the spread is 18% of the stated distance, and half that to the side",
+    "file": "app/test/worked.test.ts",
+    "line": 184
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 five shots of 120 m against a stated 100 m meet halfway, at 110 m",
+    "file": "app/test/worked.test.ts",
+    "line": 195
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 ten practice shots weigh as much as five on the course",
+    "file": "app/test/worked.test.ts",
+    "line": 199
   },
   {
     "tag": "M09",
@@ -1771,33 +1921,75 @@
   },
   {
     "tag": "Q7",
+    "title": "@Q7 GPS error counts in full along the shot and half to the side",
+    "file": "app/test/worked.test.ts",
+    "line": 68
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 a fix with five times the error counts one part in twenty-five",
+    "file": "app/test/worked.test.ts",
+    "line": 154
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 standing still keeps the average, and walking on starts a new one",
+    "file": "app/test/worked.test.ts",
+    "line": 161
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 the accuracy claimed is the middle one, not the best",
+    "file": "app/test/worked.test.ts",
+    "line": 172
+  },
+  {
+    "tag": "Q7",
     "title": "@Q7 one fix is one reading; nonsense counts as one",
     "file": "engine/test/gps.test.ts",
-    "line": 7
+    "line": 8
   },
   {
     "tag": "Q7",
-    "title": "@Q7 fixes inside the correlation window add little",
-    "file": "engine/test/gps.test.ts",
-    "line": 12
-  },
-  {
-    "tag": "Q7",
-    "title": "@Q7 effective readings never exceed the cap",
+    "title": "@Q7 two and three fixes match the sum done by hand",
     "file": "engine/test/gps.test.ts",
     "line": 13
   },
   {
     "tag": "Q7",
+    "title": "@Q7 fixes inside the correlation window add little, and the same instant twice adds nothing",
+    "file": "engine/test/gps.test.ts",
+    "line": 18
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 fixes far apart count in full, and never for more than there are",
+    "file": "engine/test/gps.test.ts",
+    "line": 22
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 the claimed margin is the one a wandering error really has, at every wait up to the cap",
+    "file": "engine/test/gps.test.ts",
+    "line": 29
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 effective readings never exceed the cap",
+    "file": "engine/test/gps.test.ts",
+    "line": 51
+  },
+  {
+    "tag": "Q7",
     "title": "@Q7 sigma shrinks with time but never below the floor",
     "file": "engine/test/gps.test.ts",
-    "line": 14
+    "line": 52
   },
   {
     "tag": "Q7",
     "title": "@Q7 budget is a root sum of squares",
     "file": "engine/test/gps.test.ts",
-    "line": 18
+    "line": 56
   },
   {
     "tag": "Q7",
@@ -3664,6 +3856,12 @@
     "title": "@S02 learns the name out of a whole sentence",
     "file": "app/test/wake.test.ts",
     "line": 210
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a score of nought or above twenty is not taken for a score",
+    "file": "app/test/worked.test.ts",
+    "line": 219
   },
   {
     "tag": "S04",
