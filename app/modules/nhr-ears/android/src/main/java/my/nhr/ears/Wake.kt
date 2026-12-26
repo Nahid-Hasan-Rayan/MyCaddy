@@ -72,6 +72,10 @@ private fun addTimes(out: FloatArray, at: Int, w: FloatArray, from: Int, n: Int,
   for (j in 0 until n) out[at + j] += x * w[from + j]
 }
 
+// NHR: blocks of quiet before the network rests, and blocks of sound kept meanwhile (proposals)
+private const val REST_AFTER = 25
+private const val KEPT = 6
+
 // NHR: listens to one stream of sound; each step works only on what is new, so it costs little battery
 class Wake(private val model: WakeModel) {
   // NHR: one step of the network, keeping the few moments it still needs
@@ -268,6 +272,31 @@ class Wake(private val model: WakeModel) {
       }
     }
     return fresh
+  }
+
+  // NHR: sound put aside while nobody speaks, for the start of the first word
+  private val aside = ArrayDeque<ShortArray>()
+  private var asleep = false
+  private var still = 0
+
+  // NHR: the same, but the network rests while the room is quiet, which is most of a round. sound says whether anything stands out from the quiet.
+  // NHR: on waking it starts as after a silence and hears the last moments again, so the beginning of the name is not lost
+  fun hearOrRest(x: ShortArray, n: Int, sound: Boolean): Boolean {
+    still = if (sound) 0 else still + 1
+    if (still > REST_AFTER) {
+      if (!asleep) forget()
+      asleep = true
+      aside.addLast(x.copyOf(n))
+      if (aside.size > KEPT) aside.removeFirst()
+      return false
+    }
+    if (asleep) {
+      asleep = false
+      rest = 0
+      warm()
+      while (aside.isNotEmpty()) aside.removeFirst().let { hear(it, it.size) }
+    }
+    return hear(x, n)
   }
 
   // NHR: how sure it is that a word was just said, from 0 to 1; a word lasts longer than one moment, so two in a row must agree

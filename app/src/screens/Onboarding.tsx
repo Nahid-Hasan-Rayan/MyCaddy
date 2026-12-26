@@ -48,7 +48,7 @@ export function Onboarding() {
 
   if (step === "welcome")
     return (
-      <Screen lift bleed={<CourseMap pack={app.course.pack} height={320} foot={LIFT} />} footer={<Button title="Set up my caddy" onPress={() => setStep("consent")} flex={1} />}>
+      <Screen lift bleed={<CourseMap paint={p.rough} pack={app.course.pack} height={320} foot={LIFT} />} footer={<Button title="Set up my caddy" onPress={() => setStep("consent")} flex={1} />}>
         <Row gap={12} style={{ marginTop: 8 }}><Mark size={44} ink={p.accent} flag={p.pin} /><T size={24} weight="800" style={{ letterSpacing: -0.4 }}>MyCaddy</T></Row>
         <T size={38} weight="800" tight style={{ marginTop: 18, letterSpacing: -1.1 }}>Know your distance, give or take.</T>
         <T muted style={{ marginTop: 12 }}>A caddy that shows how sure it is, learns how far you really hit, and keeps to the Rules.</T>

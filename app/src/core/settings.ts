@@ -30,10 +30,12 @@ export const Settings = z.object({
   speak: z.boolean().default(true),
   mode: z.enum(["play", "learn", "relax", "practice", "competition"]).default("play"),
   pace: z.enum(["relaxed", "standard", "brisk"]).default("standard"),
-  alerts: z.object({ pace: z.boolean().default(true), insights: z.boolean().default(true), wildlife: z.boolean().default(true) }).prefault({}),
+  alerts: z.object({ pace: z.boolean().default(true), insights: z.boolean().default(true), wildlife: z.boolean().default(true), sky: z.boolean().default(true), water: z.boolean().default(true) }).prefault({}),
   units: z.enum(["m", "yd"]).default("m"),
   tee: z.string().min(1).max(16).default("white"),
   handicapIndex: z.number().min(-10).max(54).default(18),
+  // NHR: which hand the golfer plays with; it turns the names of shots around
+  hand: z.enum(["right", "left"]).default("right"),
   theme: z.enum(THEMES).default("fairway"),
   textScale: z.number().min(1).max(1.4).default(1),
   saver: z.boolean().default(false),

@@ -43,16 +43,17 @@ export function quality(n: number): Quality {
   return "starter";
 }
 
-// NHR: twin club
-export function twinClub(shots: number[], prior: Prior): ClubTwin {
-  const n = shots.length;
-  if (n === 0) return { mean: prior.mean, sd: prior.sd, count: 0, quality: quality(0) };
-  const xbar = shots.reduce((a, b) => a + b, 0) / n;
-  const ss = shots.reduce((a, b) => a + (b - xbar) ** 2, 0);
+// NHR: twin club; weights, when given, let old shots count for less than new ones, and never more than one each
+export function twinClub(shots: number[], prior: Prior, weights?: number[]): ClubTwin {
+  if (shots.length === 0) return { mean: prior.mean, sd: prior.sd, count: 0, quality: quality(0) };
+  const w = (i: number) => weights?.[i] ?? 1;
+  const n = shots.reduce((a, _b, i) => a + w(i), 0);
+  const xbar = shots.reduce((a, b, i) => a + b * w(i), 0) / n;
+  const ss = shots.reduce((a, b, i) => a + w(i) * (b - xbar) ** 2, 0);
   const k = prior.strength;
   const mean = (k * prior.mean + n * xbar) / (k + n);
-  const variance = (k * prior.sd ** 2 + ss) / (k + n - 1);
-  return { mean, sd: Math.sqrt(variance), count: n, quality: quality(n) };
+  const variance = (k * prior.sd ** 2 + ss) / Math.max(k, k + n - 1);
+  return { mean, sd: Math.sqrt(variance), count: shots.length, quality: quality(shots.length) };
 }
 
 // NHR: miss tendency

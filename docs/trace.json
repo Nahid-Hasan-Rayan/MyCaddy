@@ -1123,6 +1123,12 @@
   },
   {
     "tag": "M03",
+    "title": "@M03 undo takes the last one off, a new number puts it right, and both forget after a while",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 80
+  },
+  {
+    "tag": "M03",
     "title": "@M03 puts right a score on another hole, with that hole's par, after a read-back",
     "file": "app/test/handsfree.test.ts",
     "line": 114
@@ -1252,6 +1258,18 @@
     "title": "@M05 the distance shown matches the hole, with no guessing off the hole",
     "file": "app/test/fieldWalk.test.ts",
     "line": 57
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 slows down after half a minute in one place and speeds up as soon as the golfer walks",
+    "file": "app/test/lab.test.ts",
+    "line": 120
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 never slows down for a golfer on the move, and a wandering signal under trees is not a walk",
+    "file": "app/test/lab.test.ts",
+    "line": 127
   },
   {
     "tag": "M05",
@@ -1447,6 +1465,12 @@
   },
   {
     "tag": "M07",
+    "title": "@M07 a storm that is seen or heard is still safety, and only a question is a forecast",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 133
+  },
+  {
+    "tag": "M07",
     "title": "@M07 a weather question gets the part it asked about, in the caddy's own voice",
     "file": "app/test/oneVoice.test.ts",
     "line": 89
@@ -1516,6 +1540,96 @@
     "title": "@M07 overlapping ponds drawn as one shape stay filled",
     "file": "app/test/smooth.test.ts",
     "line": 74
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 asks at the first clear sound, and with storms in the forecast at a fainter one",
+    "file": "app/test/watch.test.ts",
+    "line": 20
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 one long roll is asked about once; a second one with no answer stops play",
+    "file": "app/test/watch.test.ts",
+    "line": 29
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 after all good a sound must be clear and come twice, and only for ten minutes",
+    "file": "app/test/watch.test.ts",
+    "line": 40
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 while play is stopped nothing is said again, but the wait starts afresh",
+    "file": "app/test/watch.test.ts",
+    "line": 54
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 the question stays open for five minutes",
+    "file": "app/test/watch.test.ts",
+    "line": 59
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 says that it only thinks so, where to go, and how to say it was something else",
+    "file": "app/test/watch.test.ts",
+    "line": 66
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 all good carries on, unless thunder or the siren was confirmed",
+    "file": "app/test/watch.test.ts",
+    "line": 75
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 understands the ways golfers wave it away or agree",
+    "file": "app/test/watch.test.ts",
+    "line": 86
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 all good answers the question only while there is one",
+    "file": "app/test/watch.test.ts",
+    "line": 95
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 reads the heat from the forecast first, then the golfer's values, then the clock",
+    "file": "app/test/watch.test.ts",
+    "line": 115
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 tells the heat of the course once, with every number from the forecast, then reminds",
+    "file": "app/test/watch.test.ts",
+    "line": 124
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 speaks up when it gets hotter, and not when it gets cooler",
+    "file": "app/test/watch.test.ts",
+    "line": 136
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 a drink starts the time again, cool weather needs no reminder, and no number is made up without a forecast",
+    "file": "app/test/watch.test.ts",
+    "line": 144
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 storms in the forecast, the drink by voice, and both watches by voice",
+    "file": "app/test/watch.test.ts",
+    "line": 156
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 the caddy says all of it in its own voice",
+    "file": "app/test/watch.test.ts",
+    "line": 168
   },
   {
     "tag": "M07",
@@ -1639,9 +1753,99 @@
   },
   {
     "tag": "M08",
+    "title": "@M08 every shot to try is the shot it says, for both hands",
+    "file": "app/test/lab.test.ts",
+    "line": 17
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 it says which way the ball went, and gives one thing to change",
+    "file": "app/test/lab.test.ts",
+    "line": 20
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 a driver is hit on the way up and an iron down, at an ordinary golfer's speed",
+    "file": "app/test/lab.test.ts",
+    "line": 29
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 wind, warm air, firm ground and a bad lie change the shot the way they should",
+    "file": "app/test/lab.test.ts",
+    "line": 33
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 a degree of face moves the ball the face's way, a degree of path the other way",
+    "file": "app/test/lab.test.ts",
+    "line": 44
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 the swing keeps tour tempo and meets the ball with arms and club in line",
+    "file": "app/test/lab.test.ts",
+    "line": 70
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 the animation never goes back in time and ends where the ball ends",
+    "file": "app/test/lab.test.ts",
+    "line": 81
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 short shots with two clubs shorten the others a little, and never those clubs twice",
+    "file": "app/test/lab.test.ts",
+    "line": 89
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 for simulated golfers the whole bag is closer after nine shots than when each club learns alone",
+    "file": "app/test/lab.test.ts",
+    "line": 98
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 a golfer who has changed is followed, because old shots fade",
+    "file": "app/test/lab.test.ts",
+    "line": 102
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 it can show how good its guesses were, each made before the shot was seen",
+    "file": "app/test/lab.test.ts",
+    "line": 107
+  },
+  {
+    "tag": "M08",
     "title": "@M08 drift over a full shot history stays quick",
     "file": "app/test/live.test.ts",
     "line": 150
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 distance, spread and miss change the bag, and nothing changes the logged one",
+    "file": "app/test/rehearse.test.ts",
+    "line": 40
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 a golfer who misses right is told to aim further left",
+    "file": "app/test/rehearse.test.ts",
+    "line": 49
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 a steadier twin needs fewer strokes, a wilder one more",
+    "file": "app/test/rehearse.test.ts",
+    "line": 54
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 wind and lie reach the advice, and the driver stays away from the trees",
+    "file": "app/test/rehearse.test.ts",
+    "line": 59
   },
   {
     "tag": "M08",
@@ -1678,6 +1882,102 @@
     "title": "@M08 ten practice shots weigh as much as five on the course",
     "file": "app/test/worked.test.ts",
     "line": 199
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 carries like the tour averages: the ones it was fitted to, and the ones it never saw",
+    "file": "engine/test/flight.test.ts",
+    "line": 12
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 bends like the published examples, which were not used to set any number",
+    "file": "engine/test/flight.test.ts",
+    "line": 20
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 without air it is a plain throw, worked out by hand",
+    "file": "engine/test/flight.test.ts",
+    "line": 27
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 left and right mirror each other, and a square hit is straight",
+    "file": "engine/test/flight.test.ts",
+    "line": 35
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 wind does what wind does",
+    "file": "engine/test/flight.test.ts",
+    "line": 42
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 the quick way lands within half a metre of the careful way",
+    "file": "engine/test/flight.test.ts",
+    "line": 50
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 a drive rolls out, a wedge stops, and firm ground rolls further",
+    "file": "engine/test/flight.test.ts",
+    "line": 53
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 the ball starts mostly where the face points and bends away from the path",
+    "file": "engine/test/flight.test.ts",
+    "line": 64
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 shots get the names golfers use, for right and left-handed golfers",
+    "file": "engine/test/flight.test.ts",
+    "line": 69
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 off the middle costs distance, and the toe of a driver bends the ball back",
+    "file": "engine/test/flight.test.ts",
+    "line": 75
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 rough takes spin and speed, sand takes speed, and thin warm air lets the ball go",
+    "file": "engine/test/flight.test.ts",
+    "line": 86
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 a landing place below the tee is reached later and further on",
+    "file": "engine/test/flight.test.ts",
+    "line": 94
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 every club has a swing, an unknown one flies like a 7-iron, and no speed breaks it",
+    "file": "engine/test/flight.test.ts",
+    "line": 99
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 leaves the same pattern as the logged shots",
+    "file": "engine/test/flight.test.ts",
+    "line": 116
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 finds the speed for the distance",
+    "file": "engine/test/flight.test.ts",
+    "line": 127
+  },
+  {
+    "tag": "M08",
+    "title": "@M08 says what helps most, and it is the thing that is really wrong",
+    "file": "engine/test/flight.test.ts",
+    "line": 131
   },
   {
     "tag": "M09",
@@ -2935,6 +3235,12 @@
   },
   {
     "tag": "S01",
+    "title": "@S01 in a group the score goes to the golfer who is named, and a stranger's voice is asked about",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 71
+  },
+  {
+    "tag": "S01",
     "title": "@S01 lets in the player asked for, and never guesses between two",
     "file": "app/test/handsfree.test.ts",
     "line": 71
@@ -3667,6 +3973,90 @@
   },
   {
     "tag": "S02",
+    "title": "@S02 every one is understood as it was meant",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 15
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a score with its number lost is asked for, and the next word finishes it",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 33
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 clear words store it at once, for the hole and the golfer they name",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 42
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the caddy says the number, the golfer and the hole",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 45
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 anything in doubt is read back first: a number guessed from its sound, an unusual one, one that replaces another",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 51
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a card that counts is always read back first",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 62
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 clubs, distances, putts, questions, rules and stories are never a score",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 91
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 outside a round nothing is taken for a score",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 97
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 every screen opens by the names golfers use, also with the word cut or blurred",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 103
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 any hole opens by its number, half heard too, and a lost number is asked for",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 117
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 putts, the total, the lead and the end of the round",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 126
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the answer to a riddle is left alone",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 138
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 what the caddy can do is not a question about the shot",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 142
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the words around a hole are put right only where a hole belongs",
+    "file": "app/test/golfAsk.test.ts",
+    "line": 146
+  },
+  {
+    "tag": "S02",
     "title": "@S02 is recognised in the spellings a phone gives it",
     "file": "app/test/handsfree.test.ts",
     "line": 21
@@ -3712,6 +4102,12 @@
     "title": "@S02 past rounds open by voice",
     "file": "app/test/history.test.ts",
     "line": 96
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 it opens by voice, and a lobby is not a lab",
+    "file": "app/test/lab.test.ts",
+    "line": 76
   },
   {
     "tag": "S02",
@@ -4273,6 +4669,18 @@
   },
   {
     "tag": "S04",
+    "title": "@S04 each question holds its answer, four different causes, and a flight that fits",
+    "file": "app/test/lab.test.ts",
+    "line": 50
+  },
+  {
+    "tag": "S04",
+    "title": "@S04 the clues give what can be seen and never the cause",
+    "file": "app/test/lab.test.ts",
+    "line": 64
+  },
+  {
+    "tag": "S04",
     "title": "@S04 a calm golfer gets full answers, and says so",
     "file": "app/test/smart.test.ts",
     "line": 18
@@ -4314,6 +4722,24 @@
     "line": 141
   },
   {
+    "tag": "S04",
+    "title": "@S04 the tutor still chooses when old answers have almost faded away",
+    "file": "engine/test/flight.test.ts",
+    "line": 106
+  },
+  {
+    "tag": "S04",
+    "title": "@S04 asks most about what is read worst, never the same twice in a row, and leaves nothing out",
+    "file": "engine/test/flight.test.ts",
+    "line": 142
+  },
+  {
+    "tag": "S04",
+    "title": "@S04 what was learned fades with the days, and questions get finer as it is learned",
+    "file": "engine/test/flight.test.ts",
+    "line": 157
+  },
+  {
     "tag": "S05",
     "title": "@S05 understands the same requests in Malay",
     "file": "app/test/assistant.test.ts",
@@ -4336,6 +4762,48 @@
     "title": "@S05 fixed wording exists in Malay for every kind",
     "file": "server/ai-proxy/test/word.test.ts",
     "line": 70
+  },
+  {
+    "tag": "S06",
+    "title": "@S06 every hole offers one to three different clubs, the lowest score first",
+    "file": "app/test/rehearse.test.ts",
+    "line": 19
+  },
+  {
+    "tag": "S06",
+    "title": "@S06 a golfer's own idea is judged by the same rule, and a silly one costs more",
+    "file": "app/test/rehearse.test.ts",
+    "line": 28
+  },
+  {
+    "tag": "S06",
+    "title": "@S06 following the suggestion scores lower than aiming at every flag",
+    "file": "app/test/rehearse.test.ts",
+    "line": 34
+  },
+  {
+    "tag": "S06",
+    "title": "@S06 every hole can be finished, strokes add up, and costs explain the score",
+    "file": "app/test/rehearse.test.ts",
+    "line": 71
+  },
+  {
+    "tag": "S06",
+    "title": "@S06 water costs a stroke and a drop on dry ground, out of bounds a stroke and the same place again",
+    "file": "app/test/rehearse.test.ts",
+    "line": 79
+  },
+  {
+    "tag": "S06",
+    "title": "@S06 putts are at least one, and the lesson names the shot that cost most",
+    "file": "app/test/rehearse.test.ts",
+    "line": 91
+  },
+  {
+    "tag": "S06",
+    "title": "@S06 the picture turns the real hole so that the shot goes straight ahead",
+    "file": "app/test/rehearse.test.ts",
+    "line": 99
   },
   {
     "tag": "S09",

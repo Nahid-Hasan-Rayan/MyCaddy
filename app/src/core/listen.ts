@@ -1,5 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // listen.ts: the microphone port and how a spoken score is chosen from the recogniser's guesses
+import type { SkyHeard } from "./sky";
 import { parseScore, type Parsed } from "./voice";
 import type { Player } from "./round";
 
@@ -48,6 +49,8 @@ export interface Recognizer {
   unteach?(): void;
   // NHR: true when the caddy's name and "stop" are known by their sound, so they need not be read from the written words
   knowsName?(): boolean;
+  // NHR: listen for thunder and sirens in the same sound, whenever the microphone is open; null switches it off
+  sky?(on: ((h: SkyHeard) => void) | null): void;
   // NHR: whether this phone can keep the sound for voice ID (Android 13 and later)
   canRecord?(): boolean;
   // NHR: facts about this phone's speech service, for the voice check the golfer can share

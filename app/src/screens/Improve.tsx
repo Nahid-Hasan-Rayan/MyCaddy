@@ -4,28 +4,32 @@ import React, { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Ellipse, Line } from "react-native-svg";
 import { useApp } from "../state";
-import { Badge, Button, Card, H1, H2, H3, Num, Row, Screen, Sheet, Small, T, Track, useLook } from "../ui/kit";
+import { Badge, Button, Card, H1, H2, H3, Num, Row, Screen, Sheet, Seg, Small, T, useLook } from "../ui/kit";
+import { Rise } from "../ui/motion";
 import { radius } from "../ui/theme";
 import { DRILLS, armSummary, drillMet, dueCards, practicePlan, MIN_PLAYS } from "../engine";
 import { show } from "../core/settings";
 import { driftNotes, type ClubModel } from "../core/twin";
 import { golfStats, practiceStats } from "../core/history";
-import { Plan } from "./Plan";
+import { Lab } from "./Lab";
+import { Rehearse } from "./Rehearse";
 import { Rounds } from "./Rounds";
 import { useViewRequest } from "../voiceHub";
 
-type Sub = "twin" | "rounds" | "plan" | "practice" | "strategy" | "recall";
+type Sub = "lab" | "twin" | "rounds" | "plan" | "practice" | "strategy" | "recall";
 
 // NHR: improve screen
 export function Improve() {
-  const [sub, setSub] = useState<Sub>("twin");
-  useViewRequest("improve", (v) => setSub(v === "bag" ? "twin" : v === "rounds" ? "rounds" : v === "tees" ? "strategy" : v === "practice" ? "practice" : v === "recall" ? "recall" : v === "plan" ? "plan" : "twin"));
+  const app = useApp();
+  const [sub, setSub] = useState<Sub>(() => (app.round && !app.round.ended ? "twin" : "lab"));
+  useViewRequest("improve", (v) => setSub(v === "lab" ? "lab" : v === "bag" ? "twin" : v === "rounds" ? "rounds" : v === "tees" ? "strategy" : v === "practice" ? "practice" : v === "recall" ? "recall" : v === "plan" ? "plan" : "lab"));
   return (
     <Screen>
-      <Track label="Improve section" options={[["twin", "Bag"], ["rounds", "Rounds"], ["practice", "Practice"], ["plan", "More"]]} value={sub === "strategy" || sub === "recall" ? "plan" : sub} onChange={setSub} />
-      {sub === "plan" || sub === "strategy" || sub === "recall" ? <View style={{ marginTop: 10 }}><Track label="More tools" options={[["plan", "Plan"], ["strategy", "Tees"], ["recall", "Recall"]]} value={sub} onChange={setSub} /></View> : null}
+      <Seg scroll label="Improve section" options={[["lab", "Shot Lab"], ["plan", "Rehearse"], ["twin", "Bag"], ["rounds", "Rounds"], ["practice", "Practice"], ["strategy", "Tees"], ["recall", "Recall"]]} value={sub} onChange={setSub} />
       <View style={{ height: 20 }} />
-      {sub === "twin" ? <Bag /> : sub === "rounds" ? <Rounds /> : sub === "plan" ? <Plan /> : sub === "practice" ? <Practice /> : sub === "strategy" ? <Strategy /> : <Recall />}
+      <Rise key={sub}>
+      {sub === "lab" ? <Lab /> : sub === "twin" ? <Bag /> : sub === "rounds" ? <Rounds /> : sub === "plan" ? <Rehearse /> : sub === "practice" ? <Practice /> : sub === "strategy" ? <Strategy /> : <Recall />}
+      </Rise>
     </Screen>
   );
 }

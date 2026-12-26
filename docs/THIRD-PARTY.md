@@ -6,6 +6,8 @@
 | ONNX Runtime (inside sherpa-onnx) | The maths behind it | MIT |
 | Kroko ASR, streaming English, August 2025 (Banafo) | Turns English speech into text | **To confirm.** Sources disagree: a mirror lists the community models as CC BY-SA 4.0, and older pages of the authors say free for non-commercial use with a paid licence for commercial use |
 | melspectrogram and speech_embedding (Google, as packaged by openWakeWord 0.5.1) | The first layers that turn sound into numbers, inside `words/wake.bin` | Apache 2.0 |
+| CED-tiny sound tagging model (H. Dinkel and others, as packaged by k2-fsa) | Knows thunder and sirens by their sound | Apache 2.0 |
+| ESC-50 clips (K. J. Piczak and Freesound authors) | Measuring the listening for thunder and sirens. Not shipped, and nothing was trained on them beyond the ESC-10 part below | CC BY-NC 3.0 |
 | jpeg-js 0.4.4 (Eugene Ware and others) | Opens the photo of a paper card | BSD 3-Clause, with parts under Apache 2.0 |
 | MNIST digits (LeCun, Cortes, Burges) | Taught the card reader handwriting. Not shipped, except six test cards drawn with them | CC BY-SA 3.0 |
 | ESC-10 clips (K. J. Piczak and Freesound authors) | Outdoor sounds the detector was taught to ignore. Not shipped | CC BY |

@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import { TextInput, View } from "react-native";
 import { useApp } from "../state";
-import { Button, Fold, H1, H2, IconButton, Num, Row, Screen, Sheet, Small, T, useField, useLook } from "../ui/kit";
+import { Button, Card, Fold, H1, H2, IconButton, Num, Row, Screen, Sheet, Small, T, useField, useLook } from "../ui/kit";
+import { Icon } from "../ui/icons";
 import { radius } from "../ui/theme";
 import { clock } from "../core/dates";
 import { cardNote } from "../core/caddy";
@@ -12,6 +13,9 @@ import { useSignal } from "../live";
 import { useVoiceHub } from "../voiceHub";
 
 const LABEL: Record<string, string> = { club_advice: "club", layup: "lay up", distance: "distance", pace: "reminder", routine: "routine", tee_insight: "insight", safety_alert: "safety", scoring: "note", request: "you" };
+
+// NHR: things to say when nothing has been said yet; each one works without a round
+const STARTERS = ["What can you do?", "What happens if I lose my ball?", "What should I work on?", "Open the shot lab"];
 
 // NHR: caddy screen
 export function Caddy() {
@@ -36,7 +40,7 @@ export function Caddy() {
     hub.openWith(t, true);
   };
   return (
-    <Screen follow={app.outbox.transcript.length} footer={<><TextInput accessibilityLabel="Type to the caddy" placeholder="how far, scorecard, I got a four" placeholderTextColor={field.placeholderTextColor} value={text} onChangeText={setText} onSubmitEditing={() => command()} style={[field.style, { flex: 1, minWidth: 0 }]} /><IconButton tone="filled" name="send" label="Send" disabled={!text.trim()} onPress={() => command()} /><IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} /></>}>
+    <Screen follow={app.outbox.transcript.length} footer={<><TextInput accessibilityLabel="Type to the caddy" placeholder="Ask me anything" placeholderTextColor={field.placeholderTextColor} value={text} onChangeText={setText} onSubmitEditing={() => command()} style={[field.style, { flex: 1, minWidth: 0 }]} /><IconButton tone="filled" name="send" label="Send" disabled={!text.trim()} onPress={() => command()} /><IconButton tone="filled" name="mic" label="Talk to the caddy" onPress={() => hub.setOpen(true)} /></>}>
       <H1>{caddyLabel(app.settings)}</H1>
       <T muted>{mode}</T>
       {(() => {
@@ -55,7 +59,15 @@ export function Caddy() {
         <Button flex={1.2} kind="alt" title={app.quiet ? "Resume" : "Quiet"} onPress={() => app.setQuiet(!app.quiet)} />
         <Button flex={1.6} kind="alt" title="Caddie card" label="Card for my caddie" onPress={() => setCard(true)} />
       </Row>
-      {lines.length === 0 ? <View style={{ paddingVertical: 36 }}><T weight="700">Nothing said yet</T><T muted>Tap "What club?" on the hole screen. Everything I say is also written here.</T></View> : null}
+      {lines.length === 0 ? (
+        <View style={{ paddingTop: 18 }}>
+          <T weight="700">Try one of these</T>
+          <T muted style={{ marginBottom: 4 }}>Tap it, type it or say it. Everything I say is also written here.</T>
+          {STARTERS.map((x) => (
+            <Card key={x} label={x} onPress={() => hub.openWith(x, true)}><Row style={{ justifyContent: "space-between" }}><T weight="600" style={{ flex: 1 }}>{x}</T><Icon name="next" size={18} color={p.muted} /></Row></Card>
+          ))}
+        </View>
+      ) : null}
       {lines.map((l, i) => {
         const me = l.who === "me";
         return (

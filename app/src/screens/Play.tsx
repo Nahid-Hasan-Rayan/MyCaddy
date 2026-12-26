@@ -10,6 +10,7 @@ import { playOrder, playingHandicap, holeLength } from "../core/course";
 import { callShot, isTeeShot, teeSpot, type Call } from "../core/shot";
 import { WORSE, aimText, callMessage, holeStart, missText } from "../core/callText";
 import { NextTee } from "../core/arrive";
+import { savedLine } from "../core/golfAsk";
 import { cellKey, scoreName } from "../core/round";
 import { adviceExpired, isOffHole, readHole, pinPoint, shotProblem, steady, viaPoint, type Reading } from "../core/distance";
 import { sayMissed } from "../core/missed";
@@ -81,6 +82,7 @@ export function Play() {
 
 function Start({ onStarted, lastEnded, onDebrief, onGroup, groupLabel }: { onStarted: () => void; lastEnded: boolean; onDebrief: () => void; onGroup: () => void; groupLabel: string }) {
   const app = useApp();
+  const hub = useVoiceHub();
   const { p } = useLook();
   const field = useField();
   const s = app.settings;
@@ -101,7 +103,7 @@ function Start({ onStarted, lastEnded, onDebrief, onGroup, groupLabel }: { onSta
   return (
     <Screen
       lift
-      bleed={<CourseMap pack={app.course.pack} height={270} foot={LIFT} highlight={order} />}
+      bleed={<CourseMap paint={p.rough} pack={app.course.pack} height={270} foot={LIFT} highlight={order} />}
       footer={<Button title="Tee off" flex={1} onPress={async () => { await app.update({ tee }); await app.startRound({ tee, holes, start, format, handicapRound: hcpRound, teeTime, others: others.split(",").map((x) => x.trim()) }); onStarted(); }} />}
     >
       <H1>{app.course.pack.name.split(" Golf")[0]!}</H1>
@@ -110,6 +112,9 @@ function Start({ onStarted, lastEnded, onDebrief, onGroup, groupLabel }: { onSta
         <View><Num size={54} color={p.accent}>{est.expected}</Num><Small>expected score</Small></View>
         <View style={{ flex: 1 }}><T weight="700">{`Most likely ${est.low} to ${est.high}`}</T><Small>{est.basis === "handicap" ? `From your playing handicap of ${ph}. Three full rounds make it yours.` : `From your last ${est.rounds} rounds.`}</Small></View>
       </Row>
+      <Card label="Rehearse a hole before you play" onPress={() => void hub.run({ do: "go", tab: "improve", view: "plan" })} style={{ marginTop: 18 }}>
+        <Row gap={12}><View style={{ flex: 1 }}><T weight="700">Rehearse before you play</T><Small>Try any hole with your own swing, and see the best way to play it.</Small></View><Icon name="next" size={20} color={p.accent} /></Row>
+      </Card>
       <H3>Tees</H3>
       <Track label="Tees" options={app.course.tees.map((t) => [t, cap(t)] as [string, string])} value={tee} onChange={setTee} />
       <H3>How should the caddy help?</H3>
@@ -421,9 +426,9 @@ function Hole() {
       // NHR: the last score of the round: the total, and how to finish
       const total = left.length ? 0 : c.strokes + order.filter((n) => n !== at).reduce((a, n) => a + (app.cards.get(cellKey("p1", n))?.strokes ?? 0), 0);
       const end = left.length ? "" : ms ? ` Itu semua lubang. Jumlah ${total}. Kata "tamatkan pusingan" bila sedia.` : ` That's every hole. ${total} in all. Say "end the round" when you're ready.`;
-      const text = (ms ? `Disimpan. ${c.name}, ${c.strokes}.` : `Saved. ${c.name}, ${c.strokes} on hole ${at}.`) + end;
+      const text = savedLine(c.name, c.strokes, at, app.course.cards.find((x) => x.hole === at)?.par ?? 4, s.lang) + end;
       app.outbox.say("caddy", text, "scoring");
-      app.flash(c.playerId === "p1" ? `Saved ${c.strokes} on hole ${at}` : `Saved ${c.strokes} for ${c.name}`);
+      app.flash(c.name === "You" ? `Saved ${c.strokes} on hole ${at}` : `Saved ${c.strokes} for ${c.name}, hole ${at}`);
       return text;
     },
     hole: (c) => {

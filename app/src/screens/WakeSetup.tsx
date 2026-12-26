@@ -183,7 +183,7 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
   const busy = state !== "idle" || testing || lesson !== null;
   const good = tries.filter((t) => t.ok).length;
   return (
-    <Sheet open={open} onClose={onClose}>
+    <Sheet page open={open} onClose={onClose}>
       <H2>{`Try saying "Hey ${name}"`}</H2>
       <T muted>{`Tap Listen, wait for the buzz, then say "Hey ${name}, how far?". You see what I heard each time. No sound is kept.`}</T>
       <View style={{ alignItems: "center", marginTop: 26, marginBottom: 18 }}><Orb phase={state === "open" || (lesson && lesson !== "learning" && lesson.open) ? "listening" : state === "opening" || lesson ? "thinking" : "idle"} size={84} /></View>

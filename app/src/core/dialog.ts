@@ -1,5 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // dialog.ts: a short spoken conversation with the caddy; turns words into one command and remembers context
+import { skyAnswer } from "./sky";
 import { banter, CHANGED, DONT_KNOW, FUN, impossible, JOKES, NOT_CAUGHT, otherTongue, phoneJob, QUIZ, RIDDLES } from "./banter";
 import { direct, meant } from "./direct";
 import { figures, general } from "./general";
@@ -15,6 +16,7 @@ import { NEAR_AT, bareAnswer, phraseFor, refuseToLearn, taughtFor, taughtInOne }
 import { nameHeard, unmishear } from "./mishear";
 import { calledFirst } from "./session";
 import { oftenLike } from "./askedOften";
+import { golfAsk, type Asked } from "./golfAsk";
 import { groupScores } from "./leaders";
 import { nearest, soundsLike } from "./soundalike";
 import { groupAct, spellCode, spokenCode, type GroupAct } from "./spokenGroup";
@@ -26,7 +28,7 @@ import { spokenSetting, type SpokenSetting } from "./voiceSettings";
 // NHR: the four tabs and the views inside them that voice can open
 export type Tab = "play" | "improve" | "caddy" | "me";
 // NHR: views inside the tabs
-export type View = "hole" | "scorecard" | "bag" | "practice" | "tees" | "recall" | "plan" | "rounds";
+export type View = "hole" | "scorecard" | "bag" | "practice" | "tees" | "recall" | "plan" | "rounds" | "lab";
 // NHR: play modes voice can switch to
 export type PlayMode = "play" | "learn" | "relax" | "practice" | "competition";
 
@@ -42,6 +44,8 @@ export type Command =
   | { do: "scores"; hole?: number; list: { playerId: string; name: string; strokes: number }[] }
   // NHR: hole is given when an earlier hole is scored or put right
   | { do: "score"; playerId: string; name: string; strokes: number; hole?: number }
+  // NHR: a score just stored by voice is put back to what it was, or taken off again
+  | { do: "unscore"; playerId: string; name: string; hole: number; strokes: number; back: number | null }
   | { do: "putts"; n: number }
   // NHR: calls and messages noted during the round, and the written log of what was said
   | { do: "missed"; kind: MissedKind }
@@ -64,7 +68,8 @@ export type Command =
   | { do: "logShot"; club?: string }
   | { do: "ballHere" }
   | { do: "walk"; action: "start" | "step" | "back" | "auto_on" | "auto_off" | "trees_on" | "trees_off" | "left" | "right" | "face" }
-  | { do: "safety"; event: "flash" | "thunder" | "siren" | "unwell" | "clear" | "emergency" }
+  | { do: "safety"; event: "flash" | "thunder" | "siren" | "unwell" | "clear" | "emergency" | "fine" | "real" }
+  | { do: "drank" }
   | { do: "speech"; rate: "slower" | "faster" | "normal"; again?: string }
   | { do: "voice"; to: "calm" | "phone" | "other" }
   | { do: "repeat" }
@@ -130,6 +135,12 @@ export interface DialogContext {
   // NHR: players waiting to be let into the group, and whether sharing with a group was agreed to
   requests?: { playerId: string; name: string }[];
   shares?: boolean;
+  // NHR: true when a score heard clearly is stored at once and said back; otherwise it is read back first and stored after a yes
+  saveAtOnce?: boolean;
+  // NHR: the score already on the card, so it is never replaced without asking
+  // NHR: thunder or a siren the caddy thinks it heard and asked about; fresh for the first minute
+  sky?: { fresh: boolean } | null;
+  onCard?: (playerId: string, hole: number) => number | null;
 }
 
 // NHR: open questions the caddy is waiting on an answer for
@@ -138,7 +149,10 @@ export type Pending =
   // NHR: the whole group's scores for one hole, read back together
   | { kind: "confirm_scores"; hole: number; list: { playerId: string; name: string; strokes: number }[] }
   // NHR: a finished hole with no score; a plain number is the answer
-  | { kind: "hole_score"; hole: number }
+  | { kind: "hole_score"; hole: number; playerId?: string }
+  // NHR: "go to hole", with the number lost
+  | { kind: "which_hole" }
+  | { kind: "which_screen" }
   | { kind: "let_in"; playerId: string; name: string }
   | { kind: "join_code" }
   | { kind: "confirm_group"; act: "start" | "leave" | "join" | "open" | "ask"; code?: string; name?: string }
@@ -169,6 +183,8 @@ export interface DialogState {
   missed?: number;
   // NHR: the last answer that was not about golf, so "times two", "and Germany?" and "are you sure" can follow it
   wit?: { num?: number; capital?: boolean } | null;
+  // NHR: the last score stored by voice and what was on the card before it, for "undo" and "no, five"
+  saved?: { playerId: string; name: string; hole: number; strokes: number; back: number | null; at: number } | null;
 }
 
 // NHR: the answer to one turn: something to say now, a command to carry out, and whether to keep listening
@@ -295,6 +311,7 @@ function widerRequest(said: string, t: string, c: DialogContext, s: DialogState)
 
 // NHR: phrases checked before the older assistant rules, longest and most specific first
 const PHRASES: [RegExp, (t: string, c: DialogContext) => Command | null][] = [
+  [/^(i |we )?(just |already |have |ve )*(drank|had (some|a|my) (water|drink|sip)|had a drink of water|drunk( some)? water|dah minum|sudah minum)( (some )?water)?( now| already)?$/, () => ({ do: "drank" })],
   [/\b(siren|hon kelab)\b/, () => ({ do: "safety", event: "siren" })],
   [/\b(saw (a )?flash|lightning|kilat)\b/, () => ({ do: "safety", event: "flash" })],
   [/\b(thunder|heard thunder|guruh)\b/, () => ({ do: "safety", event: "thunder" })],
@@ -345,7 +362,8 @@ const PHRASES: [RegExp, (t: string, c: DialogContext) => Command | null][] = [
   [/\b(practi[cs]e|drills?|latihan)\b(?! mode)/, () => ({ do: "go", tab: "improve", view: "practice" })],
   [/\b(tee clubs?|best club off|tees tab)\b/, () => ({ do: "go", tab: "improve", view: "tees" })],
   [/\b(recall|quiz)\b/, () => ({ do: "go", tab: "improve", view: "recall" })],
-  [/\b(shot plan|plan (the|a|my) shot|plan tab)\b/, () => ({ do: "go", tab: "improve", view: "plan" })],
+  [/\b(shot|swing|ball|golf) (lab|laboratory|simulator|simulation|twin)\b|\bdigital twin\b|\b(open|show me|go to|start) (me )?(the )?(lab|simulator|simulation)\b/, () => ({ do: "go", tab: "improve", view: "lab" })],
+  [/\b(rehears(?:e|al|ing)|practi[cs]e (?:this|the|a) hole|shot plan|plan (the|a|my) shot|plan tab)\b/, () => ({ do: "go", tab: "improve", view: "plan" })],
   [/\b(my|past|old|previous|show (?:me )?(?:the )?) ?(rounds|round history|stats|statistics|averages?)\b|^(round )?(history|statistics|stats)$/, () => ({ do: "go", tab: "improve", view: "rounds" })],
   [/\b(my game|improve)\b/, () => ({ do: "go", tab: "improve" })],
   [/\b(settings|tetapan)\b|\bopen me\b/, () => ({ do: "go", tab: "me" })],
@@ -374,7 +392,95 @@ function scoreOwner(t: string, c: DialogContext, explicit: string | null): { pla
   return { player: null, ask: true };
 }
 
-const label = (p: Player, lang: "en" | "ms") => (p.me ? (lang === "ms" ? "Anda" : "You") : p.name);
+const label = (p: Player, lang: "en" | "ms") => (p.me && /^(you|anda)?$/i.test(p.name.trim()) ? (lang === "ms" ? "Anda" : "You") : p.name);
+
+// NHR: how long "undo" and "no, five" reach back to the last score (proposals)
+const UNDO_MS = 10 * 60_000;
+const FIX_MS = 45_000;
+// NHR: more than this over par is asked first, because a wrong number is likelier than such a score (a proposal)
+const UNUSUAL = 5;
+
+// NHR: a score is stored at once when the number, the hole and the golfer are all clear; anything less is asked first
+function keepScore(who: Player, strokes: number, hole: number, clear: boolean, s: DialogState, c: DialogContext): Turn {
+  const name = label(who, c.lang);
+  const before = c.onCard?.(who.id, hole) ?? null;
+  const par = c.pars?.[hole] ?? c.par;
+  const saved = { playerId: who.id, name, hole, strokes, back: before, at: c.now ?? 0 };
+  if (before === strokes) {
+    const say = c.lang === "ms" ? `${name} sudah ada ${strokes} di lubang ${hole}.` : name === "You" ? `You already have ${strokes} on hole ${hole}.` : `${name} already has ${strokes} on hole ${hole}.`;
+    return { state: { ...s, pending: null, lastSaid: say }, say, expect: "any" };
+  }
+  if (c.saveAtOnce && clear && before === null && strokes <= par + UNUSUAL) return { state: { ...s, pending: null, saved }, command: { do: "score", playerId: who.id, name, strokes, hole }, expect: "any" };
+  const q = before === null ? readBack(name, strokes, hole, c.lang, false) : c.lang === "ms" ? `${name} ada ${before} di lubang ${hole}. Tukar kepada ${strokes}?` : `${name === "You" ? "You have" : `${name} has`} ${before} on hole ${hole}. Change it to ${strokes}?`;
+  const said = before === null && !who.me && c.speaker && c.speaker.confidence >= SPEAKER_TRUST && c.speaker.playerId === who.id ? `I heard ${q}` : q;
+  return { state: { ...s, pending: { kind: "confirm_score", playerId: who.id, name, strokes, low: false, hole }, lastSaid: said }, say: said, expect: "yes_no" };
+}
+
+// NHR: "undo", "that's wrong" and "no, five" about the score just stored
+function afterScore(t: string, s: DialogState, c: DialogContext): Turn | null {
+  const last = s.saved;
+  const since = (c.now ?? 0) - (last?.at ?? 0);
+  if (!last || since > UNDO_MS) return null;
+  const undo = /^(?:please )?(?:undo|and do|undone|on do|take|delete|remove|cancel|clear|erase|scratch|batalkan|padam)(?: (?:it|that|this|the|my|last|score|one|back|off|skor|tadi))*$/.test(t);
+  if (undo || (since <= FIX_MS && /^(?:no )?(?:that s|that is|it s|it is|this is|that was)? ?(?:wrong|not right|incorrect|not correct|a mistake)(?: score| number)?$/.test(t))) return { state: { ...s, pending: null, saved: null }, command: { do: "unscore", playerId: last.playerId, name: last.name, hole: last.hole, strokes: last.strokes, back: last.back }, expect: "any" };
+  if (since > FIX_MS) return null;
+  const m = t.match(/^(?:(?:no|sorry|wait|actually|not \w+|wrong|it was|it s|it is|that was|i said|i meant|i mean|i got|i made|make it|make that|change it to|change that to|should be|it should be|a|an) )+(.+)$/);
+  if (!m) return null;
+  const n = relativeScore(m[1]!, c.pars?.[last.hole] ?? c.par) ?? (m[1]!.split(" ").length <= 2 ? numberIn(m[1]!) : null);
+  if (!n || n < 1 || n > 15 || n === last.strokes) return null;
+  const who = c.players.find((x) => x.id === last.playerId);
+  if (!c.saveAtOnce && who) return keepScore(who, n, last.hole, true, s, c);
+  return { state: { ...s, pending: null, saved: { ...last, strokes: n, at: c.now ?? 0 } }, command: { do: "score", playerId: last.playerId, name: last.name, strokes: n, hole: last.hole }, expect: "any" };
+}
+
+// NHR: open questions that take any words at all as their answer, so nothing is read into them
+const OWN_WORDS = ["riddle", "knock", "join_code", "confirm_teach", "who_for"];
+
+// NHR: golf requests in everyday or half-heard words, before anything more general has a say
+function golfer(heard: string, state: DialogState, c: DialogContext): Turn | null {
+  if (c.lang !== "en" || (state.pending && OWN_WORDS.includes(state.pending.kind))) return null;
+  const s: DialogState = { ...state, turns: state.turns + 1, wit: null };
+  const p = state.pending;
+  const clean = tidy(heard).replace(new RegExp(`^(?:(?:hey|hi|ok|okay) )?${tidy(c.caddyName)} `), "");
+  if (c.inRound && !p) {
+    const x = afterScore(clean, s, c);
+    if (x) return x;
+  }
+  const place = p?.kind === "which_screen" ? golfAsk(`open ${clean}`, c.caddyName, { players: c.players, par: c.par, hole: c.hole, inRound: c.inRound }) : null;
+  if (place?.kind === "do") return { state: { ...s, pending: null }, command: place.command, expect: "any" };
+  if (p?.kind === "which_hole") {
+    const n = numberIn(clean) ?? numberIn(tidy(unmishear(`go to hole ${clean}`)));
+    if (n && n >= 1 && n <= 18) return { state: { ...s, pending: null }, command: { do: "holeN", n }, expect: "any" };
+  }
+  const a: Asked | null = golfAsk(heard, c.caddyName, { players: c.players, par: c.par, hole: c.hole, pars: c.pars, inRound: c.inRound });
+  // NHR: a storm that is asked about is a forecast; everything else with a warning word in it belongs to safety
+  if (!a || (SAFETY.test(clean) && !(a.kind === "do" && a.command.do === "weather"))) return null;
+  const free = { ...s, pending: null };
+  if (a.kind === "do") return { state: { ...free, topic: a.command.do === "club" || a.command.do === "distance" || a.command.do === "hazards" ? a.command.do : s.topic }, command: a.command, expect: "any" };
+  if (a.kind === "end") {
+    const q = "End this round?";
+    return { state: { ...s, pending: { kind: "confirm_end" }, lastSaid: q }, say: q, expect: "yes_no" };
+  }
+  if (a.kind === "need" && a.what !== "score") {
+    const q = a.what === "hole" ? "Which hole?" : "Which screen? Play, Improve, Caddy, or Me.";
+    return { state: { ...s, pending: { kind: a.what === "hole" ? "which_hole" : "which_screen" }, lastSaid: q }, say: q, expect: "any" };
+  }
+  const open = p?.kind === "hole_score" || p?.kind === "confirm_score" ? p : null;
+  const hole = a.hole ?? open?.hole ?? c.hole;
+  const own = scoreOwner(a.kind === "score" && a.self ? "i" : "", c, a.who ?? open?.playerId ?? null);
+  if (a.kind === "need") {
+    const who = own.player ?? c.players.find((x) => x.me) ?? null;
+    const q = who && !who.me ? `What did ${who.name} score on hole ${hole}?` : `What did you make on hole ${hole}?`;
+    return { state: { ...s, pending: { kind: "hole_score", hole, ...(who ? { playerId: who.id } : {}) }, lastSaid: q }, say: q, expect: "any" };
+  }
+  if (!own.player) {
+    const q = `${a.strokes}. Who is that for?`;
+    return { state: { ...s, pending: { kind: "who_for", strokes: a.strokes, low: false }, lastSaid: q }, say: q, expect: "name" };
+  }
+  // NHR: with others around, "I got a five" may be somebody else speaking, unless the caddy was called or knows the voice of its own golfer
+  const mine = a.who !== null || c.players.length <= 1 || calledFirst(heard, c.caddyName) || ((c.speaker?.confidence ?? 0) >= SPEAKER_TRUST && own.player.me);
+  return keepScore(own.player, a.strokes, hole, a.exact && mine, s, c);
+}
 
 function readBack(name: string, strokes: number, hole: number, lang: "en" | "ms", low: boolean): string {
   const base = lang === "ms" ? `${name}, ${strokes} untuk lubang ${hole}. Simpan?` : `${name}, ${strokes} on hole ${hole}. Save it?`;
@@ -518,6 +624,16 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
   const named = nameHeard(heard, c.caddyName);
   const bare = withoutName(named, c.caddyName);
   const plain = meant(unmishear(bare));
+  // NHR: the name said twice is one call
+  if (new RegExp(`^(?:(?:hey|hi|ok|okay|so) )*${tidy(c.caddyName)}(?: (?:(?:hey|hi|ok|okay) )*${tidy(c.caddyName)})+$`).test(tidy(named))) return { state: { ...state, turns: state.turns + 1, lastSaid: c.lang === "ms" ? "Ya?" : "Yes?" }, say: c.lang === "ms" ? "Ya?" : "Yes?", expect: "any" };
+  // NHR: "all good" after the caddy thought it heard thunder or a siren, before the words can mean anything else
+  const sky = c.sky ? skyAnswer(tidy(plain), c.sky.fresh && !state.pending) ?? skyAnswer(tidy(bare), c.sky.fresh && !state.pending) : null;
+  if (sky) return { state: { ...state, turns: state.turns + 1, pending: null }, command: { do: "safety", event: sky }, expect: "any" };
+  if (!isCrisis(tidy(plain)) && !wantsRestart(plain, calledFirst(named, c.caddyName) || (state.turns > 0 && !state.pending))) {
+    // NHR: the words as they were written first, then as they were put right
+    const g = golfer(named, state, c) ?? (tidy(plain) !== tidy(bare) ? golfer(`${calledFirst(named, c.caddyName) ? `${c.caddyName} ` : ""}${plain}`, state, c) : null);
+    if (g) return { ...g, state: { ...g.state, asked: [...(state.asked ?? []), bare].slice(-6) } };
+  }
   if (c.inRound && SLOPE_ASK.test(tidy(plain))) {
     const say = c.lang === "ms" ? "Peta saya tiada data cerun untuk padang ini, jadi saya tidak akan meneka. Lihat dari tepi, dan rasa dengan kaki anda." : "My map has no slope for this course, so I won't guess. In a competition the Rules don't allow it anyway. Look at it from the side, and feel it with your feet.";
     return { state: { ...state, turns: state.turns + 1, pending: null, lastSaid: say }, say, gate: "small_talk", expect: "any" };
@@ -735,6 +851,8 @@ const SLOPE_ASK = /^(?:(?:so|ok|okay|and|mango|caddy) )*(?:is (?:it|this|that|th
 export function caddieAsk(t: string, c: DialogContext): Command | null {
   if (!c.inRound) return null;
   if (LEADERS_ASK.test(t)) return { do: "leaders" };
+  // NHR: about the caddy, not about the shot
+  if (/\bwhat (?:can|could|do) you do$/.test(t)) return null;
   return PLAN_ASK.test(t) ? { do: "holePlan" } : CALL_ASK.test(t) ? { do: "club" } : null;
 }
 
@@ -812,7 +930,7 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
   // NHR: answers to an open question come first
   const p = state.pending;
   if (p?.kind === "confirm_score") {
-    if (YES.test(t)) return { state: { ...s, pending: null }, command: { do: "score", playerId: p.playerId, name: p.name, strokes: p.strokes, ...(p.hole ? { hole: p.hole } : {}) }, expect: "any" };
+    if (YES.test(t)) return { state: { ...s, pending: null, saved: { playerId: p.playerId, name: p.name, hole: p.hole ?? c.hole, strokes: p.strokes, back: c.onCard?.(p.playerId, p.hole ?? c.hole) ?? null, at: c.now ?? 0 } }, command: { do: "score", playerId: p.playerId, name: p.name, strokes: p.strokes, ...(p.hole ? { hole: p.hole } : {}) }, expect: "any" };
     if (NO.test(t) && numberIn(t) === null) return done(ms ? "Dibatalkan. Tiada yang disimpan." : "Cancelled. Nothing saved.", { pending: null });
     const n = numberIn(t) ?? relativeScore(t, (p.hole && c.pars?.[p.hole]) || c.par);
     if (n !== null && n >= 1 && n <= 20 && !understandsAsCommand(t, c)) {
@@ -835,13 +953,11 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
   if (p?.kind === "hole_score") {
     if (/^(no|nope|skip( it)?|later|not (now|yet)|never ?mind|i (don t|do not) know|pass|leave it|tidak|nanti|langkau|tak tahu)$/.test(t)) return done(ms ? `Baik. Lubang ${p.hole} kosong dahulu.` : `Okay. Hole ${p.hole} stays empty for now.`, { pending: null });
     // NHR: a bare "for" or "fire" is a number here, because a number was asked for; it is read back like every score
-    const plain = t.replace(/^(?:i (?:got|made|had|took|scored)|it was|that was|saya dapat) /, "").replace(/^(?:a|an) /, "");
+    const plain = t.replace(/^(?:i (?:just )?(?:got|made|had|took|scored|shot)|it was|it s|is|was|that was|just|my score is|saya dapat) /, "").replace(/^(?:a|an) /, "");
     const n = plain.split(" ").length <= 3 ? relativeScore(plain, c.pars?.[p.hole] ?? 4) ?? numberIn(plain) ?? numberIn(tidy(unmishear(`i got a ${plain}`))) : null;
-    const me = c.players.find((x) => x.me);
-    if (me && n !== null && n >= 1 && n <= 20) {
-      const q = readBack(label(me, c.lang), n, p.hole, c.lang, false);
-      return { state: { ...s, pending: { kind: "confirm_score", playerId: me.id, name: label(me, c.lang), strokes: n, low: false, hole: p.hole }, lastSaid: q }, say: q, expect: "yes_no" };
-    }
+    const who = c.players.find((x) => (p.playerId ? x.id === p.playerId : x.me));
+    // NHR: the hole and the golfer were in the question, so a plain number is the whole answer
+    if (who && n !== null && n >= 1 && n <= 20) return keepScore(who, n, p.hole, plain.split(" ").every((w) => /^\d+$/.test(w) || w in NUMBER_WORDS) || relativeScore(plain, 4) !== null, s, c);
   }
   if (p?.kind === "who_for") {
     const who = c.players.find((x) => t === x.name.toLowerCase() || t.startsWith(x.name.toLowerCase()) || (x.me && SELF.test(t)));
@@ -1136,5 +1252,5 @@ export function notKept(why: "secret" | "health" | "private", lang: "en" | "ms")
 // NHR: a full list of what can be said, for the help answer and the help screen
 export function voiceHelp(lang: "en" | "ms", caddyName: string): string[] {
   if (lang === "ms") return [`"${caddyName}, berapa jauh"`, `"${caddyName}, mula semula" jika saya tak dengar dengan baik`, '"kayu apa", "dan kayu 3?"', '"bahaya", "kenapa"', '"saya lima", "Ayham empat"', '"kad skor", "latihan", "tetapan"', '"lubang seterusnya", "lubang 5"', '"saya nampak kilat", "guruh"', '"diam", "cakap semula", "ulang"', '"terima kasih" untuk tamat', '"macam mana cuaca", "esok?"', '"ingat saya letak kereta di B2", "apa saya cakap tentang kereta"', '"mula pusingan dengan Ali", "skor saya berapa"', '"tukar ke ela", "tulisan besar", "skrol bawah", "tutup"', '"peraturan bola hilang", "lawak"', '"matikan mikrofon"'];
-  return [`"${caddyName}, how far?"`, `"${caddyName}, refresh" if I am not hearing you well`, '"What club?", "and the 3 wood?"', '"Any hazards?", "Why?", "Lay up?"', '"I got a four", "Ayham bogey", "par"', '"Show the scorecard", "my bag", "practice", "settings"', '"Next hole", "go to hole 5", "pin is at the back"', '"Log my 7 iron", "my ball is here"', '"I saw a flash", "thunder", "I feel unwell"', '"Competition mode", "be brief", "speak slower", "say that again"', '"Start here", "turn left", "auto walk on" (demo walk)', '"Who am I?" (voice ID)', '"How is the weather?", "will it rain tomorrow?"', '"Remember I parked at B2", "what did I say about parking?"', '"I like badminton", "what do you know about me?"', '"When I say rocket I mean what club"', '"Start a round with Ali and Ben", "how am I doing?"', '"Use yards", "bigger text", "change the look", "scroll down", "close"', '"I lost my ball, what is the rule?", "tell me a joke"', '"How do I stop slicing?", "what is a dogleg?", "how do I play in wind?"', '"How far do I hit my 7 iron?", "what should I work on?"', '"I found the answer", "what have you not learned?"', '"Thanks" to finish, "mic off" to stop listening'];
+  return [`"${caddyName}, how far?"`, `"${caddyName}, refresh" if I am not hearing you well`, '"What club?", "and the 3 wood?"', '"Any hazards?", "Why?", "Lay up?"', '"I scored four on this hole", "five for Ali on hole 3", "undo that"', '"Open the scorecard", "go to my bag", "practice", "past rounds", "settings"', '"Next hole", "go to hole 5", "pin is at the back"', '"Log my 7 iron", "my ball is here"', '"I saw a flash", "thunder", "I feel unwell"', '"Competition mode", "be brief", "speak slower", "say that again"', '"Start here", "turn left", "auto walk on" (demo walk)', '"Who am I?" (voice ID)', '"How is the weather?", "will it rain tomorrow?"', '"Remember I parked at B2", "what did I say about parking?"', '"I like badminton", "what do you know about me?"', '"When I say rocket I mean what club"', '"Start a round with Ali and Ben", "how am I doing?"', '"Use yards", "bigger text", "change the look", "scroll down", "close"', '"I lost my ball, what is the rule?", "tell me a joke"', '"How do I stop slicing?", "what is a dogleg?", "how do I play in wind?"', '"How far do I hit my 7 iron?", "what should I work on?"', '"I found the answer", "what have you not learned?"', '"Thanks" to finish, "mic off" to stop listening'];
 }

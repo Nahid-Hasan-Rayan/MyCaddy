@@ -117,6 +117,8 @@ export interface Call {
   miss: "left" | "right" | null;
   danger: "water" | "ob" | "bunker" | null;
   options: { club: string; strokes: number; water: number; sand: number }[];
+  // NHR: every club that was tried, at its best aim, when that was asked for
+  every?: { club: ClubModel; angle: number; strokes: number; risk: Option["risk"] }[];
 }
 
 // NHR: everything the caddy looks at for one shot; nothing about slope, height or measured wind (Rule 4.3a)
@@ -131,15 +133,20 @@ export interface Spot {
   only?: string;
   // NHR: known to be a tee shot, wherever the map has its tee
   tee?: boolean;
+  // NHR: what is left from a place, when it is known better than strokesLeft
+  finish?: typeof strokesLeft;
+  // NHR: also hand back every club, not only the best three
+  every?: boolean;
 }
 
 function ground(o: Spot) {
+  const finish = o.finish ?? strokesLeft;
   const xy = (p: LatLng): XY => toMeters(o.from, p);
   const green = shape(o.hole.green.map(xy), "green");
   const hazards = o.hole.hazards.map((h) => shape(h.polygon.map(xy), h.type));
   const line = (o.hole.line ?? []).map(xy);
   const pin = xy(o.pin);
-  const far = strokesLeft(Math.hypot(pin.x, pin.y), false, o.handicap);
+  const far = finish(Math.hypot(pin.x, pin.y), false, o.handicap);
   // NHR: water and sand are looked at first, because a bunker may be drawn into the edge of a green
   const lie = (x: number, y: number): Lie => {
     for (const h of hazards) if (inside(x, y, h)) return h.type;
@@ -155,7 +162,7 @@ function ground(o: Spot) {
   const cost = (x: number, y: number, l: Lie): number => {
     const d = Math.hypot(x - pin.x, y - pin.y);
     if (l === "ob") return 1 + far;
-    return strokesLeft(d, l === "green", o.handicap) + (l === "green" ? 0 : LIE_COST[l]);
+    return finish(d, l === "green", o.handicap) + (l === "green" ? 0 : LIE_COST[l]);
   };
   return { green, line, pin, lie, cost };
 }
@@ -176,6 +183,12 @@ function tryOut(m: ClubModel, angle: number, g: ReturnType<typeof ground>, gps: 
 }
 
 const DEG = Math.PI / 180;
+
+// NHR: the ground as seen from one spot, for rehearsing: what lies where, and what any club at any aim is worth. Angles are radians clockwise from north
+export function lookAt(o: Spot): { toPin: number; angleToPin: number; lie(x: number, y: number): Lie; worth(m: ClubModel, angle: number): Omit<Option, "aim" | "right"> } {
+  const g = ground(o);
+  return { toPin: Math.hypot(g.pin.x, g.pin.y), angleToPin: Math.atan2(g.pin.x, g.pin.y), lie: g.lie, worth: (m, angle) => tryOut(m, angle, g, o.gps) };
+}
 
 // NHR: which way to turn from the pin so that a ball of this length finishes on the centre line
 function middleAngle(length: number, line: XY[], base: number): number {
@@ -275,6 +288,7 @@ export function callShot(o: Spot): Call | null {
   return {
     kind: approach ? "approach" : "position", club: m.club, aim: fromMeters(o.from, at.x, at.y), right, strokes: top.r.strokes, leave, next, miss, danger,
     options: options.slice(0, 3).map((x) => ({ club: x.r.club.club, strokes: x.r.strokes, water: x.r.risk.water + x.r.risk.ob, sand: x.r.risk.bunker })),
+    ...(o.every ? { every: options.map((x) => ({ club: x.r.club, angle: x.angle, strokes: x.r.strokes, risk: x.r.risk })) } : {}),
   };
 }
 

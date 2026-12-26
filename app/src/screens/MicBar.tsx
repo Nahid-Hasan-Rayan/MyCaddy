@@ -19,7 +19,9 @@ export function MicBar({ onTeach }: { onTeach: () => void }) {
   const waiting = useSignal(hub.waiting);
   const talking = useSignal(app.talking);
   const words = useSignal(hub.words);
-  const { p } = useLook();
+  const { p, scale } = useLook();
+  // NHR: this bar is always on show, so large text grows a little less here and still fits on one line
+  const fit = 14 * Math.min(1, 1.08 / scale);
   const v = app.settings.voice;
   const name = caddyLabel(app.settings);
   const call = `Hey ${app.settings.caddyName}`;
@@ -56,7 +58,7 @@ export function MicBar({ onTeach }: { onTeach: () => void }) {
     ? phase === "thinking" ? (ms ? "Berfikir" : "Thinking") : phase === "speaking" ? name : ms ? "Mikrofon hidup" : "Microphone on"
     : waiting === "called" ? (ms ? "Ya, saya dengar" : "Yes, listening") : open ? (ms ? `Kata "${call}"` : `Say "${call}"`) : ms ? "Suara tidak berfungsi" : "Voice is not working";
   // NHR: the words are shown while they are being said, so the golfer sees at once that they got through
-  const text = words && phase !== "thinking" ? `"${words}"` : hub.live ? line || (ms ? "Tanya apa-apa, atau minta apa-apa." : "Ask me anything.") : open ? (ms ? `Contoh "${call}, berapa jauh?"` : `For example "${call}, how far?"`) : whyText(waiting);
+  const text = words && phase !== "thinking" ? `"${words}"` : hub.live ? line || (ms ? "Tanya apa-apa, atau minta apa-apa." : "Ask me anything.") : open ? (ms ? 'kemudian "berapa jauh?"' : 'then "how far?"') : whyText(waiting);
   // NHR: Off ends the talk first; while only waiting, it switches the waiting off as well
   const off = () => {
     if (hub.live) return hub.setLive(false);
@@ -66,10 +68,10 @@ export function MicBar({ onTeach }: { onTeach: () => void }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 8, paddingRight: 10, paddingVertical: hub.live ? 6 : 2, marginHorizontal: 10, marginBottom: 8, borderRadius: 32, overflow: "hidden", backgroundColor: p.surface2 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={hub.live ? `${word}. ${text} Open the conversation.` : `${word}. ${text} Tap to talk.`} onPress={() => (hub.live ? hub.setOpen(true) : hub.setLive(true))} style={{ flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ width: 48, alignItems: "center" }}><Orb phase={hub.live ? (phase === "idle" ? "listening" : phase) : waiting === "called" ? "listening" : "idle"} size={hub.live || waiting === "called" ? 34 : 30} /></View>
+        <View style={{ width: 48, alignItems: "center" }}><Orb phase={hub.live ? (phase === "idle" ? "listening" : phase) : waiting === "called" ? "listening" : "idle"} size={hub.live || waiting === "called" ? 34 : 36} /></View>
         <View style={{ flex: 1 }}>
-          <T size={14} weight="700">{word}</T>
-          <T size={hub.live ? 15 : 14} muted={!hub.live} numberOfLines={2}>{text}</T>
+          <T size={fit} weight="700" numberOfLines={1}>{word}</T>
+          <T size={hub.live ? 15 : fit} muted={!hub.live} numberOfLines={hub.live || !open ? 2 : 1}>{text}</T>
         </View>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={ms ? `Mula semula ${name}` : `Restart ${name}`} onPress={() => (app.haptic(), hub.wake("Restart"))} style={{ minHeight: 48, minWidth: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: p.surface }}>

@@ -16,7 +16,7 @@ import { groupName } from "../core/settings";
 import { RETRY, useVoiceHandlers, useVoiceHub } from "../voiceHub";
 
 const TAB_WORD: Record<Tab, [string, string]> = { play: ["Play", "Main"], improve: ["Improve", "Tingkatkan"], caddy: ["Caddy", "Kedi"], me: ["Settings", "Tetapan"] };
-const VIEW_WORD: Record<string, [string, string]> = { hole: ["The hole", "Lubang"], scorecard: ["Scorecard", "Kad skor"], rounds: ["Your rounds", "Pusingan anda"], bag: ["Your bag", "Beg anda"], practice: ["Practice", "Latihan"], tees: ["Best club off each tee", "Kayu terbaik dari tee"], recall: ["Recall questions", "Soalan ingatan"], plan: ["Shot plan", "Pelan pukulan"] };
+const VIEW_WORD: Record<string, [string, string]> = { lab: ["Shot Lab", "Makmal pukulan"], hole: ["The hole", "Lubang"], scorecard: ["Scorecard", "Kad skor"], rounds: ["Your rounds", "Pusingan anda"], bag: ["Your bag", "Beg anda"], practice: ["Practice", "Latihan"], tees: ["Best club off each tee", "Kayu terbaik dari tee"], recall: ["Recall questions", "Soalan ingatan"], plan: ["Rehearse a hole", "Cuba satu lubang"] };
 
 // NHR: registers the app-wide handlers at the lowest priority, so a screen that can answer always does first
 export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, openName, closeTop }: { setTab: (t: Tab) => void; openSafety: () => void; openVoiceSetup: () => void; openMemory: () => void; openName: () => void; closeTop: () => boolean }) {
@@ -173,6 +173,8 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       if (c.event === "flash") return app.sawFlash();
       if (c.event === "thunder") return app.heardThunder();
       if (c.event === "siren") return app.sirenSounded();
+      if (c.event === "fine") return app.watch.fine().text;
+      if (c.event === "real") return app.watch.real().text;
       if (c.event === "clear") return (app.allClear(), ms ? "Semua jelas. Bermain boleh diteruskan." : "All clear noted. Play can resume when the club says so.");
       if (c.event === "unwell") {
         const text = ms ? "Berhenti bermain. Duduk di tempat teduh dan minum air. Hubungi 999 jika keliru atau pengsan." : "Stop now. Sit in the shade, sip water and cool your neck and arms. Call 999 or 112 if there is confusion, slurred speech or collapse.";
@@ -181,6 +183,10 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       }
       openSafety();
       return ms ? "Membuka keselamatan. Tekan Hubungi 999 jika perlu bantuan sekarang." : "Opening safety. Tap Call 999 if you need help now.";
+    },
+    drank: () => {
+      const n = app.watch.drink();
+      return n === null ? (ms ? "Bagus." : "Good.") : ms ? `Bagus. Saya ingatkan lagi dalam ${n} minit.` : `Good. I'll remind you again in ${n} minutes.`;
     },
     endRound: async () => {
       if (!inRound) return ms ? "Tiada pusingan dimulakan." : "There is no round going.";
@@ -271,6 +277,13 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       return c.act === "let" ? (ms ? `${c.name} sudah masuk.` : `${c.name} is in.`) : ms ? `${c.name} ditolak.` : `${c.name} was turned away.`;
     },
     score: () => onHole(),
+    unscore: async (c) => {
+      if (!inRound) return roundFirst;
+      await app.score(c.playerId, c.hole, c.back, { source: "voice" });
+      const name = c.name === "Anda" || c.name === "You" ? "" : ` ${ms ? "untuk" : "for"} ${c.name}`;
+      app.flash(ms ? `Dibuang dari lubang ${c.hole}` : `Taken off hole ${c.hole}`);
+      return c.back === null ? (ms ? `Dibuang. Lubang ${c.hole} kosong semula${name}.` : `Taken off. Hole ${c.hole} is empty again${name}.`) : ms ? `Dikembalikan. ${c.back}${name} di lubang ${c.hole}.` : `Put back to ${c.back}${name} on hole ${c.hole}.`;
+    },
     club: () => onHole(),
     holePlan: () => onHole(),
     leaders: () => {

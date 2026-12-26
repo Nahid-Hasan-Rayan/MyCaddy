@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 import type { Heartbeat, Recognizer } from "../core/listen";
 import { oneSession, packFor } from "../core/micEvents";
 import { ownListen } from "../core/ownEars";
-import { ears } from "./ears";
+import { ears, listenSky } from "./ears";
 import { longIsDeaf, newListen } from "../core/voiceLog";
 
 const LOCALE = { en: "en-GB", ms: "ms-MY" } as const;
@@ -74,7 +74,7 @@ export const recognizer: Recognizer = {
   },
 
   knowsName: () => !!ears && ears.isReady(),
-  ...(ears ? { teach: ears.teach, taught: ears.taught, unteach: ears.unteach } : {}),
+  ...(ears ? { teach: ears.teach, taught: ears.taught, unteach: ears.unteach, sky: listenSky } : {}),
 
   async getPack(lang) {
     try {

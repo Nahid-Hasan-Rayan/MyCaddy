@@ -6,7 +6,7 @@ import Svg, { Line, Polygon } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { decode } from "jpeg-js";
 import { useApp } from "../state";
-import { Button, H2, IconButton, Item, Num, Row, Small, T, Toggle, Track, useLook } from "../ui/kit";
+import { Button, H2, IconButton, Item, Num, Row, Small, T, Toggle, Track, useLook, Credit } from "../ui/kit";
 import { radius } from "../ui/theme";
 import { playOrder } from "../core/course";
 import { cellKey } from "../core/round";
@@ -182,6 +182,7 @@ function Body({ onClose }: { onClose: () => void }) {
                 );
               })}
               {note ? <Small color={p.danger}>{note}</Small> : null}
+              <Credit line />
             </ScrollView>
             <View style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12 + bottom, backgroundColor: p.surface }}>
               <Row gap={12}>
@@ -235,6 +236,7 @@ function Body({ onClose }: { onClose: () => void }) {
                 {able.length > 1 ? <Item label="Whose scores are in the frame?" hint={down ? "In the order of the columns, from the left" : "In the order of the rows, from the top"}>{able.map((x) => <Toggle key={x.id} last label={x.name} value={who.includes(x.id)} onChange={(v) => setWho((l) => (v ? [...l, x.id] : l.length > 1 ? l.filter((k) => k !== x.id) : l))} />)}</Item> : null}
                 <Item last label="How is the card printed?"><Track label="Card layout" options={[["across", "Holes across"], ["down", "Holes down"]]} value={down ? "down" : "across"} onChange={(v) => setDown(v === "down")} /></Item>
               </View>
+              <Credit line />
             </ScrollView>
             <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12 + bottom }}>
               {photo ? <Button busy={busy} title="Read the scores" onPress={() => void read()} /> : null}

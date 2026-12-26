@@ -72,7 +72,7 @@ function DemoGuideBody({ open, onClose, onGo }: { open: boolean; onClose: () => 
     },
     {
       title: "Who said that?",
-      say: 'Voice ID: each golfer reads five short sentences, in normal, fast, slow and loud voices. Then "I got a five" is saved for whoever said it, after a read-back. The voice is kept as numbers in the encrypted store and can be deleted at any time.',
+      say: 'Voice ID: each golfer reads five short sentences, in normal, fast, slow and loud voices. Then "I got a five" goes to whoever said it, after a read-back when it is not you. The voice is kept as numbers in the encrypted store and can be deleted at any time.',
       action: { label: "Open voice ID", run: async () => void (await hub.run({ do: "open", what: "voice" })) },
     },
     {
@@ -115,7 +115,7 @@ function DemoGuideBody({ open, onClose, onGo }: { open: boolean; onClose: () => 
   };
 
   return (
-    <Sheet open={open} onClose={onClose}>
+    <Sheet page open={open} onClose={onClose}>
       <H1>Classroom demo</H1>
       <Small>{`${done.size} of ${steps.length} done. Each step sets up its own scene.`}</Small>
       {steps.map((s, i) => {

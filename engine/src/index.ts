@@ -18,3 +18,6 @@ export * from "./simulate";
 export * from "./safety";
 export * from "./estimate";
 export * from "./chat";
+export * from "./flight";
+export * from "./swing";
+export * from "./tutor";

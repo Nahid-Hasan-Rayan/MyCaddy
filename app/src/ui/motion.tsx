@@ -5,7 +5,8 @@ import { AccessibilityInfo, Animated, Easing, View, type StyleProp, type ViewSty
 import { Icon } from "./icons";
 import { useLook } from "./kit";
 
-const Still = createContext(false);
+// NHR: true when nothing should move
+export const Still = createContext(false);
 
 // NHR: still is true when the golfer asked the phone for less motion, or switched battery saver on
 export function MotionProvider({ saver, children }: { saver: boolean; children: ReactNode }) {

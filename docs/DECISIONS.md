@@ -52,3 +52,24 @@ Before v0.20.0 a waiting request took one of the four seats, so three strangers 
 
 ## D17. The phone learns one voice; the shared detector is not retrained
 Retraining the detector for one golfer needs a computer and that golfer's recordings. Learning a small layer on the phone needs neither, keeps the sound on the phone, and can be undone with one tap. The cost is a few more false calls.
+
+## D18. A clear score is stored first and corrected afterwards
+Until v0.20.1 every spoken score needed a yes. On a real round that made two turns out of one, eighteen times. Now a score is stored at once when the number, the hole and the golfer are clear, and the caddy says all three aloud. The event store keeps the history, so "undo" loses nothing. The yes stays for a guessed number, a score more than five over par, one that replaces another, another golfer's voice, and Competition.
+
+## D19. Better understanding instead of a bigger speech model
+Two larger models were compared with the present one. They were a little better on clear speech and worse far from the phone. Rules that know which golf words are mistaken for which others raised the right action from 52% to 77% on requests they had not seen, cost no download and run at once (`docs/evidence/understanding.md`).
+
+## D20. A ball flight of the app's own
+Launch monitor apps need a device. The twin needs only the distances and spreads the app already keeps: it finds the speed and the face spread that would leave the same pattern, then flies the ball. Four numbers, fitted to published averages and tested on others, are easy to check and explain (`docs/evidence/twin.md`).
+
+## D21. Reinforcement learning where it can be checked
+Three small learners fit a phone and a student project better than a deep network: Thompson sampling chooses the next question in the lab, Thompson sampling compares tee clubs, and the strokes needed from each place were learned from rehearsed holes. Each can be compared with a simple rule, and D11 still explains why a deep Q-network waits for real data.
+
+## D22. The lab and the rehearsal are locked during a round
+Rule 4.3a does not allow a simulation to help with a shot during a round. A changed twin is used in the rehearsal only. Advice on the course always uses the logged one.
+
+## D23. Rest in silence
+Most of a round is quiet. The listening now sleeps through it and wakes on any sound a little louder than the background, set low on purpose, because missing a golfer is worse than a little more battery.
+
+## D24. A second pair of ears for thunder and sirens, never a storm detector
+The microphone is already open for the caddy's name, so the same sound can be checked for thunder and sirens at little cost. A ready sound model was chosen over rules of our own after measuring both (`docs/evidence/sky.md`). It can be wrong, so it asks instead of ordering, and the golfer can say "all good". It cannot cut a confirmed 30 minute wait short, because a tired golfer is not a good judge of lightning. It listens only during a round, only while the microphone is on, and can be switched off.

@@ -23,8 +23,11 @@ var MyCaddyEngine = (() => {
   // engine/src/index.ts
   var index_exports = {};
   __export(index_exports, {
+    AERO: () => AERO,
+    AIR: () => AIR,
     ALWAYS_ON: () => ALWAYS_ON,
     BANNED_INPUTS: () => BANNED_INPUTS,
+    CAUSES: () => CAUSES,
     CHAT_MAX: () => CHAT_MAX,
     CORRELATION_S: () => CORRELATION_S,
     CROSS_PER_MS: () => CROSS_PER_MS,
@@ -34,6 +37,7 @@ var MyCaddyEngine = (() => {
     FLASH_BANG_STOP_S: () => FLASH_BANG_STOP_S,
     GEOMETRY_ERROR: () => GEOMETRY_ERROR,
     GPS_FLOOR_M: () => GPS_FLOOR_M,
+    HALF_LIFE_DAYS: () => HALF_LIFE_DAYS,
     HANDICAP_WEIGHT: () => HANDICAP_WEIGHT,
     HEAD_PER_MS: () => HEAD_PER_MS,
     INTERVAL_DAYS: () => INTERVAL_DAYS,
@@ -50,9 +54,11 @@ var MyCaddyEngine = (() => {
     MIN_SD: () => MIN_SD,
     MIN_VISITS: () => MIN_VISITS,
     MODES: () => MODES,
+    MPH: () => MPH,
     OVER_NET_PAR: () => OVER_NET_PAR,
     PIN_GUESS_M: () => PIN_GUESS_M,
     PIN_MARKED_M: () => PIN_MARKED_M,
+    PURE: () => PURE,
     RADIUS68_TO_SIGMA: () => RADIUS68_TO_SIGMA,
     RECENT: () => RECENT,
     RELIABLE_AT: () => RELIABLE_AT,
@@ -60,9 +66,11 @@ var MyCaddyEngine = (() => {
     TAIL_PER_MS: () => TAIL_PER_MS,
     TARGETS: () => TARGETS,
     TOP_BOX: () => TOP_BOX,
+    TUNNEL: () => TUNNEL,
     WEIGHTS: () => WEIGHTS,
     YARD: () => YARD,
     adviseTee: () => adviseTee,
+    airAt: () => airAt,
     armSummary: () => armSummary,
     assessHazards: () => assessHazards,
     averagedGpsSigma: () => averagedGpsSigma,
@@ -81,6 +89,7 @@ var MyCaddyEngine = (() => {
     effectiveMode: () => effectiveMode,
     errorBudget: () => errorBudget,
     estimateScore: () => estimateScore,
+    fly: () => fly,
     fromHandicap: () => fromHandicap,
     fromMeters: () => fromMeters,
     gamma: () => gamma,
@@ -90,21 +99,28 @@ var MyCaddyEngine = (() => {
     haversine: () => haversine,
     heatBand: () => heatBand,
     heatIndexC: () => heatIndexC,
+    hit: () => hit,
+    hitMany: () => hitMany,
     holesOfDaylight: () => holesOfDaylight,
     inverseNormal: () => inverseNormal,
     isAllowed: () => isAllowed,
     isBannedInput: () => isBannedInput,
     isPoorFix: () => isPoorFix,
     landingShare: () => landingShare,
+    launch: () => launch,
+    learn: () => learn,
     levelFor: () => levelFor,
     lightning: () => lightning,
     loadScore: () => loadScore,
+    mastery: () => mastery,
     matchState: () => matchState,
     mergeEvents: () => mergeEvents,
+    missOf: () => missOf,
     missTendency: () => missTendency,
     needsWhy: () => needsWhy,
     netDoubleBogey: () => netDoubleBogey,
     newCard: () => newCard,
+    nextCause: () => nextCause,
     normal: () => normal,
     numbersIn: () => numbersIn,
     pHazard: () => pHazard,
@@ -119,22 +135,29 @@ var MyCaddyEngine = (() => {
     redact: () => redact,
     resolveScores: () => resolveScores,
     review: () => review,
+    rollOut: () => rollOut,
     seeded: () => seeded,
     sevenIronSpreadYd: () => sevenIronSpreadYd,
+    shapeOf: () => shapeOf,
+    shotTwin: () => shotTwin,
     sigma: () => sigma,
     sigmaFromWithin: () => sigmaFromWithin,
     simulate: () => simulate,
+    sizeFor: () => sizeFor,
+    speedFor: () => speedFor,
     spreadPrior: () => spreadPrior,
     stablefordPoints: () => stablefordPoints,
     stormKm: () => stormKm,
     strokesReceived: () => strokesReceived,
     summarise: () => summarise,
+    swingAt: () => swingAt,
     talkLevel: () => talkLevel,
     toFrame: () => toFrame,
     toMeters: () => toMeters,
     totals: () => totals,
     twinClub: () => twinClub,
     weakest: () => weakest,
+    whatHelps: () => whatHelps,
     windCarry: () => windCarry,
     windComponents: () => windComponents
   });
@@ -162,9 +185,9 @@ var MyCaddyEngine = (() => {
     "golf_note",
     "open_chat"
   ];
-  var row = (play, learn, relax, practice, competition, banned) => ({
+  var row = (play, learn2, relax, practice, competition, banned) => ({
     play,
-    learn,
+    learn: learn2,
     relax,
     practice,
     competition,
@@ -367,12 +390,12 @@ var MyCaddyEngine = (() => {
     const sAcross = Math.max(sigma(input.club.across ?? input.club.sd, input.gpsAccuracy, g), 0.5);
     const out = [];
     for (const hazard of input.hazards) {
-      const hit = rayHits(input.player, input.aim, hazard.polygon);
+      const hit2 = rayHits(input.player, input.aim, hazard.polygon);
       const frame = toFrame(input.player, input.aim, hazard.polygon);
       const p = pHazard2D(frame, input.club.mean, sAlong, sAcross);
-      if (!hit && p < 1e-3) continue;
-      const near = hit ? hit.near : Math.max(0, Math.min(...frame.map((q) => q.u)));
-      const far = hit ? hit.far : Math.max(0, Math.max(...frame.map((q) => q.u)));
+      if (!hit2 && p < 1e-3) continue;
+      const near = hit2 ? hit2.near : Math.max(0, Math.min(...frame.map((q) => q.u)));
+      const far = hit2 ? hit2.far : Math.max(0, Math.max(...frame.map((q) => q.u)));
       out.push({ hazard, near, far, p, pDepth: pHazard(near, far, input.club.mean, sAlong), band: band(p), pShortOfNear: pShort(near, input.club.mean, sAlong) });
     }
     return out.sort((x, y) => y.p - x.p);
@@ -391,15 +414,16 @@ var MyCaddyEngine = (() => {
     if (n >= LEARNING_AT) return "learning";
     return "starter";
   }
-  function twinClub(shots, prior) {
-    const n = shots.length;
-    if (n === 0) return { mean: prior.mean, sd: prior.sd, count: 0, quality: quality(0) };
-    const xbar = shots.reduce((a, b) => a + b, 0) / n;
-    const ss = shots.reduce((a, b) => a + (b - xbar) ** 2, 0);
+  function twinClub(shots, prior, weights) {
+    if (shots.length === 0) return { mean: prior.mean, sd: prior.sd, count: 0, quality: quality(0) };
+    const w = (i) => weights?.[i] ?? 1;
+    const n = shots.reduce((a, _b, i) => a + w(i), 0);
+    const xbar = shots.reduce((a, b, i) => a + b * w(i), 0) / n;
+    const ss = shots.reduce((a, b, i) => a + w(i) * (b - xbar) ** 2, 0);
     const k = prior.strength;
     const mean = (k * prior.mean + n * xbar) / (k + n);
-    const variance = (k * prior.sd ** 2 + ss) / (k + n - 1);
-    return { mean, sd: Math.sqrt(variance), count: n, quality: quality(n) };
+    const variance = (k * prior.sd ** 2 + ss) / Math.max(k, k + n - 1);
+    return { mean, sd: Math.sqrt(variance), count: shots.length, quality: quality(shots.length) };
   }
   function missTendency(visits) {
     if (visits.length < MIN_VISITS) return null;
@@ -469,11 +493,11 @@ var MyCaddyEngine = (() => {
   function greenDistances(player, green) {
     if (green.length < 3) return null;
     const centre = centroidOf(green);
-    const hit = rayHits(player, centre, green);
+    const hit2 = rayHits(player, centre, green);
     const middle = haversine(player, centre);
     if (middle < 1) return { front: 0, middle, back: Math.max(...green.map((p) => haversine(player, p))) };
-    if (!hit) return { front: middle, middle, back: middle };
-    return { front: hit.near, middle, back: hit.far };
+    if (!hit2) return { front: middle, middle, back: middle };
+    return { front: hit2.near, middle, back: hit2.far };
   }
 
   // engine/src/priors.ts
@@ -977,5 +1001,217 @@ var MyCaddyEngine = (() => {
     }
     return t.replace(/\s+/g, " ").trim();
   }
+
+  // engine/src/flight.ts
+  var MASS = 0.04593;
+  var RADIUS = 0.02134;
+  var AREA = Math.PI * RADIUS * RADIUS;
+  var G = 9.81;
+  var AIR = 1.204;
+  var RAD = Math.PI / 180;
+  var MPH = 0.44704;
+  var TUNNEL = { drag: 0.24, dragSpin: 0.18, lift: 0.54, liftPower: 0.4 };
+  var AERO = { drag: 0.2243, dragSpin: 0.3123, lift: 0.4822, liftPower: 0.3977 };
+  var SPIN_FADE = 94e-5;
+  var windAt = (y) => y < 0.3 ? 0.35 : Math.min(1.35, Math.pow(y / 10, 0.14));
+  function fly(l, o = {}) {
+    const a = o.aero ?? AERO;
+    const air = o.air ?? AIR;
+    const k = 0.5 * air * AREA / MASS;
+    let vx = l.speed * Math.cos(l.up * RAD) * Math.cos(l.side * RAD);
+    let vy = l.speed * Math.sin(l.up * RAD);
+    let vz = l.speed * Math.cos(l.up * RAD) * Math.sin(l.side * RAD);
+    let w = l.spin * 2 * Math.PI / 60;
+    const d = l.side * RAD, tilt = l.axis * RAD;
+    const ux = -Math.sin(d) * Math.cos(tilt), uy = -Math.sin(tilt), uz = Math.cos(d) * Math.cos(tilt);
+    let x = 0, y = 0, z = 0, t = 0, top = 0;
+    const points = [{ t: 0, x: 0, y: 0, z: 0, v: l.speed }];
+    const pull = (px, py, pz, h) => {
+      const g = o.wind ? windAt(h) : 0;
+      const rx = px - (o.wind ? o.wind.along * g : 0), rz = pz - (o.wind ? o.wind.across * g : 0);
+      const v = Math.hypot(rx, py, rz) || 1e-6;
+      const s = w * RADIUS / v;
+      const cd = a.drag + a.dragSpin * s;
+      const cl = a.lift * Math.pow(s, a.liftPower);
+      return [
+        -k * cd * v * rx + k * cl * v * (uy * rz - uz * py),
+        -k * cd * v * py + k * cl * v * (uz * rx - ux * rz) - G,
+        -k * cd * v * rz + k * cl * v * (ux * py - uy * rx)
+      ];
+    };
+    const STEP = o.quick ? 0.03 : 0.01;
+    const down = o.fall ?? 0;
+    for (let n = 0; n < 2e3; n++) {
+      const [ax, ay, az] = pull(vx, vy, vz, y);
+      const [bx, by, bz] = pull(vx + ax * STEP * 0.5, vy + ay * STEP * 0.5, vz + az * STEP * 0.5, y + vy * STEP * 0.5);
+      const nx = x + (vx + ax * STEP * 0.5) * STEP, ny = y + (vy + ay * STEP * 0.5) * STEP, nz = z + (vz + az * STEP * 0.5) * STEP;
+      w *= 1 - SPIN_FADE * Math.hypot(vx, vy, vz) * STEP;
+      vx += bx * STEP;
+      vy += by * STEP;
+      vz += bz * STEP;
+      if (ny <= -down && vy < 0) {
+        const f = (y + down) / (y - ny || 1);
+        x += (nx - x) * f;
+        z += (nz - z) * f;
+        t += STEP * f;
+        y = -down;
+        break;
+      }
+      x = nx;
+      y = ny;
+      z = nz;
+      t += STEP;
+      top = Math.max(top, y);
+      if (!o.quick && n % 5 === 4) points.push({ t, x, y, z, v: Math.hypot(vx, vy, vz) });
+    }
+    points.push({ t, x, y, z, v: Math.hypot(vx, vy, vz) });
+    const flat = Math.hypot(vx, vz);
+    const land = Math.atan2(-vy, flat) / RAD;
+    const carry = x, carrySide = z, time = t;
+    const roll = rollOut(Math.hypot(flat, vy), land, w * 60 / (2 * Math.PI), o.ground ?? "normal");
+    const ex = flat ? vx / flat : 1, ez = flat ? vz / flat : 0;
+    const HOPS = [[0.34, 0.1, 0.62], [0.56, 0.035, 0.98], [1, 0, 2.3]];
+    let from = 0, since = 0;
+    if (!o.quick) for (const [share, up, till] of HOPS) {
+      for (let i = 1; i <= 6; i++) {
+        const s = i / 6, far = roll * (from + (share - from) * (up ? s : 1 - (1 - s) ** 2));
+        points.push({ t: time + since + (till - since) * s, x: carry + ex * far, y: -down + Math.min(2.4, roll * up) * 4 * s * (1 - s), z: carrySide + ez * far, v: up ? 8 * (1 - share) : 5 * (1 - s) });
+      }
+      from = share;
+      since = till;
+    }
+    return { points, carry, total: carry + ex * roll, side: carrySide + ez * roll, carrySide, height: top, land, time, curve: carrySide - Math.tan(l.side * RAD) * carry };
+  }
+  var HARD = { soft: 0.45, normal: 1, firm: 1.7 };
+  function rollOut(speed, land, spin, ground) {
+    const along = speed * Math.cos(land * RAD);
+    const bite = Math.max(0.12, 1 - spin / 9500);
+    return Math.max(0, along * along * 0.036 * bite * HARD[ground]);
+  }
+
+  // engine/src/swing.ts
+  var PURE = { face: 0, path: 0, toe: 0, low: 0, speed: 1 };
+  var TOUR = {
+    Driver: [[94, 1.48, 13.2, 2611, 3], [113, 1.48, 10.9, 2686, -1.3]],
+    "3-wood": [[90, 1.47, 11.2, 2704, -0.9], [107, 1.48, 9.2, 3655, -2.9]],
+    Hybrid: [[85, 1.45, 12.7, 4693, -3], [100, 1.46, 10.2, 4437, -3.5]],
+    "5-iron": [[79, 1.42, 14.8, 5081, -1.9], [94, 1.41, 12.1, 5361, -3.7]],
+    "6-iron": [[78, 1.4, 17.1, 5943, -2.3], [92, 1.38, 14.1, 6231, -4.1]],
+    "7-iron": [[76, 1.37, 19, 6699, -2.3], [90, 1.33, 16.3, 7097, -4.3]],
+    "8-iron": [[74, 1.35, 20.8, 7494, -3.1], [87, 1.32, 18.1, 7998, -4.5]],
+    "9-iron": [[72, 1.29, 23.9, 7589, -3.1], [85, 1.28, 20.4, 8647, -4.7]],
+    PW: [[70, 1.23, 25.7, 8403, -2.8], [83, 1.23, 24.2, 9304, -5]],
+    SW: [[68, 1.08, 31, 8900, -3], [81, 1.08, 29.5, 9900, -5]]
+  };
+  function swingAt(club, head) {
+    const [a, b] = TOUR[club] ?? TOUR["7-iron"];
+    const f = Math.max(-0.6, Math.min(1.2, (head - a[0]) / (b[0] - a[0])));
+    const mix = (i) => a[i] + (b[i] - a[i]) * f;
+    const slow = Math.min(1, head / a[0]);
+    return { club, head, smash: mix(1), up: mix(2), spin: mix(3) * slow, attack: mix(4), faceShare: club === "Driver" ? 0.85 : club === "3-wood" || club === "Hybrid" ? 0.8 : 0.75 };
+  }
+  var GEAR = (club) => club === "Driver" ? 0.7 : club === "3-wood" || club === "Hybrid" ? 0.45 : 0.12;
+  function launch(s, d = PURE, right = 1) {
+    const loft = s.attack + (s.up - s.attack) / s.faceShare;
+    const between = Math.max(4, loft - s.attack);
+    const open = d.face - d.path;
+    const off = Math.hypot(d.toe, d.low);
+    const lost = Math.min(0.35, off * off / 2500 + (d.low < 0 ? -d.low * 0.012 : 0));
+    const tilt = Math.atan2(Math.sin(rad(open)), Math.sin(rad(between))) * 180 / Math.PI;
+    const thin = Math.max(-6, Math.min(8, d.low));
+    return {
+      speed: s.head * d.speed * MPH * s.smash * (1 - lost),
+      up: Math.max(1, s.up - thin * (thin > 0 ? 0.9 : 0.3)),
+      side: d.face * s.faceShare + d.path * (1 - s.faceShare) + d.toe * right * (s.club === "Driver" ? 0.06 : 0),
+      spin: Math.max(500, s.spin * d.speed * (1 + thin * 0.02)),
+      axis: Math.max(-60, Math.min(60, tilt - d.toe * right * GEAR(s.club)))
+    };
+  }
+  var rad = (x) => x * Math.PI / 180;
+  var LIES = { clean: [1, 1, 0], rough: [0.93, 0.65, 1], sand: [0.9, 0.85, -1] };
+  var airAt = (celsius) => AIR * 293.15 / (celsius + 273.15);
+  var hit = (s, d = PURE, o = {}) => {
+    const l = launch(s, d, o.right ?? 1), [speed, spin, up] = LIES[o.lie ?? "clean"];
+    return fly({ ...l, speed: l.speed * speed, spin: l.spin * spin, up: Math.max(1, l.up + up) }, { ...o, air: airAt(o.temperature ?? 20) });
+  };
+  function speedFor(club, total, ground = "normal") {
+    let lo = 25, hi = 140;
+    for (let i = 0; i < 22; i++) {
+      const mid = (lo + hi) / 2;
+      if (hit(swingAt(club, mid), PURE, { ground, quick: true }).total < total) lo = mid;
+      else hi = mid;
+    }
+    return swingAt(club, (lo + hi) / 2);
+  }
+  function shotTwin(club, m) {
+    const swing = speedFor(club, m.mean);
+    const step = 1;
+    const perFace = Math.max(0.5, (hit(swing, { ...PURE, face: step }).side - hit(swing, { ...PURE, face: -step }).side) / (2 * step));
+    const perSpeed = Math.max(20, (hit(swing, { ...PURE, speed: 1.05 }).total - hit(swing, { ...PURE, speed: 0.95 }).total) / 0.1);
+    return { swing, usual: { ...PURE, face: m.bias / perFace }, faceSd: m.across / perFace, speedSd: Math.min(0.3, m.sd / perSpeed) };
+  }
+  function hitMany(t, n, o = {}, rng = seeded(11), change = {}) {
+    return Array.from({ length: n }, () => {
+      const face = normal(rng), speed = normal(rng);
+      const f = hit(t.swing, { ...t.usual, face: (change.aim ?? t.usual.face) + face * t.faceSd * (change.face ?? 1), speed: Math.max(0.4, 1 + speed * t.speedSd * (change.speed ?? 1)) }, { ...o, quick: true });
+      return { total: f.total, side: f.side };
+    });
+  }
+  var missOf = (shots, target) => shots.reduce((a, s) => a + Math.hypot(s.total - target, s.side), 0) / Math.max(1, shots.length);
+  function whatHelps(t, target, n = 200) {
+    const run = (change) => missOf(hitMany(t, n, {}, seeded(23), change), target);
+    const now = run({});
+    const gains = [["aim", { aim: 0 }], ["face", { face: 0.75 }], ["speed", { speed: 0.75 }]].map(([fix, c]) => {
+      const miss = run(c);
+      return { fix, miss, gain: now - miss };
+    });
+    return { now, gains: gains.sort((a, b) => b.gain - a.gain) };
+  }
+  function shapeOf(f, side, right = 1) {
+    const bend = f.curve * right / Math.max(1, f.carry) * 100;
+    if (Math.abs(bend) < 1.5) return Math.abs(side) < 1.6 ? "straight" : side * right > 0 ? "push" : "pull";
+    if (bend > 0) return bend > 7 ? "slice" : "fade";
+    return bend < -7 ? "hook" : "draw";
+  }
+
+  // engine/src/tutor.ts
+  var CAUSES = ["face_open", "face_closed", "path_right", "path_left", "toe", "heel", "thin", "heavy"];
+  var HALF_LIFE_DAYS = 6;
+  var DAY = 864e5;
+  var fade = (s, now) => Math.pow(0.5, Math.max(0, now - s.at) / (HALF_LIFE_DAYS * DAY));
+  function gamma2(k, rng) {
+    if (k < 1) return gamma2(k + 1, rng) * Math.pow(Math.max(1e-12, rng()), 1 / k);
+    const d = k - 1 / 3, c = 1 / Math.sqrt(9 * d);
+    for (let i = 0; i < 200; i++) {
+      const u = Math.max(1e-12, rng()), x = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
+      const v = Math.pow(1 + c * x, 3);
+      if (v > 0 && Math.log(Math.max(1e-12, rng())) < 0.5 * x * x + d - d * v + d * Math.log(v)) return d * v;
+    }
+    return d;
+  }
+  var beta2 = (a, b, rng) => {
+    const x = gamma2(a, rng), y = gamma2(b, rng);
+    return x / (x + y);
+  };
+  function mastery(s, now) {
+    if (!s) return 0.5;
+    const f = fade(s, now);
+    return (1 + s.right * f) / (2 + (s.right + s.wrong) * f);
+  }
+  function nextCause(skills, now, rng, last = null) {
+    let best = CAUSES[0], low = Infinity;
+    for (const c of CAUSES) {
+      if (c === last) continue;
+      const s = skills[c], f = s ? fade(s, now) : 0;
+      const x = beta2(1 + (s?.right ?? 0) * f, 1 + (s?.wrong ?? 0) * f, rng);
+      if (x < low) low = x, best = c;
+    }
+    return best;
+  }
+  function learn(skills, c, right, now) {
+    const s = skills[c], f = s ? fade(s, now) : 0;
+    return { ...skills, [c]: { right: (s?.right ?? 0) * f + (right ? 1 : 0), wrong: (s?.wrong ?? 0) * f + (right ? 0 : 1), at: now } };
+  }
+  var sizeFor = (s, now) => 1.5 - 0.9 * mastery(s, now);
   return __toCommonJS(index_exports);
 })();

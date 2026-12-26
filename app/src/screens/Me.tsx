@@ -42,6 +42,7 @@ export function Me() {
           <T weight="600">Handicap index</T>
           <Row><IconButton tone="filled" name="minus" label="Lower handicap" onPress={() => void app.update({ handicapIndex: Math.max(-10, s.handicapIndex - 1) })} /><Num size={30} style={{ minWidth: 46, textAlign: "center" }}>{s.handicapIndex}</Num><IconButton tone="filled" name="plus" label="Higher handicap" onPress={() => void app.update({ handicapIndex: Math.min(54, s.handicapIndex + 1) })} /></Row>
         </Row>
+        <Item label="You play"><Track label="Hand" options={[["right", "Right-handed"], ["left", "Left-handed"]]} value={s.hand} onChange={(v) => void app.update({ hand: v })} /></Item>
         <Item label="Distances in"><Track label="Units" options={[["m", "Metres"], ["yd", "Yards"]]} value={s.units} onChange={(v) => void app.update({ units: v })} /></Item>
         <Item last label="Speaks to you in"><Track label="Your language" options={[["en", "English"], ["ms", "Bahasa Melayu"]]} value={s.lang} onChange={(v) => void app.update({ lang: v })} /></Item>
       </Group>
@@ -80,7 +81,7 @@ export function Me() {
         <Toggle last label="Personal online answers" hint="Also sends your likes and goals with a question" value={s.online.about} disabled={!s.online.answers} onChange={(v) => void app.update({ online: { ...s.online, about: v } })} />
         <Small style={{ marginTop: 8 }}>Forecast by Open-Meteo.com (CC BY 4.0). Look-ups from Wikipedia (CC BY-SA). Online answers can be wrong.</Small>
       </Fold>
-      <Fold title="Alerts" summary="Lightning, calls, pace and tips">
+      <Fold title="Alerts" summary="Thunder, water, calls, pace and tips">
         <Toggle label="Lightning, heat and daylight" hint="Always on" value disabled onChange={() => {}} />
         {app.missed.available ? <Toggle label="Note calls and messages while I play" hint="Who and when, never what they say. Tells you only when you ask." value={s.notices} onChange={(v) => { void app.update({ notices: v }); if (v && !app.missed.granted()) app.flash("One more step: tap Allow on this phone"); }} /> : null}
         {app.missed.available && s.notices && !app.missed.granted() ? (
@@ -89,6 +90,8 @@ export function Me() {
             <Small style={{ marginTop: 6 }}>Switch MyCaddy on in the list that opens. If it is grey, open the phone's Settings, Apps, MyCaddy, the three dots, then Allow restricted settings.</Small>
           </View>
         ) : null}
+        {app.mic?.sky ? <Toggle label="Listen for thunder and sirens" hint="During a round, while the microphone is on. Stays on this phone." value={s.alerts.sky} onChange={(v) => void app.update({ alerts: { ...s.alerts, sky: v } })} /> : null}
+        <Toggle label="Water reminders" hint={s.online.answers ? "By the forecast for the course" : "By the time of day. With online answers on, by the forecast"} value={s.alerts.water} onChange={(v) => void app.update({ alerts: { ...s.alerts, water: v } })} />
         <Toggle label="Pace of play" value={s.alerts.pace} onChange={(v) => void app.update({ alerts: { ...s.alerts, pace: v } })} />
         <Toggle label="Insights from my history" value={s.alerts.insights} onChange={(v) => void app.update({ alerts: { ...s.alerts, insights: v } })} />
         <Toggle last label="First-tee reminder about monkeys" value={s.alerts.wildlife} onChange={(v) => void app.update({ alerts: { ...s.alerts, wildlife: v } })} />
@@ -112,10 +115,10 @@ export function Me() {
         <Button flex={1} kind="ghost" title="Terms of Use" onPress={() => setRead("terms")} />
         <Button flex={1} kind="ghost" title="Privacy Notice" onPress={() => setRead("privacy")} />
       </Row>
-      {s.legal.at ? <Small style={{ marginTop: 6 }}>{`Accepted terms ${s.legal.terms} and privacy notice ${s.legal.privacy} on ${shortDay(s.legal.at, false)}`}</Small> : null}
+      {s.legal.at ? <Small style={{ marginTop: 6 }}>{`Terms and privacy notice accepted on ${shortDay(s.legal.at, false)}`}</Small> : null}
       <Row gap={12} style={{ marginTop: 28, alignItems: "flex-start" }}>
         <Mark size={34} ink={p.accent} flag={p.pin} />
-        <View style={{ flex: 1 }}><T size={14} weight="700">{`MyCaddy ${appJson.expo.version}`}</T><Small>{`Made by ${MAKER}. © 2026 Nahid Hasan Rayan. Course map © OpenStreetMap contributors (ODbL). Ditches traced by BSCT from imagery. Not certified for competition use.`}</Small></View>
+        <View style={{ flex: 1 }}><T size={14} weight="700">{`MyCaddy ${appJson.expo.version}`}</T><Small>{`Made by ${MAKER}. Course map © OpenStreetMap contributors (ODbL). Ditches traced by BSCT from imagery. Not certified for competition use.`}</Small></View>
       </Row>
       <LegalReader kind={read} onClose={() => setRead(null)} />
       <Sheet open={del} onClose={() => setDel(false)}>
