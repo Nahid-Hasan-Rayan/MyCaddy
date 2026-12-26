@@ -124,6 +124,8 @@ object Mic {
     if (p !== pump) return
     open = true
     val t = tap
+    // NHR: thunder and sirens are listened for in the same sound, except while the caddy itself speaks
+    if (t?.call == true || p.call) Sky.clear() else Sky.hear(x)
     if (t == null) return hold(x)
     if (t.blocks.size > 60) t.blocks.poll()
     t.blocks.add(x)

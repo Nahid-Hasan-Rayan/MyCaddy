@@ -132,11 +132,11 @@ function VoiceSetupBody({ open, onClose }: { open: boolean; onClose: () => void 
 
   const profiles = app.voiceId.profiles;
   return (
-    <Sheet open={open} onClose={onClose}>
+    <Sheet page open={open} onClose={onClose}>
       <H2>Voice ID</H2>
       {step === "list" ? (
         <>
-          <T muted>The caddy can tell up to {MAX_VOICES} golfers apart by voice, so "I got a four" goes to whoever said it. Every score is still read back before it is saved.</T>
+          <T muted>The caddy can tell up to {MAX_VOICES} golfers apart by voice, so "I got a four" goes to whoever said it. A score for anyone but you is still read back before it is saved.</T>
           {!canRecord ? <Card tone="warn"><T>This phone cannot keep the short recording voice ID needs. It needs Android 13 or later with offline speech installed. Everything else works without it.</T></Card> : null}
           <Toggle label="Use voice ID" hint={profiles.length ? "Matches each spoken request to an enrolled golfer" : "Add a voice first"} value={s.voice.voiceId && profiles.length > 0} disabled={!profiles.length} onChange={(v) => void app.update({ voice: { ...s.voice, voiceId: v } })} />
           <H3>Enrolled voices</H3>

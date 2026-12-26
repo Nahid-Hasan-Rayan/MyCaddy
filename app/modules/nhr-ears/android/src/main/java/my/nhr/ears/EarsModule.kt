@@ -32,7 +32,7 @@ class EarsModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("NhrEars")
-    Events("ear")
+    Events("ear", "sky")
 
     // NHR: loads the model ahead of the first use, off the main thread; gives the time it took
     AsyncFunction("load") {
@@ -84,6 +84,11 @@ class EarsModule : Module() {
       now = null
     }
 
+    // NHR: listen for thunder and sirens too, whenever the microphone is open
+    Function("sky") { on: Boolean ->
+      if (on) Sky.open(context) { kind, sure -> sendEvent("sky", mapOf("kind" to kind, "sure" to sure.toDouble())) } else Sky.close()
+    }
+
     Function("mic") { Mic.about() }
 
     // NHR: learns the golfer's own way of saying the name from a few recordings; gives how sure it now is of each, or an empty list when they do not fit together
@@ -100,6 +105,7 @@ class EarsModule : Module() {
     OnDestroy {
       now?.stop(false)
       now = null
+      Sky.close()
       Mic.drop()
     }
   }

@@ -31,7 +31,7 @@ function GroupBody({ page, onPage, onClose }: { page: GroupPage; onPage: (p: Gro
   const out = st.phase === "idle" || st.phase === "denied" || st.phase === "expired" || st.phase === "failed";
   const problem = explain(st);
   return (
-    <Sheet open onClose={onClose}>
+    <Sheet page open onClose={onClose}>
       <H1>Play together</H1>
       {problem ? <Note>{problem}</Note> : null}
       {reaching(st) ? (

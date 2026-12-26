@@ -57,10 +57,10 @@ describe("the whole group in one breath", () => {
   const c = { players: P, clubs: [], par: 4, hole: 7, lang: "en", caddyName: "Mango", inRound: true, pars: { 6: 3 }, now: 1 } as unknown as DialogContext;
   it("@S02 it is read back once, saved on a yes, and goes to the hole that was asked about", () => {
     const t = turn(fresh(), "Ali five, Ben six, me four", c);
-    expect(t.say).toBe("Ali 5, Ben 6, You 4, on hole 7. Save it?");
-    expect(turn(t.state, "yes", c).command).toEqual({ do: "scores", hole: 7, list: [{ playerId: "p2", name: "Ali", strokes: 5 }, { playerId: "p4", name: "Ben", strokes: 6 }, { playerId: "p1", name: "You", strokes: 4 }] });
+    expect(t.say).toBe("Ali 5, Ben 6, Nhr 4, on hole 7. Save it?");
+    expect(turn(t.state, "yes", c).command).toEqual({ do: "scores", hole: 7, list: [{ playerId: "p2", name: "Ali", strokes: 5 }, { playerId: "p4", name: "Ben", strokes: 6 }, { playerId: "p1", name: "Nhr", strokes: 4 }] });
     expect(turn(t.state, "no", c)).toMatchObject({ say: "Cancelled. Nothing saved." });
-    expect(turn({ ...fresh(), pending: { kind: "hole_score", hole: 6 } }, "Ali par, me four", c).say).toBe("Ali 3, You 4, on hole 6. Save it?");
+    expect(turn({ ...fresh(), pending: { kind: "hole_score", hole: 6 } }, "Ali par, me four", c).say).toBe("Ali 3, Nhr 4, on hole 6. Save it?");
     for (const q of ["who's winning", "who is leading", "show me the leaderboard", "how many tokens do I have"]) expect(turn(fresh(), q, c).command, q).toEqual({ do: "leaders" });
   });
   it("@A53 asked about the slope, it says the data is missing and never guesses", () => {

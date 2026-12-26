@@ -3,6 +3,7 @@
 #
 # Steps:  npx tsx tools/voice/lines.ts lines.json
 #         python tools/voice/speak.py lines.json <kokoro-en-v0_19 folder> <work folder>
+#         add the word more at the end to record only what is missing and keep the rest as it is
 # Voice engine: Kokoro 82M (Apache 2.0). The blend below is of its stock voices, so it copies no real person's voice.
 # Needs:  pip install "sherpa-onnx==1.12.26" soundfile numpy, and ffmpeg
 import hashlib, json, pathlib, subprocess, sys
@@ -13,6 +14,11 @@ NAMES = ["af", "af_bella", "af_nicole", "af_sarah", "af_sky", "am_adam", "am_mic
 SPEED, RATE, LOUD = .82, 24000, .075
 lines, engine, work = json.load(open(sys.argv[1])), sys.argv[2], pathlib.Path(sys.argv[3])
 work.mkdir(parents=True, exist_ok=True)
+target = pathlib.Path(__file__).parents[2] / "app"
+index, sound = {}, bytearray()
+if "more" in sys.argv[4:]:
+    index, sound = json.loads((target / "src/voice/calm.json").read_text()), bytearray((target / "assets/voice/calm.bin").read_bytes())
+    lines = [l for l in lines if l["key"] not in index]
 
 styles = np.fromfile(f"{engine}/voices.bin", "f4").reshape(len(NAMES), -1)
 styles[0] = sum(w * styles[NAMES.index(n)] for n, w in BLEND.items())
@@ -42,9 +48,8 @@ for i, l in enumerate(lines):
     aac(x, out)
     if i % 100 == 0: print(i, len(lines), flush=True)
 
-target = pathlib.Path(__file__).parents[2] / "app"
-index, sound = {}, bytearray()
 for key, seconds in (("~comma", .12), ("~stop", .34)):
+    if key in index: continue
     aac(np.zeros(int(RATE * seconds), "f4"), work / "rest.aac"); b = (work / "rest.aac").read_bytes(); index[key] = [len(sound), len(b)]; sound += b
 for l in lines:
     b = l["file"].read_bytes(); index[l["key"]] = [len(sound), len(b)]; sound += b

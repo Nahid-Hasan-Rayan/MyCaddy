@@ -3,13 +3,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { randomUUID } from "expo-crypto";
-import { missTendency, recordTee, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
+import { learn as learnCause, type Cause, type Skills, missTendency, recordTee, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
 import { loadCourse, playOrder, type Course } from "./core/course";
 import { readSettings, shownName, type Settings } from "./core/settings";
 import { scorecard, scoreEvent, resolveEvent, cellKey, type Cell, type Round, type Player, type Format } from "./core/round";
 import { newTally, Outbox, type Context as OutCtx, type Message, type RoundTally } from "./core/outbox";
 import { FixWindow, type PinSpot } from "./core/distance";
-import { clubModel, type ClubModel, type Shot } from "./core/twin";
+import { bagModels, type ClubModel, type Shot } from "./core/twin";
 import { amend, PAST_KEPT, toPast, type PastRound } from "./core/history";
 import { attach, CHECKINS_KEPT, type CheckIn } from "./core/checkin";
 import { PHRASES } from "./core/phrases";
@@ -29,6 +29,8 @@ import { word } from "./core/wording";
 import { emptyMemory, readMemory, type Memory } from "./core/memory";
 import { knowCalls } from "./core/mishear";
 import { hearSpeaker } from "./core/oneVoice";
+import { useWatch } from "./watch";
+import type { SkyKind } from "./core/sky";
 import { useMissed } from "./missed";
 import { askOnline, fetchForecast, FORECAST_MS, lookUp, type Forecast } from "./core/online";
 
@@ -55,6 +57,8 @@ interface Persisted {
   // NHR: every round as it was played, finished or not, and the golfer's own check-ins
   past: PastRound[];
   checkins: CheckIn[];
+  // NHR: how well each cause of a bad shot is read in the Shot Lab
+  reading?: Skills;
 }
 const EMPTY: Persisted = { shots: [], visits: {}, arms: {}, practice: [], recall: [], rounds: [], past: [], checkins: [] };
 
@@ -73,6 +77,8 @@ export interface StartOptions {
 export interface Alert {
   title: string;
   text: string;
+  // NHR: thunder or a siren the caddy thinks it heard, so the golfer can answer
+  sky?: SkyKind;
 }
 
 // NHR: lightning timing and heat values, held here so voice and the safety screen share them
@@ -134,6 +140,7 @@ interface Api {
   forgetHole(hole: number): Promise<void>;
   logPractice(drill: string, hits: number): Promise<void>;
   answerRecall(id: string, choice: number): Promise<boolean>;
+  answerFlight(cause: Cause, right: boolean): Promise<void>;
   send(m: Message): ReturnType<Outbox["send"]>;
   setQuiet(q: boolean): void;
   raise(a: Alert, speakText?: string): void;
@@ -168,7 +175,9 @@ interface Api {
   heardThunder(simulated?: boolean): string;
   sirenSounded(): string;
   allClear(): void;
-  demoScene(kind: "storm" | "heat" | "sunset" | "battery"): void;
+  demoScene(kind: "storm" | "heat" | "sunset" | "battery" | "thunder" | "siren"): void;
+  // NHR: listening for thunder and sirens, and the water reminders
+  watch: ReturnType<typeof useWatch>;
   shareText(text: string): Promise<void>;
   // NHR: deletes a recording this app made
   dropSound(uri: string): void;
@@ -361,7 +370,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const lobby = useLobby({ store: ports.store, round, meLocal: "p1", events, receive: receiveRelay });
 
   const cards = useMemo(() => scorecard(events), [events]);
-  const models = useMemo(() => Object.entries(settings.stated).map(([c, d]) => clubModel(c, d, data.shots)), [settings.stated, data.shots]);
+  const models = useMemo(() => bagModels(settings.stated, data.shots), [settings.stated, data.shots]);
 
   const outCtx = useCallback((): OutCtx => {
     const handicapRound = !!round?.handicapRound;
@@ -577,6 +586,10 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     return choice === c.answer;
   }, [ports, saveData]);
 
+  const answerFlight = useCallback(async (cause: Cause, right: boolean) => {
+    await saveData((d) => ({ ...d, reading: learnCause(d.reading ?? {}, cause, right, ports.clock.now()) }));
+  }, [ports, saveData]);
+
   // NHR: seed the first recall cards once, from the golfer's own setup
   useEffect(() => {
     if (!ready || data.recall.length) return;
@@ -602,10 +615,16 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
 
   const heardThunder = useCallback((simulated = false) => {
     const x = stormRef.current;
-    if (x.flashAt === null) return settings.lang === "ms" ? 'Kata "saya nampak kilat" dahulu, kemudian "guruh".' : 'Say "I saw a flash" first, then "thunder" when you hear it.';
+    const ph0 = PHRASES[settings.lang];
+    // NHR: thunder that can be heard is close enough to stop for, with or without a flash
+    if (x.flashAt === null) {
+      setStorm({ ...x, lastThunder: ports.clock.now() });
+      raise({ title: "Thunder heard", text: ph0.lightning }, ph0.lightning);
+      return ph0.lightning;
+    }
     const secs = (ports.clock.now() - x.flashAt) / 1000;
     const l = lightning(secs, null, x.siren);
-    const ph = PHRASES[settings.lang];
+    const ph = ph0;
     if (l.stop) {
       setStorm({ ...x, flashAt: null, lastThunder: ports.clock.now() });
       const text = `${Math.round(secs)} seconds from flash to thunder, about ${stormKm(secs).toFixed(1)} km away. ${ph.lightning}`;
@@ -625,14 +644,20 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     return ph.siren;
   }, [settings.lang, raise]);
 
-  const allClear = useCallback(() => setStorm({ flashAt: null, lastThunder: null, siren: false }), []);
+  const allClear = useCallback(() => {
+    setStorm({ flashAt: null, lastThunder: null, siren: false });
+    clearWatch.current();
+  }, []);
 
+  const clearWatch = useRef<() => void>(() => {});
+  const heardSky = useRef<ReturnType<typeof useWatch>["heard"]>(() => {});
   const setHeat = useCallback((temp: number, rh: number) => setHeatState({ temp, rh }), []);
 
   // NHR: classroom scenes; each says plainly that it is simulated, and none changes the golfer's records
-  const demoScene = useCallback((kind: "storm" | "heat" | "sunset" | "battery") => {
+  const demoScene = useCallback((kind: "storm" | "heat" | "sunset" | "battery" | "thunder" | "siren") => {
     const ph = PHRASES[settings.lang];
-    if (kind === "storm") {
+    if (kind === "thunder" || kind === "siren") heardSky.current({ kind, sure: 1 }, true);
+    else if (kind === "storm") {
       if (stormTimer.current) clearTimeout(stormTimer.current);
       sawFlash();
       flash("Simulated flash. Thunder follows in 8 seconds.");
@@ -762,6 +787,14 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     return f;
   }, [ports, settings.online.answers, course]);
 
+  const watch = useWatch({
+    roundId: round && !round.ended ? round.id : null, lang: settings.lang, sky: settings.alerts.sky, water: settings.alerts.water, quiet, course: course.pack.name, mic: ports.recognizer ?? null, now: ports.clock.now,
+    storm: stormRef, setStorm, heat, forecast, known: lastForecast, talking: voice.talking, show: setAlert, flash,
+    tell: (text, facts) => void outbox.send({ type: "safety_alert", text, facts }, outCtx()),
+  });
+  clearWatch.current = watch.clear;
+  heardSky.current = watch.heard;
+
   // NHR: names that must never go online: the golfer's own and everyone in the round
   const privateNames = () => [settings.identity.real, settings.identity.alias, ...learned.get().facts.filter((f) => f.kind === "name").map((f) => f.value), ...(round?.players.map((p) => p.name) ?? [])].filter(Boolean);
   const rulesMode = () => (round?.handicapRound || lockedMode(lobby.state) === "competition" ? ("competition" as const) : settings.mode);
@@ -776,8 +809,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, simulated: !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
-    setPin, update, startRound, goHole, score, resolve, amendPast, board, camera: ports.camera, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, saveCheckIn, dropCheckIn, setDemoData, speak, stopSpeaking, hush, holdSpeaking: voice.hold, carryOn: voice.carryOn, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t), dropSound: (u: string) => ports.audio?.remove(u),
+    setPin, update, startRound, goHole, score, resolve, amendPast, board, camera: ports.camera, endRound, logShot, forgetHole, logPractice, answerRecall, answerFlight, send, setQuiet, raise,
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, saveCheckIn, dropCheckIn, setDemoData, speak, stopSpeaking, hush, holdSpeaking: voice.hold, carryOn: voice.carryOn, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, watch, wipe, shareText: (t: string) => ports.share.text(t), dropSound: (u: string) => ports.audio?.remove(u),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

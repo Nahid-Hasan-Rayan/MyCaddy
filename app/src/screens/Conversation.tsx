@@ -8,6 +8,7 @@ import { Button, H2, IconButton, Row, Sheet, Small, T, Toggle, useField, useLook
 import { radius } from "../ui/theme";
 import { numbersIn, type MessageType } from "../engine";
 import { shortDay } from "../core/dates";
+import { cellKey } from "../core/round";
 import { whyText, type Heartbeat } from "../core/listen";
 import { controlIn, cutIn } from "../core/control";
 import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
@@ -110,6 +111,10 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     pars: Object.fromEntries(app.course.cards.map((x) => [x.hole, x.par])),
     requests: app.lobby.state.role === "organiser" ? app.lobby.state.requests : [],
     shares: s.consent.lobby,
+    // NHR: a card that counts is read back before anything is stored
+    saveAtOnce: !competition,
+    sky: app.watch.open(),
+    onCard: (playerId, h) => app.cards.get(cellKey(playerId, h))?.strokes ?? null,
   });
   // NHR: "okay" and "take your time" are not what a golfer wants repeated
   const asides = useRef(new Set<string>());
@@ -145,6 +150,11 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     if (t.control) return !!controlIn(a, Date.now() - lastTalk.current <= FOLLOW_UP_MS);
     // NHR: sums, facts, jokes and other answers that are not golf count too, unless other golfers are here to talk to
     return !!t.command || !!t.gate || !!open || !!t.end || (!group && !!t.say && !t.open);
+  };
+  // NHR: a number said to "what did you score", whether it is stored at once or read back first
+  const isScore = (a: string) => {
+    const t = turn(dialog.current, a, ctx());
+    return t.command?.do === "score" || t.state.pending?.kind === "confirm_score" || t.state.pending?.kind === "confirm_scores";
   };
   // NHR: words that only sound like a request wait behind another way of writing the sentence that is one
   const sure = (a: string) => {
@@ -427,7 +437,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       // NHR: the same sentence reported twice is one question
       const twice = isRepeat(text, lastHeard.current, Date.now());
       lastHeard.current = { text, ts: Date.now() };
-      const forMe = !twice && attend({ group, counting: dialog.current.pending?.kind === "hole_score" && turn(dialog.current, text, ctx()).state.pending?.kind !== undefined && ["confirm_score", "confirm_scores"].includes(turn(dialog.current, text, ctx()).state.pending!.kind), teaching: dialog.current.pending?.kind === "teach", text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending && dialog.current.pending.kind !== "teach", sinceLast: Date.now() - lastTalk.current });
+      const forMe = !twice && attend({ group, counting: dialog.current.pending?.kind === "hole_score" && isScore(text), teaching: dialog.current.pending?.kind === "teach", text, caddyName: s.caddyName, stayOn: s.voice.stayOn, understood: means(text), waiting: !!dialog.current.pending && dialog.current.pending.kind !== "teach", sinceLast: Date.now() - lastTalk.current });
       if (!forMe || (isEcho(text, [...saidLately.current, ...app.outbox.transcript.slice(-5).filter((l) => l.who === "caddy")], Date.now()) && !named(text, s.caddyName))) {
         setHeard("");
         // NHR: words were heard but not taken as meant for the caddy; the bar says so, and what to do about it
@@ -531,6 +541,25 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       else setTimeout(() => hub.setLive(true), tail());
     });
   }), [app.quiet, hub.hold, lang, s.voice.handsFree]);
+
+  // NHR: "I think I heard thunder" comes before anything else that is being said, and then the microphone waits for "all good"
+  useEffect(() => app.watch.ask.subscribe(() => {
+    const q = app.watch.ask.get();
+    if (!q || !app.mic || hub.hold || busy.current || !s.speak || !(live.current || s.voice.handsFree)) return;
+    q.taken = true;
+    app.haptic();
+    app.stopSpeaking();
+    app.outbox.say("caddy", q.text, "safety_alert");
+    dialog.current = { ...dialog.current, pending: null, lastSaid: q.text };
+    if (live.current) stopListening();
+    setPhase("speaking", q.text);
+    app.speak(q.text, () => {
+      lastTalk.current = Date.now();
+      saidLately.current = [...saidLately.current, { text: q.text, ts: Date.now() }].slice(-4);
+      if (live.current) later(tail());
+      else setTimeout(() => hub.setLive(true), tail());
+    });
+  }), [hub.hold, s.speak, s.voice.handsFree]);
 
   // NHR: the caddy also talks when a button is tapped or a storm is near; the microphone rests until it has finished
   useEffect(() => app.talking.subscribe(() => {
@@ -748,7 +777,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         asks.next();
         busy.current = false;
         speaking.current = false;
-        dialog.current = fresh();
+        dialog.current = { ...fresh(), saved: dialog.current.saved };
         setPhase("idle", "");
       }
       return;
@@ -777,7 +806,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     if (hub.open) hub.setLive(true);
     else {
       if (!s.voice.stayOn) hub.setLive(false);
-      if (!live.current) dialog.current = fresh();
+      if (!live.current) dialog.current = { ...fresh(), saved: dialog.current.saved };
     }
   }, [hub.open]);
 
@@ -881,7 +910,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       return ms ? `Baik. "${c.say}" bermaksud "${c.means}".` : `Okay. "${c.say}" means "${c.means}".`;
     },
     weather: async (c) => {
-      if (!s.online.answers) return ms ? 'Ramalan perlukan internet. Kata "hidupkan jawapan dalam talian".' : 'The forecast needs the internet. Say "turn on online answers", and I\'ll check it.';
+      if (!s.online.answers) return ms ? 'Ramalan perlukan internet. Kata "hidupkan jawapan dalam talian". Kalau nampak kilat atau dengar guruh, terus masuk.' : 'The forecast needs the internet. Say "turn on online answers", and I\'ll check it. If you see or hear a storm, don\'t wait for me: go inside.';
       const f = await app.forecast();
       if (!f) return ms ? "Saya tak dapat ramalan sekarang. Perhatikan langit dan dengar siren kelab." : "I can't reach the forecast right now. Watch the sky and listen for the club siren.";
       const w = forecastText(f, c.when, lang, c.about);
@@ -951,14 +980,14 @@ export function Conversation({ openLog }: { openLog: () => void }) {
 
   if (!hub.open) return null;
   return (
-    <Sheet open={hub.open} onClose={() => hub.setOpen(false)}>
+    <Sheet page open={hub.open} onClose={() => hub.setOpen(false)}>
       <Row gap={14}>
         <Pressable accessibilityRole="button" accessibilityLabel={phase === "listening" ? title : "Listen again"} onPress={() => { app.stopSpeaking(); misses.current = 0; if (hub.live) { live.current = true; later(200); } else hub.setLive(true); }} style={{ width: 84, height: 84, alignItems: "center", justifyContent: "center" }}>
           <Orb phase={phase} size={60} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <H2>{title}</H2>
-          <Small>{why || (phase === "listening" ? (ms ? 'Cuba "berapa jauh" atau "saya dapat empat"' : 'Try "how far?" or "I got a four"') : ms ? "Suara diproses di telefon ini sahaja." : "Your voice is turned into text on this phone.")}</Small>
+          <Small>{why || (phase === "listening" ? (ms ? 'Cuba "berapa jauh" atau "saya dapat empat"' : 'Try "how far?" or "I scored four on this hole"') : ms ? "Suara diproses di telefon ini sahaja." : "Your voice is turned into text on this phone.")}</Small>
         </View>
       </Row>
       {phase === "speaking"

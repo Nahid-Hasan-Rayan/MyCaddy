@@ -47,9 +47,9 @@ describe("voice conversation", () => {
   it("@S02 a score is read back and saved only after a yes", () => {
     const [a, b] = talk(["I got a four", "yes"]);
     expect(a!.command).toBeUndefined();
-    expect(a!.say).toBe("You, 4 on hole 3. Save it?");
+    expect(a!.say).toBe("Nahid, 4 on hole 3. Save it?");
     expect(a!.expect).toBe("yes_no");
-    expect(b!.command).toEqual({ do: "score", playerId: "p1", name: "You", strokes: 4 });
+    expect(b!.command).toEqual({ do: "score", playerId: "p1", name: "Nahid", strokes: 4, hole: 3 });
   });
 
   it("@S02 no cancels, and a new number corrects the read-back before saving", () => {
@@ -158,7 +158,7 @@ describe("voice conversation", () => {
     expect(turn(fresh(), "berapa jauh", ms).command).toEqual({ do: "distance" });
     expect(turn(fresh(), "kayu apa", ms).command).toMatchObject({ do: "club" });
     expect(turn(fresh(), "saya nampak kilat", ms).command).toEqual({ do: "safety", event: "flash" });
-    expect(turn(fresh(), "saya lima", ms).say).toMatch(/Anda, 5 untuk lubang 3\. Simpan\?/);
+    expect(turn(fresh(), "saya lima", ms).say).toMatch(/Nahid, 5 untuk lubang 3\. Simpan\?/);
     expect(turn(fresh(), "saya lima", ms).state.pending).toMatchObject({ low: true });
     expect(turn(fresh(), "terima kasih", ms).end).toBe(true);
   });

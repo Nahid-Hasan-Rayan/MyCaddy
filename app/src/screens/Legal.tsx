@@ -5,7 +5,7 @@ import { useOnTop } from "../ui/onTop";
 import { Modal, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../state";
-import { Button, H1, H3, IconButton, Row, Screen, Small, T, Toggle, Track, useLook } from "../ui/kit";
+import { Button, H1, H3, IconButton, Row, Screen, Small, T, Toggle, Track, useLook, Credit } from "../ui/kit";
 import { acceptNow, legalDoc, legalText, type LegalKind, type LegalLang } from "../core/legal";
 
 // NHR: the document body, shared by the reader and the gate
@@ -43,6 +43,7 @@ export function LegalReader({ kind, onClose }: { kind: LegalKind | null; onClose
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: bottom + 32 }}>
           {kind ? <Body kind={kind} lang={lang} /> : null}
           {kind ? <Button style={{ marginTop: 20 }} kind="alt" icon="send" title={lang === "ms" ? "Kongsi salinan" : "Share a copy"} onPress={() => void app.shareText(legalText(kind, lang))} /> : null}
+          <Credit line />
         </ScrollView>
       </View>
     </Modal>

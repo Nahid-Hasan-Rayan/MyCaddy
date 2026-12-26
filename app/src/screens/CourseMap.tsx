@@ -33,8 +33,9 @@ function turnedMap(pack: Pack) {
   return { holes: holes.map((h) => ({ n: h.n, line: h.line.map(turn), green: h.green.map(turn), water: h.water.map((z) => z.map(turn)) })), x0: Math.min(...t.map((q) => q.x)), x1: Math.max(...t.map((q) => q.x)), y0: Math.min(...t.map((q) => q.y)), y1: Math.max(...t.map((q) => q.y)) };
 }
 
+// NHR: paint is the theme's ground colour: a map on a page that was hidden while the theme changed is drawn again at once.
 // NHR: course map component; decorative, so screen readers get one short label
-export const CourseMap = memo(function CourseMap({ pack, height: tall = 250, highlight, foot = 0 }: { pack: Pack; height?: number; highlight?: number[]; foot?: number }) {
+export const CourseMap = memo(function CourseMap({ pack, height: tall = 250, highlight, foot = 0 }: { pack: Pack; height?: number; highlight?: number[]; foot?: number; paint?: string }) {
   const { p } = useLook();
   const [w, setW] = useState(360);
   const g = useMemo(() => {
@@ -72,4 +73,4 @@ export const CourseMap = memo(function CourseMap({ pack, height: tall = 250, hig
       </Svg>
     </View>
   );
-}, (a, b) => a.pack === b.pack && a.height === b.height && a.foot === b.foot && String(a.highlight) === String(b.highlight));
+}, (a, b) => a.pack === b.pack && a.height === b.height && a.foot === b.foot && a.paint === b.paint && String(a.highlight) === String(b.highlight));

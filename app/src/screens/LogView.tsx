@@ -32,7 +32,7 @@ function LogViewBody({ open, onClose }: { open: boolean; onClose: () => void }) 
   const shown = found.slice(0, count);
   const day = (ts: number) => longDay(ts, ms);
   return (
-    <Sheet open={open} onClose={onClose}>
+    <Sheet page open={open} onClose={onClose}>
       <H2>{ms ? "Semua yang kita cakap" : "Everything we said"}</H2>
       <Small>{ms ? "Ditulis di telefon ini sahaja, tersulit. Tiada bunyi dirakam. Kata laluan dan butiran kesihatan tidak ditulis." : "Written on this phone only, encrypted. No sound is recorded. Passwords and health details are not written down."}</Small>
       {!app.settings.memory ? <T style={{ marginTop: 12 }} weight="600">{ms ? "Ingatan dimatikan, jadi tiada yang ditulis sekarang." : "Memory is off, so nothing is being written down now."}</T> : null}

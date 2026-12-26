@@ -36,3 +36,9 @@ Five more were planted in the code that keeps the caddy from answering itself an
 Twelve more were planted in the group lobby and the card reader. Eleven were caught at once. The twelfth, a rude name shown on the public board, was not, so a test was written for it. That makes 142. The last full run of the list was for v0.19.1. The 17 added since were run on their own.
 
 v0.20.1 adds four, in what the caddy compares with its own voice and in teaching it a voice. All four were caught when run on their own. That makes 146.
+
+v0.21.0 adds eight, in when a score may be stored without asking, how far "undo" reaches, and safety words. All eight were caught when run on their own. That makes 154.
+
+v0.22.0 also adds nine around thunder, sirens and water. Eight were caught at once; the ninth, a caddy as jumpy after "all good" as before, needed one more check.
+
+v0.22.0 adds sixteen, in the ball flight, the swing twin, the tutor, the bag that learns together, the pace of the GPS and the rehearsal. Fifteen were caught at once. One, left-handed golfers being told the opposite, was not, so a test was written for it. That made 170, and the nine above make 179. All 179 were run again for this version. One in the relay, the player cap, had pointed at code that changed in v0.20.0 and tested nothing since; it was put right and is caught. The additions were run on their own.

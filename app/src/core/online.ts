@@ -12,7 +12,7 @@ const num = z.number().finite();
 // NHR: the parts of a forecast the caddy uses; anything else in the reply is dropped
 const Forecast = z.object({
   current: z.object({ temperature_2m: num, apparent_temperature: num, relative_humidity_2m: num, weather_code: num, wind_speed_10m: num, wind_direction_10m: num }),
-  hourly: z.object({ time: z.array(z.string()), precipitation_probability: z.array(num.nullable()), weather_code: z.array(num) }),
+  hourly: z.object({ time: z.array(z.string()), precipitation_probability: z.array(num.nullable()), weather_code: z.array(num), apparent_temperature: z.array(num.nullable()).optional() }),
   daily: z.object({ weather_code: z.array(num), temperature_2m_max: z.array(num), temperature_2m_min: z.array(num), precipitation_probability_max: z.array(num.nullable()), sunset: z.array(z.string()) }),
 });
 // NHR: forecast type, with the time it was fetched
@@ -26,7 +26,7 @@ export function forecastUrl(course: { lat: number; lng: number }): string {
   const q = [
     `latitude=${course.lat.toFixed(2)}`, `longitude=${course.lng.toFixed(2)}`,
     "current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m",
-    "hourly=precipitation_probability,weather_code", "forecast_hours=6",
+    "hourly=precipitation_probability,weather_code,apparent_temperature", "forecast_hours=6",
     "daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset", "forecast_days=2", "timezone=auto",
   ];
   return `https://api.open-meteo.com/v1/forecast?${q.join("&")}`;
@@ -54,6 +54,9 @@ const sky = (code: number, lang: Lang) => {
 const COMPASS = [["north", "utara"], ["north-east", "timur laut"], ["east", "timur"], ["south-east", "tenggara"], ["south", "selatan"], ["south-west", "barat daya"], ["west", "barat"], ["north-west", "barat laut"]] as const;
 const storm = (c: number) => c >= 95;
 
+// NHR: whether storms are in the forecast now or in the next hours
+export const stormAhead = (f: Forecast | null): boolean => !!f && (storm(f.current.weather_code) || f.hourly.weather_code.slice(0, 4).some(storm));
+
 // NHR: the part of the weather a question is about
 export type WeatherPart = "heat" | "wind" | "rain";
 
@@ -78,7 +81,7 @@ export function forecastText(f: Forecast, when: "now" | "tomorrow" | "sunset", l
   const dir = COMPASS[r(c.wind_direction_10m / 45) % 8]![ms ? 1 : 0];
   const next = f.hourly.precipitation_probability.slice(0, 4).filter((x): x is number => x !== null);
   const rain = next.length ? r(Math.max(...next)) : null;
-  const stormy = storm(c.weather_code) || f.hourly.weather_code.slice(0, 4).some(storm);
+  const stormy = stormAhead(f);
   // NHR: a breath of wind is said in words; "1 kilometres an hour" helps nobody
   const calm = w <= 2;
   const windy = calm ? (ms ? "Hampir tiada angin." : "Almost no wind.") : ms ? `Angin ${w} kilometer sejam dari ${dir}.` : `Wind ${w} kilometres an hour from the ${dir}.`;

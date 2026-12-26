@@ -7,6 +7,8 @@ import kotlin.math.min
 
 // NHR: a voice this many times louder than usual is another one, closer to the phone (proposal)
 private const val RISE = 2.8f
+// NHR: and this many times louder than the quiet is worth listening to (proposal)
+private const val STIR = 1.3f
 
 // NHR: level; one block of 80 ms at a time
 class Level {
@@ -17,6 +19,7 @@ class Level {
   private var voiced = 0
   private var still = 0
   private var since = 99
+  private var hush = 0
   private val last = FloatArray(8)
   private var usual = 0f
   private var count = 0
@@ -44,6 +47,7 @@ class Level {
     last[count++ % last.size] = now
     floor = if (now < floor) floor * 0.5f + now * 0.5f else min(floor * 1.01f, now)
     peak = max(peak * 0.99f, now)
+    hush = if (now > floor * STIR) 0 else hush + 1
     if (now > max(floor * 2.5f, peak * 0.12f)) {
       voiced++
       still = 0
@@ -59,6 +63,15 @@ class Level {
 
   // NHR: a voice, or another sound that stands out, was there within the last second
   val near: Boolean get() = since < 13
+
+  // NHR: something is a little louder than the quiet; much easier to pass than "speaking", so a far voice is never slept through
+  val stirs: Boolean get() = hush == 0
+
+  // NHR: nothing at all has stirred for more than a second
+  val calm: Boolean get() = hush > 13
+
+  // NHR: there is a sound right now, or was in the last quarter of a second
+  val sounds: Boolean get() = still < 4
 
   // NHR: a voice was heard and it has been quiet for about two thirds of a second
   fun finished(): Boolean = speaking && still >= 8

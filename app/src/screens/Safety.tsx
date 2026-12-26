@@ -35,7 +35,7 @@ function SafetyBody({ open, onClose }: { open: boolean; onClose: () => void }) {
   const holesLeft = app.round && !app.round.ended ? playOrder(app.round.holes, app.round.start).length - playOrder(app.round.holes, app.round.start).indexOf(app.round.current) : 0;
   const daylight = holesOfDaylight(d.getHours() * 60 + d.getMinutes(), d.getMonth(), 14);
   return (
-    <Sheet open={open} onClose={onClose}>
+    <Sheet page open={open} onClose={onClose}>
       <H1>Safety</H1>
       <Card tone={state.stop ? "warn" : undefined} style={{ marginTop: 14 }}>
         {siren ? <T size={21} color={p.danger} weight="700">Siren sounded. Stop play. Go to the clubhouse or a closed car. Not under trees, not in a hut beside trees.</T> : state.stop ? <T size={21} color={p.danger} weight="700">{`Thunder close by. Wait ${Math.ceil(state.waitMin)} more minutes after the last thunder.`}</T> : <><T size={21} weight="700">Lightning</T><T muted>{flashAt === null ? "See a flash? Tap, then tap again when you hear thunder." : "Counting. Tap when you hear thunder."}</T></>}
@@ -50,6 +50,7 @@ function SafetyBody({ open, onClose }: { open: boolean; onClose: () => void }) {
         </Row>
         <Small style={{ marginTop: 10 }}>Thunder within 30 seconds of the flash means stop. The club siren always wins.</Small>
       </Card>
+      <Small style={{ marginTop: 10 }}>{!app.settings.alerts.sky ? "Listening for thunder and sirens is off. Switch it on in Me, Alerts." : !app.mic?.sky ? "This phone cannot listen for thunder, so watch the sky and the club's siren." : !app.watch.on ? "During a round I also listen for thunder and sirens." : app.settings.voice.handsFree ? "Listening for thunder and sirens while my microphone is on. I can miss them, so watch the sky too." : "I can hear thunder and sirens only while the microphone is on. Switch on Hey Mango to keep it on."}</Small>
       <H3>Emergency</H3>
       <T muted>{`Tell them: ${app.course.pack.name}${app.round && !app.round.ended ? `, hole ${app.round.current}` : ""}.`}</T>
       <Row style={{ marginTop: 10 }}><Button flex={1} kind="danger" icon="phone" title="Call 999" onPress={() => void Linking.openURL("tel:999")} /><Button flex={1} kind="alt" icon="phone" title="Call 112" onPress={() => void Linking.openURL("tel:112")} /></Row>
@@ -70,6 +71,10 @@ function SafetyBody({ open, onClose }: { open: boolean; onClose: () => void }) {
           <Row style={{ marginTop: 10 }}>
             <Button flex={1} kind="alt" icon="bolt" title="Storm" label="Simulated storm: flash, then thunder 8 seconds later" onPress={() => app.demoScene("storm")} />
             <Button flex={1} kind="alt" title="Heat" label="Simulated heat: 34 degrees and 75 percent humidity" onPress={() => app.demoScene("heat")} />
+          </Row>
+          <Row style={{ marginTop: 10 }}>
+            <Button flex={1} kind="alt" title="Thunder" label="Simulated: the caddy thinks it heard thunder" onPress={() => { onClose(); setTimeout(() => app.demoScene("thunder"), 400); }} />
+            <Button flex={1} kind="alt" title="Siren" label="Simulated: the caddy thinks it heard the club siren" onPress={() => { onClose(); setTimeout(() => app.demoScene("siren"), 400); }} />
           </Row>
           <Row style={{ marginTop: 10 }}>
             <Button flex={1} kind="alt" title="Sunset" label="Simulated late tee time at 6:40 pm" onPress={() => app.demoScene("sunset")} />

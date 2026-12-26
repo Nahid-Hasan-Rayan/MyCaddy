@@ -116,6 +116,14 @@ function Shell() {
   // NHR: one tap turns the microphone on and the next turns it off; with "stay on" off, a tap opens the conversation
   const tapMic = () => (!app.settings.voice.stayOn ? hub.setOpen(true) : hub.setLive(!hub.live));
   const { bottom, top } = useSafeAreaInsets();
+  const ms = app.settings.lang === "ms";
+  // NHR: a tapped answer cuts the question short, like a spoken one
+  const answerSky = (r: { text: string; facts: number[] }) => {
+    app.stopSpeaking();
+    app.outbox.send({ type: "safety_alert", text: r.text, facts: r.facts }, app.outCtx());
+    // NHR: the bar shows what is being said; with speech off a short note does
+    if (!app.settings.speak) app.flash(r.text);
+  };
   if (!app.ready) return <View style={[styles.fill, { backgroundColor: p.bg, alignItems: "center", justifyContent: "center" }]}><ActivityIndicator color={p.accent} /></View>;
   const name = shownName(app.settings);
   const competition = app.round?.handicapRound || app.settings.mode === "competition";
@@ -169,7 +177,12 @@ function Shell() {
           <View accessibilityRole="alert" style={[styles.alert, { backgroundColor: p.surface, borderTopColor: p.danger }]}>
             <T size={24} weight="800" color={p.danger}>{app.alert?.title}</T>
             <T size={18} style={{ marginTop: 8 }}>{app.alert?.text}</T>
-            <Button style={{ marginTop: 18 }} title="I understand" onPress={app.dismiss} />
+            {app.alert?.sky ? (
+              <>
+                <Button style={{ marginTop: 18 }} kind="danger" title={ms ? "Kami masuk sekarang" : "Going in now"} onPress={() => answerSky(app.watch.real())} />
+                <Button style={{ marginTop: 10 }} kind="alt" title={ms ? "Semua okay, teruskan" : "All good, carry on"} onPress={() => answerSky(app.watch.fine())} />
+              </>
+            ) : <Button style={{ marginTop: 18 }} title="I understand" onPress={app.dismiss} />}
           </View>
         </View>
       </Modal>

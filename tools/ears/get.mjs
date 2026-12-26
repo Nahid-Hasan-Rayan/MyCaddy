@@ -1,5 +1,5 @@
 // NHR - Nahid Hasan Rayan
-// get.mjs: fetches the speech engine and its English model, checks every file against its known fingerprint, and puts them where the Android build looks
+// get.mjs: fetches the speech engine, its English model and the model that knows thunder and sirens, checks every file against its known fingerprint, and puts them where the Android build looks
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -16,6 +16,14 @@ const MODEL = {
     "decoder.onnx": "455ba38466fce8d5a57e7db68a323b684079ca4d9e1dd93a740d9b2429aae3b1",
     "joiner.onnx": "d406f616736350e2a7df3e39398b78eb2fc1a2ca6973a19d3853fa3227e25b52",
     "tokens.txt": "396dbeb5f4858875690716084f54e90d339679d0ba3e6b5b584f3d7589254d2d",
+  },
+};
+// NHR: names 527 everyday sounds; only thunder and sirens are used
+const SKY = {
+  url: `${FROM}/audio-tagging-models/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19.tar.bz2`,
+  files: {
+    "model.int8.onnx": ["model.onnx", "73aa22e783115f6a4ae169b36089907e07d0fd44795595eddea9c1bfc74cc945"],
+    "class_labels_indices.csv": ["labels.csv", "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"],
   },
 };
 const print = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
@@ -38,15 +46,16 @@ async function get(url, to) {
 }
 
 const assets = join(HOME, "src/main/assets/ears");
+const sky = join(HOME, "src/main/assets/sky");
 const jni = join(HOME, "src/main/jniLibs/arm64-v8a");
 const jar = join(HOME, "libs/sherpa.jar");
-if (existsSync(jar) && Object.entries(MODEL.files).every(([f, sha]) => existsSync(join(assets, f)) && print(join(assets, f)) === sha)) {
+if (existsSync(jar) && Object.entries(MODEL.files).every(([f, sha]) => existsSync(join(assets, f)) && print(join(assets, f)) === sha) && Object.values(SKY.files).every(([f, sha]) => existsSync(join(sky, f)) && print(join(sky, f)) === sha)) {
   console.log("The speech engine is already here.");
   process.exit(0);
 }
 const tmp = mkdtempSync(join(tmpdir(), "ears-"));
 try {
-  for (const d of [assets, jni, join(HOME, "libs")]) mkdirSync(d, { recursive: true });
+  for (const d of [assets, sky, jni, join(HOME, "libs")]) mkdirSync(d, { recursive: true });
   const aar = join(tmp, "engine.zip");
   await get(ENGINE.url, aar);
   check(aar, ENGINE.sha);
@@ -58,6 +67,13 @@ try {
     const got = join(tmp, "sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06", f);
     check(got, sha);
     copyFileSync(got, join(assets, f));
+  }
+  await get(SKY.url, tar);
+  execFileSync("tar", ["xjf", tar, "-C", tmp]);
+  for (const [from, [f, sha]] of Object.entries(SKY.files)) {
+    const got = join(tmp, "sherpa-onnx-ced-tiny-audio-tagging-2024-04-19", from);
+    check(got, sha);
+    copyFileSync(got, join(sky, f));
   }
   copyFileSync(join(tmp, "jni/arm64-v8a/libsherpa-onnx-jni.so"), join(jni, "libsherpa-onnx-jni.so"));
   copyFileSync(join(tmp, "classes.jar"), jar);

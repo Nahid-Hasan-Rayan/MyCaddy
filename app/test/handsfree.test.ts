@@ -115,7 +115,7 @@ describe("scores by voice", () => {
     for (const [x, hole, strokes] of [["change hole 3 to six", 3, 6], ["hole three was a bogey", 3, 6], ["I got a five on hole 2", 2, 5], ["Mango change my score on hole 2 to four", 2, 4]] as const) {
       const t = say(x);
       expect(t.command, x).toBeUndefined();
-      expect(t.say, x).toBe(`You, ${strokes} on hole ${hole}. Save it?`);
+      expect(t.say, x).toBe(`Nhr, ${strokes} on hole ${hole}. Save it?`);
       expect(say("yes", {}, t.state).command, x).toMatchObject({ do: "score", playerId: "p1", strokes, hole });
     }
     expect(say("I got a four").say).toMatch(/hole 5/);

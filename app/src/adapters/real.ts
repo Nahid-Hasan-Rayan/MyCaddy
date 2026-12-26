@@ -11,6 +11,7 @@ import { File, Paths } from "expo-file-system";
 import { Share as RNShare } from "react-native";
 import { clearest, spokenText } from "../core/voicePack";
 import { CalmVoice } from "./calmVoice";
+import { FAST_MS, GpsPace, SLOW_MS } from "../core/gpsPace";
 import type { Clock, Fix, Gps, Haptic, Share, Speaker, Store, StoredEvent } from "../ports";
 
 // NHR: clock
@@ -117,7 +118,7 @@ export class SqliteStore implements Store {
   }
 }
 
-// NHR: foreground GPS only, one fix a second; nothing is stored
+// NHR: foreground GPS only, one fix a second on the move and one in four seconds standing still; nothing is stored
 export const gps: Gps = {
   async permission() {
     const r = await Location.requestForegroundPermissionsAsync();
@@ -129,11 +130,25 @@ export const gps: Gps = {
   watch(onFix: (f: Fix) => void, failed?: () => void) {
     let sub: Location.LocationSubscription | null = null;
     let stopped = false;
-    Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (p) => {
-      onFix({ lat: p.coords.latitude, lng: p.coords.longitude, radius68: p.coords.accuracy ?? 30, ts: p.timestamp });
-    }).then((s) => (stopped ? s.remove() : (sub = s))).catch(() => {
-      if (!stopped) failed?.();
-    });
+    let turn = 0;
+    const pace = new GpsPace();
+    // NHR: the new watch starts before the old one ends, so no position is missed in between
+    const start = () => {
+      const mine = ++turn;
+      Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: pace.slow ? SLOW_MS : FAST_MS, distanceInterval: 0 }, (p) => {
+        if (stopped || mine !== turn) return;
+        const f: Fix = { lat: p.coords.latitude, lng: p.coords.longitude, radius68: p.coords.accuracy ?? 30, ts: p.timestamp };
+        onFix(f);
+        if (pace.next(f)) start();
+      }).then((s) => {
+        if (stopped || mine !== turn) return s.remove();
+        sub?.remove();
+        sub = s;
+      }).catch(() => {
+        if (!stopped && mine === turn && !sub) failed?.();
+      });
+    };
+    start();
     return () => {
       stopped = true;
       sub?.remove();

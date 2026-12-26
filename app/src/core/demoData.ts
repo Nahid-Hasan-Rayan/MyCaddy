@@ -80,7 +80,9 @@ function armsOf(plays: [club: string, wins: number, losses: number][], par: numb
 export function demoHistory(stated: Record<string, number>, now: number, seed = 7): DemoHistory {
   const r = seeded(seed);
   const shots: Shot[] = [];
-  for (const [club, mean] of Object.entries(stated)) {
+  // NHR: like most golfers, this one thinks every club goes a little further than it does, so the twin has something to learn
+  for (const [club, thought] of Object.entries(stated)) {
+    const mean = thought * 0.93;
     const sd = Math.max(4, mean * 0.065);
     const n = 26;
     for (let i = 0; i < n; i++) {
@@ -120,7 +122,7 @@ export function demoHistory(stated: Record<string, number>, now: number, seed = 
   const order = PARS.map((_, i) => i + 1);
   const past: PastRound[] = rounds.map((x, i) => {
     const mine = cardFor(x.gross, r);
-    return { id: `demo-${i}`, ts: x.ts, course: "Bukit Jalil Golf & Country Resort", tee: "white", order, players: [{ id: "p1", name: "You", me: true }, { id: "p2", name: DEMO_PLAYERS[i % 3]!, me: false }], strokes: { p1: mine, p2: cardFor(90 + Math.floor(r() * 14), r) }, putts: mine.map((s, k) => Math.min(s - 1, s > PARS[k]! + 1 || r() < 0.2 ? 3 : 2)), fairways: PARS.map((p) => (p > 3 ? r() < 0.45 : null)) };
+    return { id: `demo-${i}`, ts: x.ts, course: "Bukit Jalil Golf & Country Resort", tee: "white", order, players: [{ id: "p1", name: "You", me: true }, { id: "p2", name: DEMO_PLAYERS[i % 3]!, me: false }], strokes: { p1: mine, p2: cardFor(90 + Math.floor(r() * 14), r) }, putts: mine.map((s) => { const x = r(); return Math.max(1, Math.min(s - 1, x < 0.2 ? 1 : x > 0.9 ? 3 : 2)); }), fairways: PARS.map((p) => (p > 3 ? r() < 0.45 : null)) };
   });
   const checkins: CheckIn[] = past.map((p, i) => ({ id: `demo-c${i}`, ts: p.ts - 5 * 3_600_000, when: "before", round: p.id, ratings: { focus: 2 + Math.floor(r() * 4), confidence: 2 + Math.floor(r() * 3), stress: 1 + Math.floor(r() * 4) } }));
   return { shots, visits, arms, practice, recall, rounds, past, checkins };

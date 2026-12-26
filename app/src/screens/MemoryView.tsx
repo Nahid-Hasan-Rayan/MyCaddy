@@ -34,7 +34,7 @@ function MemoryViewBody({ open, onClose, onLog }: { open: boolean; onClose: () =
   );
   const day = (ts: number) => shortDay(ts, ms);
   return (
-    <Sheet open={open} onClose={() => { setSure(false); onClose(); }}>
+    <Sheet page open={open} onClose={() => { setSure(false); onClose(); }}>
       <H2>{ms ? "Apa yang saya ingat" : "What I remember"}</H2>
       <Small>{ms ? "Disimpan secara tersulit di telefon ini. Butiran kesihatan dan kata laluan tidak disimpan." : "Kept encrypted on this phone. Health details and passwords are not kept."}</Small>
       <H3>{ms ? "Tentang anda" : "About you"}</H3>

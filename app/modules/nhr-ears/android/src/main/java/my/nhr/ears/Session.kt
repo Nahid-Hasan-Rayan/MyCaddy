@@ -148,6 +148,9 @@ class Session(
       var last = ""
       var blocks = 0
       var since = -1
+      // NHR: blocks a sentence that is not over has been waited for
+      var held = 0
+      var flushed = false
       val level = Level()
       // NHR: before the name is known by its sound, the words are written down too: the name, "stop" and "pause" can also be read from them
       stream = engine.createStream()
@@ -161,7 +164,8 @@ class Session(
           told = true
           say("open")
         }
-        if (blocks++ % 2 == 0) say("level", level = loudness(block))
+        // NHR: in a quiet room the rest of the app is told less often, so the phone can sleep between two beats
+        if (blocks++ % (if (how != GUARD && !once && level.calm) 8 else 2) == 0) say("level", level = loudness(block))
         if (n < back.size) back.copyInto(back, 0, n, back.size)
         block.copyInto(back, maxOf(0, back.size - n), maxOf(0, n - back.size), n)
 
@@ -208,17 +212,25 @@ class Session(
         }
         val s = stream ?: continue
         // NHR: the engine holds its last words back until more sound comes; quiet is handed to it at once, so the answer comes sooner
-        val finished = level.finished()
-        if (finished) {
+        val quiet = level.finished()
+        if (level.sounds) flushed = false
+        if (quiet && !flushed) {
+          flushed = true
           s.acceptWaveform(FloatArray(RATE * 3 / 2), RATE)
           whole?.acceptWaveform(FloatArray(RATE * 3 / 2), RATE)
-          level.again()
         }
         while (on && engine.isReady(s)) engine.decode(s)
         whole?.let { w -> while (on && engine.isReady(w)) engine.decode(w) }
         val text = engine.getResult(s).text.trim()
         val some = text.any { it.isLetterOrDigit() }
-        if ((finished || engine.isEndpoint(s)) && (some || since < 0)) {
+        val ends = quiet || engine.isEndpoint(s)
+        // NHR: "my score for this hole", and then the golfer counts: a longer pause is allowed before the sentence is taken as it is
+        if (held > 0 && text != last) held = 0
+        // NHR: once the next word is being said the wait goes on until it is written down; a noise cannot hold it longer than the limit
+        val more = ends && !aside && some && held < THINKING * 4 && goingOn(text)
+        if (more) held += if (level.sounds) 1 else 4 else held = 0
+        if (quiet && !more) level.again()
+        if (ends && !more && (some || since < 0)) {
           engine.reset(s)
           last = ""
           if (aside) {
