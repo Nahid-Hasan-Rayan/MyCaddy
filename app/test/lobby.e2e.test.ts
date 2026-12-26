@@ -5,9 +5,9 @@ import { randomBytes } from "node:crypto";
 import WebSocket from "ws";
 import { startRelay } from "../../server/relay/src/server";
 import { LobbyClient, type Dial, type Vault } from "../src/core/lobbyClient";
-import { fromRelay, toRelay, type LobbyState } from "../src/core/lobby";
+import { explain, fromRelay, toRelay, type LobbyState } from "../src/core/lobby";
 import type { StoredEvent } from "../src/ports";
-import type { ScoreEvent } from "../../contracts/src";
+import type { Board, ScoreEvent } from "../../contracts/src";
 
 const SECRET = "e2e-secret";
 type Relay = Awaited<ReturnType<typeof startRelay>>;
@@ -218,5 +218,95 @@ describe("lobby against the real relay", { timeout: 30_000 }, () => {
     await until(() => org.events.has("Ayham-1") && g.events.has("Ayham-1"), "real score arrives");
     expect(org.events.has("forged")).toBe(false);
     expect(g.events.has("forged")).toBe(false);
+  });
+
+  // NHR: put the group on the board and let in everyone who asks from there
+  const openGroup = async (url: () => string, names: string[]) => {
+    const org = new Phone("org", url);
+    phones.push(org);
+    await org.client.create("Nahid", "play", 18, "bukit-jalil", { course: "bukit-jalil", teeOff: null, size: 4, guests: 0, tag: "relaxed" });
+    await until(() => org.state.spots === 3, "on the board");
+    const board = async () => (await (await fetch(`${url().replace("ws:", "http:")}/board?course=bukit-jalil`)).json()) as Board;
+    const others: Phone[] = [];
+    for (const n of names) {
+      const p = new Phone(n, url);
+      phones.push(p);
+      await p.client.ask((await board()).open[0]!.ref, n);
+      await until(() => org.state.requests.some((r) => r.name === n), `${n} asks`);
+      expect(p.state).toMatchObject({ phase: "waiting", code: null });
+      org.client.approve(org.state.requests.find((r) => r.name === n)!.playerId, true);
+      await until(() => p.state.phase === "in", `${n} in`);
+      others.push(p);
+    }
+    return { org, others, board };
+  };
+
+  it("@S01 strangers join from the lobby board, share one card, and one who drops out gets the same place back", async () => {
+    const r = await relay();
+    const { org, others, board } = await openGroup(() => r.url, ["Ali", "Ben"]);
+    const [ali, ben] = others as [Phone, Phone];
+    expect((await board()).open[0]).toMatchObject({ host: "Nahid", players: 3, spots: 1 });
+    expect(ali.state.code).toBe(org.state.code);
+    [org, ali, ben].forEach((p) => p.score(1, 4));
+    await until(() => [org, ali, ben].every((p) => p.events.size === 3), "three scores everywhere");
+    expect((await board()).playing).toBe(1);
+    ali.wire.cut();
+    await until(() => ali.drops > 0, "link lost");
+    ali.score(2, 5);
+    ali.wire.down = false;
+    await until(() => org.events.size === 4 && ali.state.link === "online", "caught up");
+    expect(ali.state.myId).toBe("p2");
+    expect(org.state.requests).toHaveLength(0);
+  });
+
+  it("@S01 leaving frees the place for the next golfer, and a removed one is told why", async () => {
+    const r = await relay();
+    const { org, others, board } = await openGroup(() => r.url, ["Ali", "Ben", "Cik"]);
+    await until(() => org.state.spots === 0 && !!org.state.listing, "full, but still listed");
+    expect((await board()).open).toHaveLength(0);
+    await others[0]!.client.leave();
+    await until(() => org.state.members.length === 3 && org.state.spots === 1, "a place is free");
+    expect((await board()).open[0]!.spots).toBe(1);
+    org.client.remove(others[1]!.state.myId!);
+    await until(() => others[1]!.state.phase === "denied", "removed");
+    expect(explain(others[1]!.state)).toMatch(/took you out/);
+    expect(Object.keys(org.state.devices)).toEqual(["p4"]);
+  });
+
+  it("@F3 after a relay restart the open group is back on the board, and the removed player is not", async () => {
+    const first = await relay();
+    const port = first.port;
+    let url = first.url;
+    const { org, others, board } = await openGroup(() => url, ["Ali", "Ben"]);
+    org.client.remove(others[0]!.state.myId!);
+    await until(() => org.state.members.length === 2, "removed");
+    await first.close();
+    open.splice(open.indexOf(first), 1);
+    await until(() => org.drops > 0, "down");
+    const second = await relay(port);
+    url = second.url;
+    await until(() => org.state.link === "online" && org.state.spots === 2, "listed again", 15000);
+    expect((await board()).open[0]).toMatchObject({ host: "Nahid", spots: 2 });
+    await until(() => others[1]!.state.link === "online" && org.state.members.some((m) => m.name === "Ben" && m.state === "online"), "Ben is back", 15000);
+    expect(org.state.members.map((m) => m.name).sort()).toEqual(["Ben", "Nahid"]);
+  });
+
+  it("@C5 two groups cannot tell that the same phone was in both", async () => {
+    const r = await relay();
+    const a = await openGroup(() => r.url, []);
+    const b = new Phone("org2", () => r.url);
+    phones.push(b);
+    await b.client.create("Other", "play", 18);
+    await until(() => !!b.state.code, "second group");
+    const p = new Phone("Ali", () => r.url);
+    phones.push(p);
+    await p.client.join(a.org.state.code!, "Ali");
+    await until(() => a.org.state.requests.length === 1, "asks the first");
+    const one = a.org.state.requests[0]!.deviceId;
+    await p.client.leave();
+    await until(() => a.org.state.requests.length === 0, "the request is gone");
+    await p.client.join(b.state.code!, "Ali");
+    await until(() => b.state.requests.length === 1, "asks the second");
+    expect(b.state.requests[0]!.deviceId).not.toBe(one);
   });
 });

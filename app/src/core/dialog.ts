@@ -48,7 +48,8 @@ export type Command =
   | { do: "clearMissed" }
   | { do: "log"; how: "open" | "read" }
   // NHR: group rounds; agreed means the golfer has just said yes to sharing a name and scores
-  | { do: "group"; act: "start" | "invite" | "leave" | "lock" | "unlock" | "who" | "code"; agreed?: boolean }
+  | { do: "group"; act: "start" | "invite" | "leave" | "lock" | "unlock" | "who" | "code" | "find" | "open" | "close"; agreed?: boolean }
+  | { do: "group"; act: "ask"; name: string; agreed?: boolean }
   | { do: "group"; act: "join"; code: string; agreed?: boolean }
   | { do: "group"; act: "let" | "deny"; playerId: string; name: string }
   | { do: "go"; tab: Tab; view?: View }
@@ -140,7 +141,7 @@ export type Pending =
   | { kind: "hole_score"; hole: number }
   | { kind: "let_in"; playerId: string; name: string }
   | { kind: "join_code" }
-  | { kind: "confirm_group"; act: "start" | "leave" | "join"; code?: string }
+  | { kind: "confirm_group"; act: "start" | "leave" | "join" | "open" | "ask"; code?: string; name?: string }
   | { kind: "who_for"; strokes: number; low: boolean }
   | { kind: "confirm_end" }
   | { kind: "confirm_forget" }
@@ -402,6 +403,9 @@ function groupTurn(g: GroupAct, s: DialogState, c: DialogContext): Turn {
   }
   if (g.act === "start" && !c.shares) return ask(ms ? "Untuk kumpulan, nama dan skor anda dikongsi melalui pelayan kumpulan. Lokasi tidak sekali-kali. Mulakan?" : "In a group, your name and scores are shared through the group server, never your location. Start it?", { kind: "confirm_group", act: "start" });
   if (g.act === "leave") return ask(ms ? "Keluar dari kumpulan? Skor anda kekal di telefon ini." : "Leave the group? Your scores stay on this phone.", { kind: "confirm_group", act: "leave" });
+  // NHR: strangers see this, so it is always asked, even when sharing with a group was agreed to before
+  if (g.act === "open") return ask(ms ? "Letakkan kumpulan anda di lobi? Pemain lain akan nampak nama anda dan tempat kosong." : "Put your group in the lobby? Other golfers will see your name and how many places are left.", { kind: "confirm_group", act: "open" });
+  if (g.act === "ask") return ask(ms ? `Minta masuk kumpulan ${g.name}? Nama dan skor anda akan dikongsi dengan mereka.` : `Ask to join the group of ${g.name}? Your name and scores will be shared with them.`, { kind: "confirm_group", act: "ask", name: g.name });
   if (g.act !== "let" && g.act !== "deny") return run({ do: "group", act: g.act });
   const all = c.requests ?? [];
   if (!all.length) return { state: { ...s, pending: null }, say: ms ? "Tiada sesiapa meminta masuk." : "Nobody is asking to join.", expect: "any" };
@@ -575,6 +579,9 @@ function answer(state: DialogState, raw: string, plain: string, c: DialogContext
   if (wantsRestart(plain, calledFirst(raw, c.caddyName) || (state.turns > 0 && !state.pending))) return { state: fresh(), command: { do: "restart" }, expect: "any" };
   const said = tidy(plain);
   const asked = said ? [...(state.asked ?? []), plain].slice(-6) : state.asked;
+  // NHR: "is any group looking for a player" is about golfers, not about a music player, so it goes first
+  const club = state.pending ? null : groupAct(tidy(plain));
+  if (club && ["find", "open", "close", "ask"].includes(club.act)) return groupTurn(club, { ...state, turns: state.turns + 1, asked }, c);
   const w = hurt(state, said, c) ?? witty(state, plain, c);
   let t = w ?? byGolf({ ...state, wit: null }, raw, plain, c);
   // NHR: nothing fitted the words, but they may sound like something people often ask; no request is ever carried out this way
@@ -855,7 +862,7 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
     if (!understandsAsCommand(t, c)) return done(ms ? "Saya tak dapat kod itu. Sebut enam aksara satu demi satu." : "I didn't get six characters. Say them one at a time.", { pending: p });
   }
   if (p?.kind === "confirm_group") {
-    if (YES.test(t)) return { state: { ...s, pending: null }, command: p.act === "join" ? { do: "group", act: "join", code: p.code!, agreed: true } : { do: "group", act: p.act, agreed: true }, expect: "any" };
+    if (YES.test(t)) return { state: { ...s, pending: null }, command: p.act === "join" ? { do: "group", act: "join", code: p.code!, agreed: true } : p.act === "ask" ? { do: "group", act: "ask", name: p.name!, agreed: true } : { do: "group", act: p.act, agreed: true }, expect: "any" };
     if (NO.test(t)) return done(ms ? "Baik, tak jadi." : "Okay, I won't.", { pending: null });
   }
   if (p?.kind === "confirm_end") {

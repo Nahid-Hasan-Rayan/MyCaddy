@@ -583,6 +583,12 @@
   },
   {
     "tag": "C5",
+    "title": "@C5 two groups cannot tell that the same phone was in both",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 294
+  },
+  {
+    "tag": "C5",
     "title": "@C5 the invite carries only the code and link",
     "file": "app/test/lobby.test.ts",
     "line": 23
@@ -979,6 +985,18 @@
   },
   {
     "tag": "F3",
+    "title": "@F3 after a relay restart the open group is back on the board, and the removed player is not",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 276
+  },
+  {
+    "tag": "F3",
+    "title": "@F3 an organiser who comes back is told again who is waiting, and gets the scores sent meanwhile",
+    "file": "server/relay/test/board.test.ts",
+    "line": 165
+  },
+  {
+    "tag": "F3",
     "title": "@Q3 @F3 four phones, one drop and rejoin, one relay restart, 0 lost events",
     "file": "server/relay/test/lobby.e2e.test.ts",
     "line": 9
@@ -1180,6 +1198,24 @@
     "title": "@M03 a score found by its sound is still read back before it is saved",
     "file": "app/test/soundalike.test.ts",
     "line": 22
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 scores of a round that ended before the group began are never sent to the group",
+    "file": "app/test/together.test.ts",
+    "line": 77
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 the card, the total behind the estimate and the statistics all follow",
+    "file": "app/test/together.test.ts",
+    "line": 89
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 a partner's score changes only the card, a hole filled in completes the round, and nonsense changes nothing",
+    "file": "app/test/together.test.ts",
+    "line": 98
   },
   {
     "tag": "M03",
@@ -2173,6 +2209,24 @@
   },
   {
     "tag": "R1",
+    "title": "@R1 bad listings are refused, and one address cannot fill the board",
+    "file": "server/relay/test/board.test.ts",
+    "line": 247
+  },
+  {
+    "tag": "R1",
+    "title": "@R1 the name on the board carries no number, link or rude word, and ordinary names are left alone",
+    "file": "server/relay/test/board.test.ts",
+    "line": 258
+  },
+  {
+    "tag": "R1",
+    "title": "@R1 the board over HTTP: counts and open groups, a limit for each address, and nothing kept by caches",
+    "file": "server/relay/test/board.test.ts",
+    "line": 264
+  },
+  {
+    "tag": "R1",
     "title": "@R1 bad json and bad messages get BAD, health check answers",
     "file": "server/relay/test/lobby.e2e.test.ts",
     "line": 16
@@ -2923,6 +2977,18 @@
   },
   {
     "tag": "S01",
+    "title": "@S01 strangers join from the lobby board, share one card, and one who drops out gets the same place back",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 244
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 leaving frees the place for the next golfer, and a removed one is told why",
+    "file": "app/test/lobby.e2e.test.ts",
+    "line": 262
+  },
+  {
+    "tag": "S01",
     "title": "@S01 reads a bare code, a spaced code and an invite link",
     "file": "app/test/lobby.test.ts",
     "line": 11
@@ -2980,6 +3046,174 @@
     "title": "@S01 the rebuild snapshot holds approved players and the newest 200 events",
     "file": "app/test/lobby.test.ts",
     "line": 112
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 who is playing and who has room is asked in many ways",
+    "file": "app/test/together.test.ts",
+    "line": 17
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a group is shown to strangers, or a stranger is asked, only after a yes",
+    "file": "app/test/together.test.ts",
+    "line": 20
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 what worked before still does",
+    "file": "app/test/together.test.ts",
+    "line": 32
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the board is read out in one breath",
+    "file": "app/test/together.test.ts",
+    "line": 39
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the sample is a valid board, and lines read well for none, one and many",
+    "file": "app/test/together.test.ts",
+    "line": 47
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 tee-off is now, or a later time on a round five minutes",
+    "file": "app/test/together.test.ts",
+    "line": 54
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a full group keeps its listing for when someone leaves; one that ran out loses it",
+    "file": "app/test/together.test.ts",
+    "line": 62
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a player who has gone is not brought back by the next rebuild, and one just let in is not lost",
+    "file": "app/test/together.test.ts",
+    "line": 67
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 asking for a group that has filled up says so, and a waiting request survives a restart of the app",
+    "file": "app/test/together.test.ts",
+    "line": 72
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 does not stop a group from opening: the token is kept until the app closes",
+    "file": "app/test/together.test.ts",
+    "line": 108
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 writes to the keystore whenever it works",
+    "file": "app/test/together.test.ts",
+    "line": 117
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the golfer is told a group is on its way, from the tap until the first answer",
+    "file": "app/test/together.test.ts",
+    "line": 128
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a rude name or an advert is never shown to strangers",
+    "file": "server/relay/test/board.test.ts",
+    "line": 37
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a private group is counted but never named; an open one is shown with its places",
+    "file": "server/relay/test/board.test.ts",
+    "line": 45
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a group is playing once it has a score, and gone from the count when nobody was heard for a while",
+    "file": "server/relay/test/board.test.ts",
+    "line": 55
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the board gives no invite code, lobby id, token or device id",
+    "file": "server/relay/test/board.test.ts",
+    "line": 65
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 it shows soonest first, one course at a time, and never more than its limit",
+    "file": "server/relay/test/board.test.ts",
+    "line": 75
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a listing ends by itself: late, organiser gone, or taken off; and comes back with the organiser",
+    "file": "server/relay/test/board.test.ts",
+    "line": 85
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the organiser decides, the code comes only with the yes, and places count down until the group is off the board",
+    "file": "server/relay/test/board.test.ts",
+    "line": 109
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a reference works only while the group is open, so an old one cannot be used to get in",
+    "file": "server/relay/test/board.test.ts",
+    "line": 124
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 people who only ask take no seat, so strangers cannot block a friend with the code",
+    "file": "server/relay/test/board.test.ts",
+    "line": 133
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 four players is the most, also when the organiser says yes to a fifth",
+    "file": "server/relay/test/board.test.ts",
+    "line": 146
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 someone who asked and vanished is forgotten, and the organiser is told",
+    "file": "server/relay/test/board.test.ts",
+    "line": 155
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 leaving frees the seat at once, keeps the scores, and opens the place on the board again",
+    "file": "server/relay/test/board.test.ts",
+    "line": 181
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 a removed player is told, cannot come back, and cannot send any more",
+    "file": "server/relay/test/board.test.ts",
+    "line": 196
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 only the organiser can open, remove or take the group off the board",
+    "file": "server/relay/test/board.test.ts",
+    "line": 209
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 turned away twice, the same phone cannot keep asking",
+    "file": "server/relay/test/board.test.ts",
+    "line": 222
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the organiser may go: the others play on, and when the last one leaves everything is deleted",
+    "file": "server/relay/test/board.test.ts",
+    "line": 233
   },
   {
     "tag": "S02",
@@ -3952,6 +4186,54 @@
     "title": "@S02 a score of nought or above twenty is not taken for a score",
     "file": "app/test/worked.test.ts",
     "line": 219
+  },
+  {
+    "tag": "S03",
+    "title": "@S03 whole photos, slanted and shaded, by writers it never saw: most boxes are read, and none is wrong without asking",
+    "file": "app/test/cardRead.test.ts",
+    "line": 15
+  },
+  {
+    "tag": "S03",
+    "title": "@S03 the view is straightened: corners go to corners, and the middle of a slanted card is found",
+    "file": "app/test/cardRead.test.ts",
+    "line": 22
+  },
+  {
+    "tag": "S03",
+    "title": "@S03 crossed corners, corners in the wrong order and boxes too small to read are refused",
+    "file": "app/test/cardRead.test.ts",
+    "line": 29
+  },
+  {
+    "tag": "S03",
+    "title": "@S03 a printed line a little off its place is found, and a tall one is not taken for it",
+    "file": "app/test/cardRead.test.ts",
+    "line": 37
+  },
+  {
+    "tag": "S03",
+    "title": "@S03 paper of any shade is clean, and faint marks on an empty box are not blown up into ink",
+    "file": "app/test/cardRead.test.ts",
+    "line": 48
+  },
+  {
+    "tag": "S03",
+    "title": "@S03 a guess, an unreadable box and an unlikely score must be looked at; a blank and a sure one need not",
+    "file": "app/test/cardRead.test.ts",
+    "line": 54
+  },
+  {
+    "tag": "S03",
+    "title": "@S03 a card printed downwards gives the same scores to the same players",
+    "file": "app/test/cardRead.test.ts",
+    "line": 60
+  },
+  {
+    "tag": "S03",
+    "title": "@S03 the little pictures are real PNG files with the same ink",
+    "file": "app/test/cardRead.test.ts",
+    "line": 67
   },
   {
     "tag": "S04",

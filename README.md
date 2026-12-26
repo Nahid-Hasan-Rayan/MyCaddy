@@ -6,8 +6,8 @@
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-703%20passing-0a5a45">
-  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-130%2F130-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-757%20passing-0a5a45">
+  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-142%2F142-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
   <img alt="Offline first" src="https://img.shields.io/badge/offline-first-ff5a4a">
@@ -247,6 +247,14 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.20.0: play with others, and read a paper card**
+
+- **The lobby.** See how many groups are playing, how many are getting ready, and which are looking for a player. Ask to join; the organiser decides. Try "Is any group looking for a player?" or "Find us another player".
+- **Open your own group.** Size, tee-off time and kind of round, all chosen from lists. Strangers see a shown name and the places left, never the invite code.
+- **Groups that keep working.** A player who leaves frees the place at once, the organiser can remove someone, a waiting request survives a restart, and scores that arrive before you tee off are kept.
+- **Read a paper card.** Take a photo, put four dots on the corners, and check what was read. The handwriting is read on the phone by a small network of the app's own (`tools/card`, `docs/evidence/card.md`). Boxes it is not sure of must be looked at before anything is saved.
+- **Correct a finished round.** Improve, Your rounds, tap a score. The average and the estimate follow.
+
 **New in v0.19.2: it listens to you, not to itself**
 
 - **Stop means silence.** The sound itself is now stopped. Before, the caddy could talk on while the app thought it was quiet.
@@ -420,13 +428,13 @@ The demo walk maps a real walk onto the real hole. With $L$ the hole length and 
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 703 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 757 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never saves a score without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
 | No voice recording is kept | every enrolment and identification clip deleted after measuring | 0 left | `app/test/voiceId.test.ts` |
 | Compass walk turns with the golfer | turning right moves you off the line, turning round walks you back | all pass | `app/test/fieldWalk.test.ts` |
-| Tests catch real mistakes | 130 planted bugs (mutation testing), 75 of them in app code | 130 caught; before tests were written for them, 10 of the last 19 were | `npm run quality:mutate`, `docs/evidence/planted-bugs.md` |
+| Tests catch real mistakes | 142 planted bugs (mutation testing), 81 of them in app code | 142 caught; before tests were written for them, 10 of the last 19 were | `npm run quality:mutate`, `docs/evidence/planted-bugs.md` |
 | No invented numbers | 500 fuzzed model replies through the number guard | 0 got through | `tools/fuzz` |
 | No message leaks past the rules | every message type × mode × device flag | 0 leaks | `engine/test/rules.audit.test.ts` |
 | No lost scores in a group | 4 simulated phones, a dropped phone and a relay restart, against the real relay | 0 lost | `app/test/lobby.e2e.test.ts` |

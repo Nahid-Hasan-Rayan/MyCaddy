@@ -15,6 +15,8 @@ Checked on 2026-11-20. Re-check before the demo and before citing in the report.
 
 Source: render.com/docs/free
 
+The lobby board needs relay v1.5 (v0.20.0). After the merge, check that `/board?course=bukit-jalil` answers with counts. If it says 404, the service still runs the old code: Render dashboard, mycaddy-relay, Manual Deploy, Deploy latest commit. Older apps keep working with the new relay.
+
 ## OpenRouter (optional proxy)
 
 | Item | Finding | Effect on MyCaddy |

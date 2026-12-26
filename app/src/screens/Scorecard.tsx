@@ -8,6 +8,7 @@ import { radius } from "../ui/theme";
 import { playOrder, playingHandicap } from "../core/course";
 import { cellKey, scoreName } from "../core/round";
 import { parseScore } from "../core/voice";
+import { CardPhoto } from "./CardPhoto";
 import { PHRASES } from "../core/phrases";
 import { matchState, netDoubleBogey, stablefordPoints, strokesReceived, summarise } from "../engine";
 
@@ -102,6 +103,7 @@ export function Scorecard({ onEnd, onGroup }: { onEnd: () => void; onGroup: () =
   const ph = playingHandicap(app.course, r.tee, app.settings.handicapIndex);
   const [cell, setCell] = useState<Cell | null>(null);
   const [ending, setEnding] = useState(false);
+  const [photo, setPhoto] = useState(false);
   const [said, setSaid] = useState("");
   const [readback, setReadback] = useState<{ pid: string; n: number; text: string } | null>(null);
   const cardOf = (n: number) => app.course.cards.find((c) => c.hole === n)!;
@@ -176,6 +178,8 @@ export function Scorecard({ onEnd, onGroup }: { onEnd: () => void; onGroup: () =
         </Row>
       </Fold>
       {app.lobby.state.phase === "in" || app.lobby.state.phase === "waiting" ? null : <Button style={{ marginTop: 14 }} kind="alt" title="Score on several phones" label="Group round" onPress={onGroup} />}
+      {app.camera ? <Button style={{ marginTop: 10 }} kind="alt" title="Read a paper card" label="Read scores from a photo of a paper scorecard" onPress={() => setPhoto(true)} /> : null}
+      <CardPhoto open={photo} onClose={() => setPhoto(false)} />
       {sum.holes ? <Small style={{ marginTop: 12 }}>{`Adjusted gross ${sum.adjustedGross}. This is not an official handicap score.`}</Small> : null}
       <Sheet open={!!readback} onClose={() => setReadback(null)}>
         <H2>Is this right?</H2>

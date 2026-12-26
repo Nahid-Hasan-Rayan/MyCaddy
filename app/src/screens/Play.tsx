@@ -26,7 +26,7 @@ import { Scorecard, ScoreSheet } from "./Scorecard";
 import { useShown } from "../live";
 import { Rise } from "../ui/motion";
 import { DemoWalk } from "./DemoWalk";
-import { Group } from "./Group";
+import { Group, type GroupPage } from "./Group";
 import { Board, Leaders, useBoard } from "./Leaders";
 import { useViewRequest, useVoiceHandlers, useVoiceHub } from "../voiceHub";
 
@@ -46,8 +46,8 @@ const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 export function Play() {
   const app = useApp();
   const [view, setView] = useState<View_>("hole");
-  const [group, setGroup] = useState(false);
-  const groupSheet = <Group open={group} onClose={() => setGroup(false)} />;
+  const [group, setGroup] = useState<GroupPage | null>(null);
+  const groupSheet = <Group page={group} onPage={setGroup} onClose={() => setGroup(null)} />;
   const groupLabel = app.lobby.state.phase === "in" ? `Group, ${app.lobby.state.members.length}` : "Group";
   useViewRequest("play", (v) => setView(v === "scorecard" ? "card" : "hole"));
   const ms = app.settings.lang === "ms";
@@ -55,24 +55,26 @@ export function Play() {
   useVoiceHandlers({
     // NHR: the board is read out by the app-wide handler and shown here at the same time
     leaders: () => (several && !app.round?.ended ? (setView("board"), undefined) : undefined),
+    // NHR: asked by voice who is out, the lobby is read out by the app-wide handler and shown here
+    group: (c) => (c.act === "find" ? (setGroup("find"), undefined) : undefined),
     open: (c) => {
-      if (c.what === "group") return (setGroup(true), ms ? "Membuka kumpulan." : "Opening the group.");
+      if (c.what === "group") return (setGroup("find"), ms ? "Membuka kumpulan." : "Opening the group.");
       if (c.what !== "debrief") return undefined;
       if (!app.round?.ended) return ms ? "Ringkasan ada selepas pusingan tamat." : "The debrief comes after a round ends.";
       setView("debrief");
       return ms ? "Ringkasan pusingan terakhir." : "Your last round's debrief.";
     },
-    close: () => (group ? (setGroup(false), null) : undefined),
+    close: () => (group ? (setGroup(null), null) : undefined),
   });
-  if (!app.round || app.round.ended) return app.round?.ended && view === "debrief" ? <Debrief onNew={() => setView("hole")} /> : <><Start onStarted={() => setView("hole")} lastEnded={!!app.round?.ended} onDebrief={() => setView("debrief")} onGroup={() => setGroup(true)} groupLabel={groupLabel} />{groupSheet}</>;
+  if (!app.round || app.round.ended) return app.round?.ended && view === "debrief" ? <Debrief onNew={() => setView("hole")} /> : <><Start onStarted={() => setView("hole")} lastEnded={!!app.round?.ended} onDebrief={() => setView("debrief")} onGroup={() => setGroup("find")} groupLabel={groupLabel} />{groupSheet}</>;
   return (
     <View style={{ flex: 1 }}>
       <Row style={{ paddingHorizontal: 18, paddingBottom: 10 }}>
         <View style={{ flex: 1 }}><Track label="Round view" options={several ? [["hole", "Hole"], ["card", "Card"], ["board", "Leaders"]] : [["hole", "Hole"], ["card", "Scorecard"]]} value={view === "debrief" ? "card" : view} onChange={setView} /></View>
-        {app.lobby.state.phase === "in" || app.lobby.state.phase === "waiting" ? <Button kind="alt" title={groupLabel} label="Group round" onPress={() => setGroup(true)} /> : null}
+        {app.lobby.state.phase === "in" || app.lobby.state.phase === "waiting" ? <Button kind="alt" title={groupLabel} label="Group round" onPress={() => setGroup("find")} /> : null}
       </Row>
       {groupSheet}
-      {view === "hole" ? <Hole /> : view === "board" && several ? <Leaders /> : <Scorecard onEnd={() => setView("debrief")} onGroup={() => setGroup(true)} />}
+      {view === "hole" ? <Hole /> : view === "board" && several ? <Leaders /> : <Scorecard onEnd={() => setView("debrief")} onGroup={() => setGroup("start")} />}
     </View>
   );
 }
@@ -117,6 +119,7 @@ function Start({ onStarted, lastEnded, onDebrief, onGroup, groupLabel }: { onSta
       <H3>Who's playing?</H3>
       <TextInput accessibilityLabel="Playing partners, separated by commas" placeholder="Just me, or Ahmad, Mei Ling" placeholderTextColor={field.placeholderTextColor} value={others} onChangeText={setOthers} style={field.style} />
       <Small style={{ marginTop: 6 }}>Up to three more names. This phone keeps everyone's score.</Small>
+      <Button style={{ marginTop: 12 }} kind="alt" title={groupLabel === "Group" ? "Find or open a group" : groupLabel} label="Group round" onPress={onGroup} />
       {s.checkins && !hcpRound && s.mode !== "competition" && !app.data.checkins.some((c) => c.when === "before" && !c.round && Date.now() - c.ts < 6 * 3_600_000) ? <Button style={{ marginTop: 14 }} kind="alt" title="How do you feel today?" onPress={() => setFeel(true)} /> : null}
       <Sheet open={feel} onClose={() => setFeel(false)}>{feel ? <CheckInForm when="before" onDone={() => setFeel(false)} /> : null}</Sheet>
       <Fold title="Round options" summary={`${holes} holes from ${start}, ${format}${hcpRound ? ", for handicap" : ""}`}>
@@ -125,7 +128,6 @@ function Start({ onStarted, lastEnded, onDebrief, onGroup, groupLabel }: { onSta
         <Item label="Format"><Track label="Format" options={[["stroke", "Stroke"], ["stableford", "Stableford"], ["match", "Match"]]} value={format} onChange={setFormat} /></Item>
         <Item label="Tee time" hint={teeTime >= "12:00" ? "Afternoon rounds often meet thunderstorms. The Safety button is always at the top." : undefined}><Track label="Tee time" options={[["07:30", "Morning"], ["13:40", "Afternoon"]]} value={teeTime} onChange={setTeeTime} /></Item>
         <Toggle label="Counts for my handicap" hint="Plays under the Rules: distances only" value={hcpRound} onChange={setHcpRound} />
-        <Button style={{ marginVertical: 12 }} kind="alt" title={groupLabel === "Group" ? "Score on several phones" : groupLabel} label="Group round" onPress={onGroup} />
       </Fold>
       {lastEnded ? <Button style={{ marginTop: 10 }} kind="alt" title="Last round's debrief" onPress={onDebrief} /> : null}
       {due ? <Small style={{ marginTop: 14 }}>{`${due} recall ${due > 1 ? "questions are" : "question is"} ready in Improve.`}</Small> : null}

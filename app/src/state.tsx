@@ -10,7 +10,7 @@ import { scorecard, scoreEvent, resolveEvent, cellKey, type Cell, type Round, ty
 import { newTally, Outbox, type Context as OutCtx, type Message, type RoundTally } from "./core/outbox";
 import { FixWindow, type PinSpot } from "./core/distance";
 import { clubModel, type ClubModel, type Shot } from "./core/twin";
-import { PAST_KEPT, toPast, type PastRound } from "./core/history";
+import { amend, PAST_KEPT, toPast, type PastRound } from "./core/history";
 import { attach, CHECKINS_KEPT, type CheckIn } from "./core/checkin";
 import { PHRASES } from "./core/phrases";
 import type { Fix, Ports, StoredEvent } from "./ports";
@@ -18,7 +18,9 @@ import { WalkGps } from "./adapters/fake";
 import { FieldGps } from "./adapters/fieldGps";
 import type { Recognizer } from "./core/listen";
 import { attention, type Attention } from "./core/attention";
-import { useLobby } from "./lobby";
+import { readBoard, useLobby } from "./lobby";
+import { sameRound } from "./core/lobby";
+import type { Board } from "../../contracts/src";
 import { DEMO_PLAYERS, demoHistory, partnerScore } from "./core/demoData";
 import { heatBand, heatIndexC, holesOfDaylight, lightning, stormKm } from "./engine";
 import { VoiceId } from "./voiceId";
@@ -101,7 +103,7 @@ interface Api {
   // NHR: redraw the hole at once after a demo control
   poke(): void;
   quiet: boolean;
-  demo: { on: boolean; gps: WalkGps; field: FieldGps; source: Settings["walk"] };
+  demo: { on: boolean; simulated: boolean; gps: WalkGps; field: FieldGps; source: Settings["walk"] };
   mic: Recognizer | null;
   lobby: ReturnType<typeof useLobby>;
   wordOnline(m: Message, poorGps: boolean): Promise<Message>;
@@ -122,6 +124,11 @@ interface Api {
   goHole(n: number): void;
   score(playerId: string, hole: number, strokes: number | null, extra?: { putts?: number | null; penalties?: number | null; pickup?: boolean; source?: StoredEvent["source"] }): Promise<void>;
   resolve(playerId: string, hole: number, keepId: string): Promise<void>;
+  // NHR: correct a score in a round that has ended; the old value stays in its history
+  amendPast(roundId: string, playerId: string, hole: number, strokes: number | null): Promise<void>;
+  // NHR: the lobby board, or null when it cannot be reached
+  board(): Promise<Board | null>;
+  camera: Ports["camera"];
   endRound(): Promise<void>;
   logShot(s: Shot, teeMiss?: Visit): Promise<void>;
   forgetHole(hole: number): Promise<void>;
@@ -349,7 +356,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     const fresh = batch.filter((e) => !have.has(e.id));
     if (fresh.length) putEvents([...eventsNow.current, ...fresh]);
   }, [ports]);
-  const lobby = useLobby({ store: ports.store, roundId: round && !round.ended ? round.id : null, meLocal: "p1", events, receive: receiveRelay });
+  const lobby = useLobby({ store: ports.store, round, meLocal: "p1", events, receive: receiveRelay });
 
   const cards = useMemo(() => scorecard(events), [events]);
   const models = useMemo(() => Object.entries(settings.stated).map(([c, d]) => clubModel(c, d, data.shots)), [settings.stated, data.shots]);
@@ -424,13 +431,15 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     const others = o.others.filter(Boolean).length ? o.others.filter(Boolean) : settings.demoData ? [...DEMO_PLAYERS] : [];
     const players: Player[] = [{ id: "p1", name: shownName(settings), me: true }, ...others.slice(0, 3).map((name, i) => ({ id: `p${i + 2}`, name, me: false }))];
     const r: Round = { id: randomUUID(), courseId: course.pack.id, tee: o.tee, holes: o.holes, start: o.start, format: o.format, handicapRound: o.handicapRound, startedAt: ports.clock.now(), teeTime: o.teeTime, players, current: o.start, ended: false };
+    // NHR: a group left over from the round before is not this round's group
+    if (roundNow.current?.ended && lobby.state.phase !== "idle" && sameRound(lobby.state, roundNow.current)) await lobby.leave();
     putEvents([]);
     outbox.transcript = [];
     outbox.tally = newTally(r.id);
     await saveRound(r);
     if (settings.alerts.wildlife) send({ type: "pace", text: PHRASES[settings.lang].wildlife, facts: [] });
     arrive(r.current, r);
-  }, [settings, course, ports, send, arrive]);
+  }, [settings, course, ports, send, arrive, lobby]);
 
   const missed = useMissed({ store: ports.store, calls: ports.calls, roundId: round && !round.ended ? round.id : null, on: settings.notices });
 
@@ -510,8 +519,24 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       const p = toPast(round, course.pack.name, order, cards, tee, now);
       await saveData((d) => ({ ...d, past: [...d.past.filter((x) => x.id !== p.id), p].slice(-PAST_KEPT), checkins: attach(d.checkins, p.id, now) }));
     }
-    await saveRound({ ...round, ended: true });
+    if (!round.ended) await saveRound({ ...round, ended: true, endedAt: ports.clock.now() });
   }, [round, cards, data, ports, saveData, course]);
+
+  const amendPast = useCallback(async (roundId: string, playerId: string, hole: number, strokes: number | null) => {
+    const r = dataNow.current.past.find((x) => x.id === roundId);
+    if (!r) return;
+    const here = roundNow.current?.id === roundId;
+    const all = here ? eventsNow.current : await ports.store.events(roundId);
+    const e = scoreEvent({ round: { id: roundId } as Round, playerId, hole, strokes, source: "tap" }, scorecard(all).get(cellKey(playerId, hole)), randomUUID(), ports.clock.now());
+    await ports.store.append(e);
+    if (here) putEvents([...eventsNow.current, e]);
+    await saveData((d) => {
+      const x = amend(d.past, d.rounds, roundId, playerId, hole, strokes);
+      return { ...d, past: x.past, rounds: x.full };
+    });
+    ports.haptic.tick();
+  }, [ports, saveData]);
+  const board = useCallback(() => readBoard(ports.net, course.pack.id), [ports, course]);
 
   // NHR: a check-in is kept only while the golfer has agreed to it; editing puts the new one in its place
   const saveCheckIn = useCallback(async (c: CheckIn) => {
@@ -747,8 +772,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     missed, get memory() { return learned.get(); }, learned, lines, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
-    ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
-    setPin, update, startRound, goHole, score, resolve, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
+    ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, simulated: !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
+    setPin, update, startRound, goHole, score, resolve, amendPast, board, camera: ports.camera, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
     dismiss: () => setAlert(null), flash, outCtx, exportAll, saveCheckIn, dropCheckIn, setDemoData, speak, stopSpeaking, hush, holdSpeaking: voice.hold, carryOn: voice.carryOn, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

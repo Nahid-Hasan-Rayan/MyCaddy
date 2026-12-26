@@ -1,6 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // VoiceGlobal.tsx: voice commands that belong to the whole app: tabs, modes, quiet, safety, speech speed, ending a round
-import { lockedMode } from "../core/lobby";
+import { lockedMode, sayBoard } from "../core/lobby";
 import type { Tab } from "../core/dialog";
 import { cellKey } from "../core/round";
 import { holeLength, playOrder } from "../core/course";
@@ -11,6 +11,7 @@ import { lesson, steadiest } from "../core/lesson";
 import { playingHandicap } from "../core/course";
 import { spellCode } from "../core/spokenGroup";
 import { playTokens, sayLeaders, standings } from "../core/leaders";
+import { sampleBoard } from "../core/demoData";
 import { groupName } from "../core/settings";
 import { RETRY, useVoiceHandlers, useVoiceHub } from "../voiceHub";
 
@@ -205,6 +206,33 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       const inside = st.phase === "in" || st.phase === "waiting";
       const boss = st.phase === "in" && st.role === "organiser";
       const only = ms ? "Hanya penganjur boleh buat itu." : "Only the organiser can do that.";
+      if (c.act === "find") {
+        const b = s.demoData || app.demo.simulated ? sampleBoard(Date.now()) : await app.board();
+        if (!b) return ms ? "Lobi tidak dapat dihubungi sekarang." : "I can't reach the lobby right now.";
+        return (s.demoData || app.demo.simulated ? "This is a sample. " : "") + sayBoard(b, ms);
+      }
+      if (c.act === "ask") {
+        if (inside) return ms ? "Anda sudah dalam kumpulan. Keluar dahulu." : "You're already in a group. Leave it first.";
+        const b = s.demoData || app.demo.simulated ? null : await app.board();
+        if (!b) return ms ? "Lobi tidak dapat dihubungi sekarang." : "I can't reach the lobby right now.";
+        const hits = b.open.filter((e) => e.host.toLowerCase().startsWith(c.name.toLowerCase()));
+        // NHR: two organisers with one name, or none, is never a guess about whom to ask
+        if (hits.length !== 1) return hits.length ? (ms ? "Ada lebih daripada satu. Pilih di skrin." : "There's more than one by that name. Pick it on the screen.") : ms ? "Tiada kumpulan dengan nama itu." : "I can't see a group by that name.";
+        if (!s.consent.lobby) await app.update({ consent: { ...s.consent, lobby: true } });
+        void L.ask(hits[0]!.ref, groupName(s));
+        return ms ? "Meminta masuk. Penganjur akan benarkan anda." : "Asking to join. The organiser will let you in.";
+      }
+      if (c.act === "open") {
+        if (!c.agreed) return ms ? "Saya perlu persetujuan anda dahulu." : "I need your yes first.";
+        if (inside && !boss) return only;
+        const guests = inRound ? app.round!.players.filter((x) => !x.me && !x.id.startsWith("lobby-")).length : 0;
+        if (guests + Math.max(1, st.members.length) >= 4) return ms ? "Kumpulan anda sudah penuh." : "Your group is already full.";
+        const listing = { course: app.course.pack.id, teeOff: null, size: 4 as const, guests, tag: null };
+        if (!s.consent.lobby) await app.update({ consent: { ...s.consent, lobby: true } });
+        if (boss) L.open(listing);
+        else void L.create(groupName(s), s.mode === "competition" ? "competition" : "play", app.round && !app.round.ended ? app.round.holes : 18, app.course.pack.id, listing);
+        return ms ? "Kumpulan anda di lobi. Saya beritahu jika ada yang mahu masuk." : "Your group is in the lobby. I'll tell you when someone asks to join.";
+      }
       const none = ms ? 'Anda tiada dalam kumpulan. Kata "mula kumpulan".' : 'You are not in a group. Say "start a group".';
       if ((c.act === "start" || c.act === "join") && inside) return ms ? "Anda sudah dalam kumpulan. Keluar dahulu." : "You're already in a group. Leave it first.";
       if (c.act === "start" || c.act === "join") {
@@ -213,7 +241,7 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
           await app.update({ consent: { ...s.consent, lobby: true } });
         }
         if (c.act === "join") return (void L.join(c.code, groupName(s)), ms ? "Meminta masuk. Penganjur akan benarkan anda." : "Asking to join. The organiser will let you in.");
-        void L.create(groupName(s), s.mode === "competition" ? "competition" : "play", app.round?.holes ?? 18);
+        void L.create(groupName(s), s.mode === "competition" ? "competition" : "play", app.round && !app.round.ended ? app.round.holes : 18, app.course.pack.id);
         return ms ? 'Memulakan kumpulan. Kata "kod kumpulan" sebentar lagi.' : 'Starting a group. In a moment, say "what is the group code".';
       }
       if (!inside) return none;
@@ -226,6 +254,7 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
         return (here.length ? (ms ? `Dalam kumpulan: ${names(here)}.` : `In your group: ${names(here)}.`) : ms ? "Hanya anda setakat ini." : "Only you so far.") + ask;
       }
       if (!boss) return only;
+      if (c.act === "close") return (L.open(null), ms ? "Kumpulan anda tidak lagi di lobi." : "Your group is off the lobby.");
       if (c.act === "invite") {
         if (!L.invite) return ms ? "Kod belum sedia." : "The code isn't ready yet.";
         void app.shareText(L.invite);

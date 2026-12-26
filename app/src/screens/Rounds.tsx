@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { useApp } from "../state";
-import { Button, Card, Fold, H1, H2, H3, Num, Row, Sheet, Small, T, Toggle, useLook } from "../ui/kit";
+import { Button, Card, Fold, H1, H2, H3, IconButton, Num, Row, Sheet, Small, T, Toggle, useLook } from "../ui/kit";
 import { radius } from "../ui/theme";
 import { estimateScore } from "../engine";
 import { playingHandicap } from "../core/course";
@@ -43,8 +43,10 @@ export function CheckInForm({ when, start, onDone }: { when: CheckIn["when"]; st
   );
 }
 
+// NHR: tap a score to correct it; the round, its totals and the estimate follow, and the old score stays in the history
 function PastCard({ r }: { r: PastRound }) {
   const app = useApp();
+  const [fix, setFix] = useState<{ id: string; name: string; hole: number; v: number | null } | null>(null);
   const { p } = useLook();
   const par = (h: number) => app.course.pack.name === r.course ? app.course.cards.find((c) => c.hole === h)?.par ?? null : null;
   return (
@@ -53,9 +55,20 @@ function PastCard({ r }: { r: PastRound }) {
       <Small>{`${shortDay(r.ts, false)}, ${r.tee} tees, ${r.order.length} holes`}</Small>
       <View style={{ backgroundColor: p.surface, borderRadius: radius.md, marginTop: 14, paddingHorizontal: 14 }}>
         <Row gap={0} style={{ minHeight: 40 }}><Small style={{ width: 48 }}>Hole</Small><Small style={{ width: 40 }}>Par</Small>{r.players.map((x) => <View key={x.id} style={{ flex: 1, alignItems: "center" }}><T size={14} weight="700" numberOfLines={1}>{x.name}</T></View>)}</Row>
-        {r.order.map((h, i) => <Row key={h} gap={0} style={{ minHeight: 34, borderTopWidth: 1, borderTopColor: p.bg }}><T style={{ width: 48 }} weight="600">{String(h)}</T><T style={{ width: 40 }} muted>{String(par(h) ?? "-")}</T>{r.players.map((x) => <View key={x.id} style={{ flex: 1, alignItems: "center" }}><Num size={18}>{r.strokes[x.id]?.[i] ?? "–"}</Num></View>)}</Row>)}
+        {r.order.map((h, i) => <Row key={h} gap={0} style={{ minHeight: 34, borderTopWidth: 1, borderTopColor: p.bg }}><T style={{ width: 48 }} weight="600">{String(h)}</T><T style={{ width: 40 }} muted>{String(par(h) ?? "-")}</T>{r.players.map((x) => <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`Correct ${x.name}, hole ${h}, ${r.strokes[x.id]?.[i] ?? "no score"}`} onPress={() => setFix({ id: x.id, name: x.name, hole: h, v: r.strokes[x.id]?.[i] ?? null })} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center" }}><Num size={18} color={fix?.id === x.id && fix.hole === h ? p.accent : p.ink}>{r.strokes[x.id]?.[i] ?? "–"}</Num></Pressable>)}</Row>)}
       </View>
-      <Small style={{ marginTop: 8 }}>A dash means no score was saved. It is never counted as zero.</Small>
+      {fix ? (
+        <View style={{ backgroundColor: p.surface2, borderRadius: radius.md, padding: 14, marginTop: 12 }}>
+          <T weight="700">{`${fix.name}, hole ${fix.hole}`}</T>
+          <Row style={{ justifyContent: "center", marginVertical: 8 }} gap={18}>
+            <IconButton tone="filled" name="minus" label="One fewer" disabled={!fix.v || fix.v <= 1} onPress={() => setFix({ ...fix, v: (fix.v ?? 5) - 1 })} />
+            <Num size={40}>{fix.v ?? "–"}</Num>
+            <IconButton tone="filled" name="plus" label="One more" disabled={(fix.v ?? 0) >= 20} onPress={() => setFix({ ...fix, v: (fix.v ?? (par(fix.hole) ?? 4) - 1) + 1 })} />
+          </Row>
+          <Row><Button flex={1} kind="alt" title="Cancel" onPress={() => setFix(null)} /><Button flex={1.4} title="Save the correction" disabled={fix.v === null} onPress={() => { void app.amendPast(r.id, fix.id, fix.hole, fix.v); setFix(null); }} /></Row>
+        </View>
+      ) : null}
+      <Small style={{ marginTop: 8 }}>Tap a score to correct it. A dash means no score was saved, and is never counted as zero.</Small>
     </>
   );
 }
@@ -118,7 +131,7 @@ export function Rounds() {
         ))}
         <Small style={{ marginTop: 8 }}>These are your own words about one day, not a measurement or a diagnosis. They are never asked for or shown during play.</Small>
       </> : null}
-      <Sheet open={!!open} onClose={() => setOpen(null)}>{open ? <PastCard r={open} /> : null}<Button style={{ marginTop: 16 }} kind="alt" title="Close" onPress={() => setOpen(null)} /></Sheet>
+      <Sheet open={!!open} onClose={() => setOpen(null)}>{open ? <PastCard r={past.find((x) => x.id === open.id) ?? open} /> : null}<Button style={{ marginTop: 16 }} kind="alt" title="Close" onPress={() => setOpen(null)} /></Sheet>
       <Sheet open={!!edit} onClose={() => setEdit(null)}>{edit ? <CheckInForm key={edit.id} when={edit.when} start={edit} onDone={() => setEdit(null)} /> : null}</Sheet>
     </View>
   );

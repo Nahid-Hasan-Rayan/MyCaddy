@@ -3,7 +3,8 @@
 import type { Net } from "../core/wording";
 
 // NHR: the free services the app may read from; any other address is refused
-const READ_HOSTS = ["api.open-meteo.com", "en.wikipedia.org", "ms.wikipedia.org"];
+const RELAY = (require("../../../contracts/endpoints.json") as { relay: string }).relay.replace(/^wss:\/\//, "").split("/")[0]!;
+const READ_HOSTS = [RELAY, "api.open-meteo.com", "en.wikipedia.org", "ms.wikipedia.org"];
 const ABOUT = "MyCaddy (https://github.com/Nahid-Hasan-Rayan/MyCaddy)";
 
 async function send(url: string, init: RequestInit, timeoutMs: number): Promise<unknown> {

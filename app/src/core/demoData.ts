@@ -4,6 +4,7 @@ import { newCard, recordTee, type Card as RecallCard, type HoleArms, type Visit 
 import type { Shot } from "./twin";
 import type { PastRound } from "./history";
 import type { CheckIn } from "./checkin";
+import type { Board } from "../../../contracts/src";
 
 // NHR: the same shape the app stores for a real golfer; kept under its own key so the two never mix
 export interface DemoHistory {
@@ -132,3 +133,13 @@ export function partnerScore(par: number, player: number, hole: number, seed = 1
   const over = x < 0.12 ? -1 : x < 0.5 ? 0 : x < 0.85 ? 1 : 2;
   return Math.max(2, par + over);
 }
+
+// NHR: a lobby board to show in class, where nobody else is out playing; always labelled as a sample on the screen
+export const sampleBoard = (now: number): Board => ({
+  playing: 5, ready: 2,
+  open: [
+    { ref: "00000000000a", host: "Farid", course: "bukit-jalil", teeOff: Math.ceil((now + 25 * 60_000) / 300_000) * 300_000, holes: 18, mode: "play", tag: "relaxed", players: 3, spots: 1, here: true },
+    { ref: "00000000000b", host: "Mei Ling", course: "bukit-jalil", teeOff: Math.ceil((now + 55 * 60_000) / 300_000) * 300_000, holes: 9, mode: "play", tag: "learning", players: 2, spots: 2, here: true },
+    { ref: "00000000000c", host: "Suresh", course: "bukit-jalil", teeOff: null, holes: 18, mode: "competition", tag: null, players: 3, spots: 1, here: false },
+  ],
+});

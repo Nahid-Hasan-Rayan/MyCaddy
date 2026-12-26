@@ -1,6 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // compose.web.ts: browser preview wiring; simulated GPS, memory store, browser speech
 import type { Ports, Speaker } from "./ports";
+import { camera } from "./adapters/camera";
 import { MemoryStore, WalkGps } from "./adapters/fake";
 
 const webSpeaker: Speaker = {
@@ -25,6 +26,7 @@ const webSpeaker: Speaker = {
 export function composePorts(): Ports {
   return {
     simulated: true,
+    camera,
     clock: { now: () => Date.now() },
     gps: new WalkGps(),
     store: new MemoryStore(),

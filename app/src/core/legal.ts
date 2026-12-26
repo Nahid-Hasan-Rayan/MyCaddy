@@ -2,9 +2,9 @@
 // legal.ts: terms of use and privacy notice in English and Malay, with versioned acceptance
 
 // NHR: bump a version whenever the text changes in meaning; the golfer is asked to accept again
-export const TERMS_VERSION = "2026-12-23";
+export const TERMS_VERSION = "2026-12-27";
 // NHR: privacy notice version, tracked apart from the terms
-export const PRIVACY_VERSION = "2026-12-26";
+export const PRIVACY_VERSION = "2026-12-27";
 // NHR: where questions, requests and complaints go
 export const CONTACT = "github.com/Nahid-Hasan-Rayan/MyCaddy/issues";
 // NHR: who makes and runs the app
@@ -58,6 +58,7 @@ const TERMS_EN: LegalDoc = {
     { h: "6. Group rounds", p: [
       "When you start or join a group round, the name you choose and your score events pass through the group server so other players can see them. Choose an alias if you prefer.",
       "Share an invite only with people you play with. The organiser approves each player, and a group ends after 12 hours.",
+      "You must be 18 or over to put a group in the lobby or to ask to join one from it. Golfers there are strangers to us: we do not check who they are. Meet at the clubhouse or the starter's desk, and leave or remove a player whenever you want.",
       "Do not use a group round to send abusive or unlawful content, or to disrupt the service.",
     ] },
     { h: "7. Licence and ownership", p: [
@@ -118,6 +119,7 @@ const TERMS_MS: LegalDoc = {
     { h: "6. Pusingan berkumpulan", p: [
       "Apabila anda memulakan atau menyertai pusingan berkumpulan, nama yang anda pilih dan rekod skor anda melalui pelayan kumpulan supaya pemain lain dapat melihatnya. Pilih nama samaran jika anda mahu.",
       "Kongsi jemputan hanya dengan orang yang bermain bersama anda. Penganjur meluluskan setiap pemain, dan kumpulan tamat selepas 12 jam.",
+      "Anda mesti berumur 18 tahun ke atas untuk meletakkan kumpulan di lobi atau meminta masuk dari lobi. Pemain di situ tidak kami kenali dan identiti mereka tidak disemak. Berjumpalah di rumah kelab atau kaunter permulaan, dan keluar atau keluarkan pemain pada bila-bila masa.",
       "Jangan gunakan pusingan berkumpulan untuk menghantar kandungan kesat atau menyalahi undang-undang, atau mengganggu perkhidmatan.",
     ] },
     { h: "7. Lesen dan pemilikan", p: [
@@ -166,6 +168,7 @@ const PRIVACY_EN: LegalDoc = {
       "Calls and messages (off by default): if you turn this on and allow it in the phone's settings, the app notes who called or wrote, in which app and when, only while a round is open. It never reads what a message says. Android gives this kind of access to all notifications at once; the app keeps calls and messages and ignores the rest. The list is stored encrypted on your phone, is never sent, is left out of exports, and is replaced by the next round. You can clear it at any time.",
       "Voice ID (optional): a small set of numbers that describes how you sound, so the caddy knows which golfer is speaking. No recording is kept.",
       "Motion sensors: only in the demo walk, to count steps and read the compass. Not stored.",
+      "A photo of a paper scorecard: only when you take or choose one. It is read on your phone, never sent, and the app's copy is deleted when you close that screen. Only the scores you confirm are kept.",
     ] },
     { h: "3. Sensitive personal data", p: [
       "A voice ID is biometric data, which the law treats as sensitive personal data. It is created only after you give explicit agreement for your own voice, it never leaves the phone, and you can delete it at any time in Voice ID or with Delete everything.",
@@ -177,6 +180,7 @@ const PRIVACY_EN: LegalDoc = {
     ] },
     { h: "5. What leaves the phone, and to whom", p: [
       "Group round (off until you start or join one): your shown name and score events go to the group server, run on Render, and from there to the players in your group. The server keeps them in memory only, with no logs of names or scores, and deletes the group within 24 hours. The server may be located outside Malaysia.",
+      "Lobby (off until you open your group to others): any MyCaddy user can then see your shown name, the course, the tee-off time, how many places are left and the kind of round, until the group is full, late or taken off. Looking at the lobby sends only the course's name. Everyone using a group is counted, without a name.",
       "Online answers (off by default): a forecast request sends the golf course's position, not yours, to Open-Meteo. A look-up sends your search words to Wikipedia. Open conversation sends your question and the last few lines of the conversation to a service run on Vercel and passed to OpenRouter with data collection denied. Names of players, contact details, long numbers and positions are taken out first. Your likes and goals are sent only if you also switch on personal online answers. Look-ups and conversation are off in Competition. As with any website, these services can see your internet address. They may be located outside Malaysia.",
       "Online wording (off by default, never in Competition): the club name and its numbers, with no name, location or score, go to a wording service run on Vercel and passed to OpenRouter with data collection denied. These services may be located outside Malaysia.",
       "Share and export: only when you choose to, to the app you pick in the share sheet.",
@@ -224,6 +228,7 @@ const PRIVACY_MS: LegalDoc = {
       "Panggilan dan mesej (dimatikan secara lalai): jika anda menghidupkannya dan membenarkannya dalam tetapan telefon, aplikasi mencatat siapa yang menelefon atau menulis, dalam aplikasi mana dan bila, hanya semasa pusingan dibuka. Ia tidak pernah membaca isi mesej. Android memberi akses ini kepada semua pemberitahuan sekali gus; aplikasi menyimpan panggilan dan mesej sahaja dan mengabaikan yang lain. Senarai itu disimpan secara tersulit di telefon anda, tidak pernah dihantar, tidak dimasukkan dalam eksport, dan diganti oleh pusingan seterusnya. Anda boleh memadamnya pada bila-bila masa.",
       "ID suara (pilihan): satu set nombor kecil yang menerangkan bunyi suara anda, supaya kedi tahu pemain mana yang bercakap. Tiada rakaman disimpan.",
       "Penderia gerakan: hanya dalam jalan demo, untuk mengira langkah dan membaca kompas. Tidak disimpan.",
+      "Foto kad skor kertas: hanya apabila anda mengambil atau memilihnya. Ia dibaca di telefon anda, tidak pernah dihantar, dan salinan aplikasi dipadam apabila anda menutup skrin itu. Hanya skor yang anda sahkan disimpan.",
     ] },
     { h: "3. Data peribadi sensitif", p: [
       "ID suara ialah data biometrik, yang dianggap oleh undang-undang sebagai data peribadi sensitif. Ia hanya dibuat selepas anda memberi persetujuan nyata bagi suara anda sendiri, ia tidak pernah keluar dari telefon, dan anda boleh memadamnya pada bila-bila masa di ID Suara atau dengan Padam semua.",
@@ -235,6 +240,7 @@ const PRIVACY_MS: LegalDoc = {
     ] },
     { h: "5. Apa yang keluar dari telefon, dan kepada siapa", p: [
       "Pusingan berkumpulan (dimatikan sehingga anda memulakan atau menyertainya): nama yang ditunjukkan dan rekod skor anda dihantar ke pelayan kumpulan yang dijalankan di Render, dan dari situ kepada pemain dalam kumpulan anda. Pelayan menyimpannya dalam memori sahaja, tanpa log nama atau skor, dan memadam kumpulan dalam masa 24 jam. Pelayan mungkin terletak di luar Malaysia.",
+      "Lobi (dimatikan sehingga anda membuka kumpulan kepada orang lain): mana-mana pengguna MyCaddy boleh melihat nama yang ditunjukkan, padang, masa mula, tempat kosong dan jenis pusingan, sehingga kumpulan penuh, lewat atau dikeluarkan. Melihat lobi hanya menghantar nama padang. Setiap kumpulan dikira tanpa nama.",
       "Jawapan dalam talian (dimatikan secara lalai): permintaan ramalan menghantar kedudukan padang golf, bukan kedudukan anda, kepada Open-Meteo. Carian menghantar perkataan carian anda kepada Wikipedia. Perbualan terbuka menghantar soalan anda dan beberapa baris terakhir perbualan ke perkhidmatan di Vercel dan diteruskan kepada OpenRouter dengan pengumpulan data ditolak. Nama pemain, butiran hubungan, nombor panjang dan kedudukan dibuang dahulu. Kesukaan dan sasaran anda dihantar hanya jika anda turut menghidupkan jawapan dalam talian peribadi. Carian dan perbualan dimatikan dalam Pertandingan. Seperti mana-mana laman web, perkhidmatan ini boleh melihat alamat internet anda. Ia mungkin terletak di luar Malaysia.",
       "Susunan ayat dalam talian (dimatikan secara lalai, tidak sekali-kali dalam Pertandingan): nama kayu golf dan nombornya, tanpa nama, lokasi atau skor, dihantar ke perkhidmatan susunan ayat di Vercel dan diteruskan kepada OpenRouter dengan pengumpulan data ditolak. Perkhidmatan ini mungkin terletak di luar Malaysia.",
       "Kongsi dan eksport: hanya apabila anda memilihnya, kepada aplikasi yang anda pilih dalam helaian kongsi.",

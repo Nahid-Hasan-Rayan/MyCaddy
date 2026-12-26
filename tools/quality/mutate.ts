@@ -147,6 +147,18 @@ export const mutants: Mutant[] = [
   { app: true, file: "app/src/core/keeper.ts", from: 'if (level > -8) heardAt = now;', to: 'heardAt = now;', tests: ["app/test/echo.test"], why: "perfect silence taken for a room" },
   { app: true, file: "app/src/core/keeper.ts", from: 'this.tries >= MANY ? REST_MS : DEAD_MS', to: 'this.tries >= MANY ? 1e12 : DEAD_MS', tests: ["app/test/echo.test"], why: "keeper gives up" },
   { app: true, file: "app/src/core/oneVoice.ts", from: 'held = false;\n      arm?.(talkLimit(line, inner.rate));\n      inner.resume?.();', to: 'held = false;', tests: ["app/test/echo.test"], why: "held sentence never goes on" },
+  { file: "server/relay/src/relay.ts", from: "g.size - g.guests - this.seated(l).length", to: "g.size - this.seated(l).length", tests: ["server/relay/test/board.test"], why: "guests without a phone not counted" },
+  { file: "server/relay/src/relay.ts", from: "p.approved && !p.left", to: "p.approved", tests: ["server/relay/test/board.test"], why: "a player who left keeps the seat" },
+  { file: "server/relay/src/relay.ts", from: "if (l.events.size) playing++;", to: "if (l.listing) playing++;", tests: ["server/relay/test/board.test"], why: "groups counted as playing before a score" },
+  { file: "server/relay/src/relay.ts", from: "host: publicName(org.name)", to: "host: org.name", tests: ["server/relay/test/board.test"], why: "unchecked name shown to strangers" },
+  { file: "server/relay/src/relay.ts", from: "if (!org.conn && t - org.lastSeen > HOST_GONE_MS) return 0;", to: "", tests: ["server/relay/test/board.test"], why: "group stays open with no organiser" },
+  { file: "server/relay/src/relay.ts", from: ".slice(0, RULES.maxListed)", to: "", tests: ["server/relay/test/board.test"], why: "board without a limit" },
+  { app: true, file: "app/src/core/cardRead.ts", from: "export const SURE = 0.9;", to: "export const SURE = 0;", tests: ["app/test/cardRead.test"], why: "unsure scores saved without asking" },
+  { app: true, file: "app/src/core/history.ts", from: "if (line.some((x) => x == null)) return { past: next, full: others };", to: "", tests: ["app/test/together.test"], why: "an unfinished round counted as a full one" },
+  { app: true, file: "app/src/core/history.ts", from: "r.putts[i]! >= strokes", to: "r.putts[i]! > 99", tests: ["app/test/together.test"], why: "putts kept that no longer fit the score" },
+  { app: true, file: "app/src/core/lobby.ts", from: "s.since < round.endedAt", to: "true", tests: ["app/test/together.test"], why: "last round's scores sent to a new group" },
+  { app: true, file: "app/src/core/lobby.ts", from: "s.phase === \"idle\" && s.since !== null && s.error === null", to: "s.phase === \"idle\" && s.link === \"online\"", tests: ["app/test/together.test"], why: "no sign while the server wakes" },
+  { app: true, file: "app/src/core/lobbyClient.ts", from: "catch { kept.set(k, value); }", to: "catch {}", tests: ["app/test/together.test"], why: "group lost when the keystore fails" },
 ];
 
 const vitest = (m: Mutant) => spawnSync("npx", ["vitest", "run", ...(m.app ? ["--config", "vitest.app.config.ts"] : []), ...m.tests], { encoding: "utf8", timeout: 120_000 }).status === 0;
