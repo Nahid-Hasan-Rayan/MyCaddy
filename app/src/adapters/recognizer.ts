@@ -2,7 +2,7 @@
 // recognizer.ts: speech to text on the phone only: the app's own engine for English, the phone's on-device service for the rest; never a network recogniser
 import { ExpoSpeechRecognitionModule as Mic } from "expo-speech-recognition";
 import { Platform } from "react-native";
-import type { Recognizer } from "../core/listen";
+import type { Heartbeat, Recognizer } from "../core/listen";
 import { oneSession, packFor } from "../core/micEvents";
 import { ownListen } from "../core/ownEars";
 import { ears } from "./ears";
@@ -31,7 +31,6 @@ let closeLast: (() => void) | null = null;
 // NHR: the app's own engine knows English; if it cannot load on this phone, the phone's service is used instead
 let loading: Promise<boolean> | null = null;
 let trouble = "";
-let renewing = false;
 const own = (lang: "en" | "ms"): Promise<boolean> => {
   if (!ears) return Promise.resolve(false);
   // NHR: the name is the same in every language, so the engine is loaded for Malay too, without making anyone wait
@@ -44,6 +43,9 @@ const own = (lang: "en" | "ms"): Promise<boolean> => {
     return false;
   }));
 };
+
+// NHR: a restart takes about a second; after this the golfer is told the truth instead of waiting on
+const RESTART_MS = 4000;
 
 // NHR: recognizer
 export const recognizer: Recognizer = {
@@ -60,25 +62,19 @@ export const recognizer: Recognizer = {
     await own(lang);
   },
 
-  // NHR: while the engine loads again it still counts as there, so no other speech service steps in
-  async restart(lang) {
+  // NHR: the engine in use stays in use while a fresh one loads, so no other speech service steps in; never waits longer than a few seconds
+  async restart(_lang, full = false) {
     closeLast?.();
-    trouble = "";
-    if (!ears) return void Mic.abort();
-    renewing = true;
-    loading = ears.restart().then(() => true, (e: unknown) => {
-      trouble = String(e).slice(0, 120);
-      return false;
-    });
-    try {
-      await own(lang === "ms" ? "en" : lang);
-    } finally {
-      renewing = false;
-      if (trouble) loading = null;
-    }
+    if (!ears) return (Mic.abort(), "sound");
+    if (!ears.isReady()) loading = null;
+    void own("en");
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<Heartbeat>((r) => (id = setTimeout(() => r("silent"), RESTART_MS)));
+    return Promise.race([ears.restart(full).catch(() => "silent" as const), late]).finally(() => clearTimeout(id));
   },
 
-  knowsName: () => !!ears && (renewing || ears.isReady()),
+  knowsName: () => !!ears && ears.isReady(),
+  ...(ears ? { teach: ears.teach, taught: ears.taught, unteach: ears.unteach } : {}),
 
   async getPack(lang) {
     try {
@@ -101,12 +97,12 @@ export const recognizer: Recognizer = {
   async about() {
     const packs = await Mic.getSupportedLocales({}).then((x) => x.installedLocales.join(" ") || "none told", () => "not told");
     const allowed = await Mic.getMicrophonePermissionsAsync().then((x) => x.granted, () => false);
-    return [`Own engine: ${!ears ? "not in this build" : ears.isReady() ? "ready" : trouble || "not loaded"}`, `${Platform.OS} ${Platform.Version}, microphone ${allowed ? "allowed" : "not allowed"}`, ...(ears ? [] : [`Offline packs: ${packs}`, `Using ${use.en}`])];
+    return [`Own engine: ${!ears ? "not in this build" : ears.isReady() ? "ready" : trouble || "not loaded"}`, `${Platform.OS} ${Platform.Version}, microphone ${allowed ? "allowed" : "not allowed"}`, ...(ears ? [`Microphone: ${ears.mic()}`, `Own voice taught: ${ears.taught() ? "yes" : "no"}`] : [`Offline packs: ${packs}`, `Using ${use.en}`])];
   },
 
   listen(lang, hints, on, opts) {
     closeLast?.();
-    if (ears && (renewing || ears.isReady()) && (lang === "en" || opts?.how)) {
+    if (ears && ears.isReady() && (lang === "en" || opts?.how)) {
       const stop = ownListen(ears, on, opts);
       const end = () => {
         if (closeLast !== end) return;

@@ -35,7 +35,7 @@ export function Me() {
       <T muted>{s.online.answers ? "Kept on this phone. Questions you ask go online while online answers are on." : "Everything here stays on this phone."}</T>
       <Group title="The basics">
         <Toggle label={`Answer when I say "Hey ${s.caddyName}"`} hint="While the app is open and the screen is on. Uses more battery." value={s.voice.handsFree} onChange={(v) => void app.update({ voice: { ...s.voice, handsFree: v } })} />
-        <Button kind="alt" icon="mic" style={{ marginVertical: 10 }} title={`Try "Hey ${s.caddyName}"`} onPress={() => void hub.run({ do: "open", what: "name" })} />
+        <Button kind="alt" icon="mic" style={{ marginVertical: 10 }} title={`Teach and test "Hey ${s.caddyName}"`} onPress={() => void hub.run({ do: "open", what: "name" })} />
         <Toggle label="Speak out loud" value={s.speak} onChange={(v) => void app.update({ speak: v })} />
         <Item label="Mode"><Seg label="Mode" options={[["play", "Play"], ["learn", "Learn"], ["relax", "Relax"], ["practice", "Practice"], ["competition", "Competition"]]} value={s.mode} onChange={(v) => void app.update({ mode: v })} /></Item>
         <Row style={{ justifyContent: "space-between", minHeight: 68, borderBottomWidth: 1, borderBottomColor: p.bg }}>

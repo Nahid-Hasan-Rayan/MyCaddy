@@ -159,6 +159,10 @@ export const mutants: Mutant[] = [
   { app: true, file: "app/src/core/lobby.ts", from: "s.since < round.endedAt", to: "true", tests: ["app/test/together.test"], why: "last round's scores sent to a new group" },
   { app: true, file: "app/src/core/lobby.ts", from: "s.phase === \"idle\" && s.since !== null && s.error === null", to: "s.phase === \"idle\" && s.link === \"online\"", tests: ["app/test/together.test"], why: "no sign while the server wakes" },
   { app: true, file: "app/src/core/lobbyClient.ts", from: "catch { kept.set(k, value); }", to: "catch {}", tests: ["app/test/together.test"], why: "group lost when the keystore fails" },
+  { app: true, file: "app/src/core/echo.ts", from: "tidy(spokenText(text)).replace", to: "tidy(text).replace", tests: ["app/test/echo.test"], why: "a line compared as written, not as said" },
+  { app: true, file: "app/src/core/echo.ts", from: "late <= SAME_BREATH_MS &&", to: "", tests: ["app/test/echo.test"], why: "a golfer's short answer dropped as an echo" },
+  { app: true, file: "app/src/core/teachName.ts", from: "uris.forEach(o.remove);", to: "", tests: ["app/test/echo.test"], why: "recordings of the voice left on the phone" },
+  { app: true, file: "app/src/core/teachName.ts", from: "fits >= LEAST", to: "fits >= 1", tests: ["app/test/echo.test"], why: "learning from words that do not fit together" },
 ];
 
 const vitest = (m: Mutant) => spawnSync("npx", ["vitest", "run", ...(m.app ? ["--config", "vitest.app.config.ts"] : []), ...m.tests], { encoding: "utf8", timeout: 120_000 }).status === 0;

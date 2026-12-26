@@ -21,6 +21,9 @@ private const val FFT = 512
 private const val HOP = 160
 private const val WINDOW = 400
 
+// NHR: below this it is not the name for anybody, so the golfer's own way is not asked about
+const val HALFWAY = 0.05f
+
 // NHR: the weights, read once from the app's own files
 class WakeModel(input: InputStream) {
   class Layer(val pool: Boolean, val time: Int, val freq: Int, val from: Int, val to: Int, val w: FloatArray, val b: FloatArray)
@@ -35,6 +38,8 @@ class WakeModel(input: InputStream) {
   }
 
   @Volatile internal var quiet: Quiet? = null
+  // NHR: what was learned from the golfer's own voice, if anything was
+  @Volatile var mine: Mine? = null
   val bank: FloatArray
   val layers: List<Layer>
   val words: List<Word>
@@ -128,6 +133,11 @@ class Wake(private val model: WakeModel) {
   private val sound = FloatArray(FFT)
   private var filled = 0
   private val mel = FloatArray(BANDS)
+  // NHR: how much it was like the golfer's own way of saying the name, now and a moment ago
+  private var own = 0f
+  private var ownBefore = 0f
+  // NHR: the numbers in the middle of the network at this moment; teaching works on them
+  val inner = FloatArray(model.words[0].hidden)
 
   init {
     var next: (FloatArray) -> Unit = { x -> moment(x) }
@@ -176,7 +186,12 @@ class Wake(private val model: WakeModel) {
       before[i] = score[i]
       score[i] = judge(w)
     }
+    ownBefore = own
+    own = model.mine?.let { if (score[0] > HALFWAY) it.like(inner) else 0f } ?: 0f
   }
+
+  // NHR: two moments in a row must agree here too
+  fun mine(): Float = minOf(own, ownBefore)
 
   private fun judge(w: WakeModel.Word): Float {
     val h = w.ab.copyOf()
@@ -184,6 +199,8 @@ class Wake(private val model: WakeModel) {
       val m = moments[(seen + t) % SPAN]
       for (c in 0 until SIZE) addTimes(h, 0, w.a, (t * SIZE + c) * w.hidden, w.hidden, (m[c] - w.mean[c]) / w.scale[c])
     }
+    for (c in h.indices) if (h[c] < 0) h[c] = 0f
+    if (w === model.words[0]) h.copyInto(inner)
     val g = w.mb.copyOf()
     for (c in h.indices) if (h[c] > 0) addTimes(g, 0, w.m, c * w.hidden, w.hidden, h[c])
     var y = w.ob[0]
@@ -256,6 +273,9 @@ class Wake(private val model: WakeModel) {
   // NHR: how sure it is that a word was just said, from 0 to 1; a word lasts longer than one moment, so two in a row must agree
   fun sure(word: Int): Float = minOf(before[word], score[word])
 
+  // NHR: how sure it is of the name at this very moment
+  fun now(): Float = score[0]
+
   // NHR: how sure it was when the word was taken, for the voice check
   var lastSure = 0f
     private set
@@ -266,5 +286,7 @@ class Wake(private val model: WakeModel) {
     rest = SPAN * 3 / 4
     java.util.Arrays.fill(score, 0f)
     java.util.Arrays.fill(before, 0f)
+    own = 0f
+    ownBefore = 0f
   }
 }

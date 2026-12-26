@@ -12,6 +12,9 @@ export interface Heard {
 // NHR: why listening cannot start, in words the golfer can act on
 export type Unavailable = "no_permission" | "no_offline_pack" | "no_service";
 
+// NHR: after a restart: sound comes in, only silence comes in, or another app has the microphone
+export type Heartbeat = "sound" | "silent" | "taken";
+
 // NHR: listening options: record keeps a short sound file on the phone for voice ID, deleted after use
 export interface ListenOptions {
   record?: boolean;
@@ -20,7 +23,8 @@ export interface ListenOptions {
   // NHR: use the long session even when it has given no words before, for the voice check
   sure?: boolean;
   // NHR: "wait" only listens for the caddy's name, "guard" also for "stop" while the caddy is speaking; needs knowsName
-  how?: "wait" | "guard";
+  // NHR: "teach" records the name once, for learning how this golfer says it
+  how?: "wait" | "guard" | "teach";
   // NHR: words the caddy is saying itself at this moment, which must not count
   deafTo?: ("name" | "stop")[];
   // NHR: how much the line being said sounds like "stop" and like the name, from 0 to 99
@@ -36,8 +40,12 @@ export interface Recognizer {
   getPack?(lang: "en" | "ms"): Promise<boolean>;
   // NHR: load the speech engine ahead of the first use
   warm?(lang: "en" | "ms"): Promise<void>;
-  // NHR: let go of the microphone and load the speech engine afresh
-  restart?(lang: "en" | "ms"): Promise<void>;
+  // NHR: another microphone at once, and with full a freshly loaded speech engine too; tells whether sound is really coming in
+  restart?(lang: "en" | "ms", full?: boolean): Promise<Heartbeat>;
+  // NHR: learn how this golfer says the name from a few recordings; gives how well each one fits, or an empty list when nothing was learned
+  teach?(uris: string[]): Promise<number[]>;
+  taught?(): boolean;
+  unteach?(): void;
   // NHR: true when the caddy's name and "stop" are known by their sound, so they need not be read from the written words
   knowsName?(): boolean;
   // NHR: whether this phone can keep the sound for voice ID (Android 13 and later)

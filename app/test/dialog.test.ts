@@ -23,6 +23,11 @@ function talk(lines: string[], c = ctx()) {
 }
 
 describe("voice conversation", () => {
+  it("@S02 asked why it talks to itself, it says what happened instead of what it is", () => {
+    for (const q of ["Why are you talking with yourself", "are you talking to yourself?", "Hey Bayu, why are you answering your own voice", "stop listening to yourself"]) expect(turn(fresh(), q, ctx()).say, q).toMatch(/my own voice/);
+    expect(turn(fresh(), "are you a robot", ctx()).say).toMatch(/software/);
+  });
+
   it("@S02 requests become commands, and the caddy's name in front is ignored", () => {
     expect(turn(fresh(), "Bayu, how far?", ctx()).command).toEqual({ do: "distance" });
     expect(turn(fresh(), "hey caddy what club", ctx()).command).toEqual({ do: "club", club: undefined });

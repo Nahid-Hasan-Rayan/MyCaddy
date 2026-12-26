@@ -109,3 +109,27 @@ The screenshot's two mistakes were played to both versions: v0.19.1 made both, v
 **Test it on the phone.** Settings, "Try saying Hey Mango", "Test everything" plays a line, checks that the microphone heard it, and checks that the sound really stops. Run it before a round or a demo.
 
 **Limits.** None of this has run on the M62 yet. Cutting in over a loud caddy still works only about half the time, so the Stop button is the sure way. No real voice has been used in training.
+
+## v0.20.1: it learns the golfer's own voice
+
+On 26 December the M62 showed four things: the name was missed, the microphone gave only silence, "Restart" gave up after 20 seconds, and the caddy answered its own "meters" and "three".
+
+**Learning a voice.** The golfer says "Hey Mango" six times. Each recording is played to the detector four times with different noise. A small set of weights over the middle of the network learns to tell those moments from 3,000 moments of other people's talk (`Mine.kt`, `tools/wake/own.py`). It counts only where the general detector already half agrees, so it widens the net for one voice and not for everything.
+
+Measured with the real Android code on 15 computer-made voices, each once as it is and once much higher or lower and through a poor microphone. 20 of these 30 were run, 24 calls each, in noise:
+
+| | Not taught | Taught |
+|---|---|---|
+| Calls caught, first try | 89% | 95% |
+| The hardest voice | 71% | 79% |
+| Other talk taken for the name, many sentences chosen to sound alike | 5.7% | 7.2% |
+
+Six recordings of other sentences were refused. When two of six were something else, those two were left out.
+
+**A mistake found on the way.** The first version took 36% of other talk for the name. The recordings began in perfect silence, so "sound begins" had been learned as part of the name. They now begin with two seconds of noise.
+
+**The microphone** (`Mic.kt`). It was opened and closed for every sentence, and one that never answered blocked everything after it. Now one thread owns it and nobody waits for it. In the pretend phone it was heard again on the first try after each of these: a read that never returns, perfect silence from one source, a dead object, a refused source, every second microphone silent. A restart took 0.1 to 0.6 s, also with a hung microphone.
+
+**Its own words.** The two mistakes in the screenshots were played to both versions in a browser. v0.20.0 made both, v0.20.1 neither. In 40 rounds with random faults it answered itself 0 times and answered the golfer 40 times.
+
+**Limits.** Which of the microphone faults the M62 had is not known, so all of them are handled. "Share the voice check" now says how often the microphone was mended and whether another app had it. No real voice has been measured yet.

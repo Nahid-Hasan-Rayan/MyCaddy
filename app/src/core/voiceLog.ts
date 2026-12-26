@@ -2,7 +2,7 @@
 // voiceLog.ts: what the phone's speech service did, step by step, so a silent microphone can be explained; no words and no sound are kept
 export interface Listen {
   at: number;
-  mode: "long" | "phrase" | "recorded" | "wait" | "guard";
+  mode: "long" | "phrase" | "recorded" | "wait" | "guard" | "teach";
   // NHR: milliseconds until the microphone was really open, or null when it never was
   openMs: number | null;
   loudest: number | null;

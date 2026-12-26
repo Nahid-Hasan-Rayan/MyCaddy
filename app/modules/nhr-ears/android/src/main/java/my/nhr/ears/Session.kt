@@ -3,8 +3,6 @@
 package my.nhr.ears
 
 import android.content.Context
-import android.media.AudioRecord
-import android.media.audiofx.AcousticEchoCanceler
 import com.k2fsa.sherpa.onnx.OnlineStream
 import java.io.File
 import java.io.RandomAccessFile
@@ -17,12 +15,16 @@ import kotlin.math.sqrt
 const val TALK = "talk"
 const val WAIT = "wait"
 const val GUARD = "guard"
+// NHR: one short recording of the golfer saying the name, for teaching
+const val TEACH = "teach"
 
 // NHR: how sure it must be. While the caddy itself speaks, a voice that is not louder than the caddy's must be clearer
 private const val SURE = 0.42f
 private const val CLEAR = 0.65f
 private const val HALF = 0.5f
 private const val MORE = 0.08f
+// NHR: how much it must be like the golfer's own way of saying the name, once that was taught
+private const val MINE = 0.5f
 // NHR: a word nearly heard is usually said again; the second time, a few seconds later, less is asked
 private const val NEARLY = 0.15f
 private const val AGAIN = 0.24f
@@ -56,11 +58,7 @@ class Session(
   private fun over(word: Int, risen: Boolean): Float = if (own[word] < 0) (if (risen) SURE else CLEAR) else maxOf(if (risen) SURE else HALF, minOf(own[word] + MORE, 0.95f))
   // NHR: just after a restart the name needs to be less clear, so a golfer who was not heard gets through
   private val keen = "keen" in deaf
-  // NHR: nothing but perfect silence came from the microphone, which no real place gives
-  @Volatile private var sound = false
-  @Volatile private var taken = 0
   val closed: Boolean get() = !worker.isAlive
-  val silent: Boolean get() = !sound && taken > 60
 
   private val worker = Thread({ run() }, "nhr-ears")
 
@@ -71,7 +69,7 @@ class Session(
   private var hushed = -99
 
   // NHR: whether a word was just said, asking less when it was nearly heard between two thirds of a second and five seconds ago
-  private fun said(word: Int, sure: Float, now: Int): Boolean {
+  private fun said(word: Int, sure: Float, now: Int, golfer: Boolean = false): Boolean {
     val x = words.sure(word)
     if (x > best[word]) {
       best[word] = x
@@ -82,7 +80,8 @@ class Session(
       hushed = now
       say("maybe")
     }
-    if (x > (if (how != GUARD && ago in 8..62) AGAIN else sure)) {
+    // NHR: a golfer who has taught the caddy this voice needs to be less like everybody else
+    if (x > (if (how != GUARD && ago in 8..62) AGAIN else sure) || golfer && word == Engine.NAME && words.mine() > MINE) {
       nearly[word] = -999
       return true
     }
@@ -105,28 +104,45 @@ class Session(
     if (on || kind == "ended") tell("ear", mapOf("id" to id, "kind" to kind, "text" to text, "level" to level))
   }
 
+  // NHR: waits for a voice, keeps it until it has been quiet for a moment, and hands it over as a sound file
+  private fun lesson(mic: Mic.Tap) {
+    val level = Level()
+    val kept = ArrayList<ShortArray>()
+    var blocks = 0
+    var open = false
+    while (on && blocks < 100) {
+      val block = mic.next(120) ?: continue
+      if (!open) say("open")
+      open = true
+      level.even(block, block.size)
+      kept.add(block)
+      if (!level.speaking && kept.size > EARLY + 3) kept.removeAt(0)
+      if (blocks++ % 2 == 0) say("level", level = loudness(block))
+      if (level.finished() || kept.size > 45) break
+    }
+    if (on && level.speaking) say("audio", save(kept))
+  }
+
+  // NHR: about 0 in a quiet room and 7 for a voice close by, the scale the rest of the app uses
+  private fun loudness(x: ShortArray): Double {
+    var sum = 0.0
+    for (v in x) sum += (v / 32768.0) * (v / 32768.0)
+    return (20 * log10(sqrt(sum / x.size) + 1e-6) + 60) / 5
+  }
+
   private fun run() {
-    var mic: AudioRecord? = null
-    var quiet: AcousticEchoCanceler? = null
+    var tap: Mic.Tap? = null
     var stream: OnlineStream? = null
     // NHR: after the name two streams write the same sentence: one starts at the name, the other never stopped, so a word said right after the name is in one of them
     var whole: OnlineStream? = null
     var why = ""
     try {
+      if (how == TEACH) return lesson(Mic.claim(false).also { tap = it })
       val engine = Engine.get(context)
       val ears = Engine.words(context).also { words = it }
       if (!on) return
-      mic = Mic.open(how == GUARD)
-      if (mic == null) {
-        why = "audio-capture"
-        return
-      }
-      if (how == GUARD && AcousticEchoCanceler.isAvailable()) {
-        quiet = AcousticEchoCanceler.create(mic.audioSessionId)
-        quiet?.enabled = true
-      }
-      say("open")
-      val block = ShortArray(RATE * 8 / 100)
+      val mic = Mic.claim(how == GUARD).also { tap = it }
+      var told = false
       val kept = ArrayList<ShortArray>()
       val back = ShortArray(BACK)
       var last = ""
@@ -138,18 +154,14 @@ class Session(
       var aside = how != TALK
       val early = ArrayDeque<FloatArray>()
       while (on) {
-        val n = mic.read(block, 0, block.size)
-        if (n < 0) {
-          why = "audio-capture"
-          break
+        // NHR: a microphone that gives nothing is mended by Mic itself; the session only waits
+        val block = mic.next(120) ?: continue
+        val n = block.size
+        if (!told) {
+          told = true
+          say("open")
         }
-        if (n == 0) continue
-        var sum = 0.0
-        for (i in 0 until n) sum += (block[i] / 32768.0) * (block[i] / 32768.0)
-        taken++
-        if (sum > 1e-9 * n) sound = true
-        // NHR: about 0 in a quiet room and 7 for a voice close by, the scale the rest of the app uses
-        if (blocks++ % 2 == 0) say("level", level = (20 * log10(sqrt(sum / n) + 1e-6) + 60) / 5)
+        if (blocks++ % 2 == 0) say("level", level = loudness(block))
         if (n < back.size) back.copyInto(back, 0, n, back.size)
         block.copyInto(back, maxOf(0, back.size - n), maxOf(0, n - back.size), n)
 
@@ -162,7 +174,7 @@ class Session(
             say("stop")
             continue
           }
-          called = !(over && "name" in deaf) && said(Engine.NAME, if (over) over(Engine.NAME, level.risen) else if (keen) AGAIN else SURE, blocks)
+          called = !(over && "name" in deaf) && said(Engine.NAME, if (over) over(Engine.NAME, level.risen) else if (keen) AGAIN else SURE, blocks, !over)
         }
         if (called) {
           // NHR: the sentence starts after the name, so the name itself is never written down as some other word
@@ -242,9 +254,9 @@ class Session(
       }
     } catch (e: Throwable) {
       why = "engine"
+      Engine.hurt = true
     } finally {
-      try { quiet?.release() } catch (e: Exception) { }
-      mic?.let { Mic.leave(it, keep && how != GUARD && why.isEmpty()) }
+      tap?.let { Mic.leave(it, keep) }
       stream?.release()
       whole?.release()
       say("ended", why)

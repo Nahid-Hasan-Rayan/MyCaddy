@@ -49,3 +49,6 @@ Before v0.20.0 a waiting request took one of the four seats, so three strangers 
 
 ## D16. What the counts mean
 "Playing now" counts groups connected through the relay with at least one score and a phone heard in the last 20 minutes. Groups on one phone never touch the server, so they are not counted, and the screen says so.
+
+## D17. The phone learns one voice; the shared detector is not retrained
+Retraining the detector for one golfer needs a computer and that golfer's recordings. Learning a small layer on the phone needs neither, keeps the sound on the phone, and can be undone with one tap. The cost is a few more false calls.

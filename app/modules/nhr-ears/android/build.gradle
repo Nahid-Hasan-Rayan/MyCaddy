@@ -25,8 +25,8 @@ dependencies {
 }
 
 // NHR: a build without the engine would install and then hear nothing, so it stops here instead
-if (!file('../words/wake.bin').exists()) {
-  throw new GradleException('words/wake.bin is missing.')
+if (!file('../words/wake.bin').exists() || !file('../words/others.bin').exists()) {
+  throw new GradleException('words/wake.bin or words/others.bin is missing.')
 }
 if (!file('libs/sherpa.jar').exists() || !file('src/main/assets/ears/encoder.onnx').exists()) {
   throw new GradleException('The speech engine is missing. Run: node tools/ears/get.mjs')

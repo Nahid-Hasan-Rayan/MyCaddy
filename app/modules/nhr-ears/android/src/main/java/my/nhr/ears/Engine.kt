@@ -24,22 +24,31 @@ object Engine {
   // NHR: whether it is loaded already
   val isReady: Boolean get() = made != null && known != null
 
+  // NHR: a session ended with an error, so a restart loads the engine again
+  @Volatile var hurt = false
+
   // NHR: a fresh pair of ears for the name and for "stop"; the weights are read once
   @Synchronized
-  fun words(context: Context): Wake = Wake(known ?: WakeModel(context.applicationContext.assets.open("wake.bin")).also { known = it })
+  fun model(context: Context): WakeModel = known ?: WakeModel(context.applicationContext.assets.open("wake.bin")).also {
+    it.mine = Mine.read(context)
+    known = it
+  }
+  fun words(context: Context): Wake = Wake(model(context))
 
-  // NHR: forgets the loaded engine, so the next use loads it afresh, and hands the old one back to be freed
-  @Synchronized
-  fun renew(): OnlineRecognizer? {
-    val old = made
-    made = null
-    known = null
-    return old
+  // NHR: loads a second engine while the first still works, then changes over, and hands the old one back to be freed
+  fun renew(context: Context): OnlineRecognizer? {
+    val new = load(context)
+    return synchronized(this) {
+      hurt = false
+      made.also { made = new }
+    }
   }
 
   // NHR: takes a second or two the first time, so it is never called on the main thread
   @Synchronized
-  fun get(context: Context): OnlineRecognizer = made ?: OnlineRecognizer(
+  fun get(context: Context): OnlineRecognizer = made ?: load(context).also { made = it }
+
+  private fun load(context: Context) = OnlineRecognizer(
     assetManager = context.applicationContext.assets,
     config = OnlineRecognizerConfig(
       modelConfig = OnlineModelConfig(
@@ -59,5 +68,5 @@ object Engine {
       ),
       enableEndpoint = true,
     ),
-  ).also { made = it }
+  )
 }
