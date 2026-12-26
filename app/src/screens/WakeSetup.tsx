@@ -12,6 +12,7 @@ import { callToLearn } from "../core/calls";
 import { calledIn } from "../core/mishear";
 import { lastListen, silentWhy, voiceReport } from "../core/voiceLog";
 import { selfTest, type Check } from "../core/selfTest";
+import { teachName, WAYS } from "../core/teachName";
 import appJson from "../../app.json";
 
 const TRIES = 3;
@@ -144,20 +145,50 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
     else setNote(r.ok ? "The check could not finish. Try again." : whyText(r.why));
   };
 
+  // NHR: the caddy learns how this golfer says its name
+  const [taught, setTaught] = useState(!!app.mic?.taught?.());
+  const [lesson, setLesson] = useState<{ n: number; open: boolean } | "learning" | null>(null);
+  const learn = async () => {
+    if (!app.mic?.teach) return;
+    setNote("");
+    setChecks(null);
+    const r = await app.mic.ready("en").catch(() => ({ ok: false as const, why: "no_service" as const }));
+    if (gone.current) return;
+    if (!r.ok) return setNote(whyText(r.why));
+    const t = await teachName({
+      mic: { listen: (...a) => (stop.current = app.mic!.listen(...a)), teach: app.mic.teach },
+      ask: (n, open) => {
+        if (gone.current) return;
+        if (open) app.haptic();
+        setLesson({ n, open });
+      },
+      level: (x) => !gone.current && setLevel(x),
+      learning: () => !gone.current && setLesson("learning"),
+      remove: app.dropSound,
+      wait: (ms) => new Promise((f) => setTimeout(f, ms)),
+      gone: () => gone.current,
+    });
+    if (gone.current) return;
+    setLesson(null);
+    setTaught(!!app.mic.taught?.());
+    if (t.ok) void app.update((x) => ({ voice: { ...x.voice, handsFree: true, wakeAsked: true } }));
+    setNote(t.ok ? `Learned. ${t.fits} of ${WAYS.length} sounded alike, and the recordings are deleted. Now tap Listen and try it.` : t.why === "silent" ? "I could not hear you. Hold the phone closer, or check Mic access in the phone's quick settings." : `Those did not sound alike enough, so nothing was changed. Find a quieter place and say only "Hey ${name}" each time.`);
+  };
+
   const share = async () => {
     const about = await app.mic?.about?.().catch(() => []) ?? [];
     void app.shareText(voiceReport([`MyCaddy ${appJson.expo.version} voice check`, ...(checks ?? []).map((c) => `${c.name}: ${c.ok ? "ok" : "PROBLEM"}. ${c.say}`), ...about, `Spellings heard: ${tries.map((t) => `"${t.heard}"`).join(", ") || "none"}`]));
   };
 
-  const busy = state !== "idle" || testing;
+  const busy = state !== "idle" || testing || lesson !== null;
   const good = tries.filter((t) => t.ok).length;
   return (
     <Sheet open={open} onClose={onClose}>
       <H2>{`Try saying "Hey ${name}"`}</H2>
       <T muted>{`Tap Listen, wait for the buzz, then say "Hey ${name}, how far?". You see what I heard each time. No sound is kept.`}</T>
-      <View style={{ alignItems: "center", marginTop: 26, marginBottom: 18 }}><Orb phase={state === "open" ? "listening" : state === "opening" ? "thinking" : "idle"} size={84} /></View>
-      <View accessible accessibilityLabel="Sound level" style={{ height: 8, borderRadius: 4, marginBottom: 14, backgroundColor: p.surface2 }}><View style={{ height: 8, borderRadius: 4, backgroundColor: p.accent, width: `${state === "open" ? Math.max(0, Math.min(100, (level + 2) * 9)) : 0}%` }} /></View>
-      <T center weight="700" size={20}>{testing ? "Testing. Please stay quiet." : state === "opening" ? "Wait..." : busy ? live || `Now say "Hey ${name}, how far?"` : good >= TRIES ? "Ready" : `${good} of ${TRIES}`}</T>
+      <View style={{ alignItems: "center", marginTop: 26, marginBottom: 18 }}><Orb phase={state === "open" || (lesson && lesson !== "learning" && lesson.open) ? "listening" : state === "opening" || lesson ? "thinking" : "idle"} size={84} /></View>
+      <View accessible accessibilityLabel="Sound level" style={{ height: 8, borderRadius: 4, marginBottom: 14, backgroundColor: p.surface2 }}><View style={{ height: 8, borderRadius: 4, backgroundColor: p.accent, width: `${state === "open" || lesson ? Math.max(0, Math.min(100, (level + 2) * 9)) : 0}%` }} /></View>
+      <T center weight="700" size={20}>{lesson === "learning" ? "Learning. A few seconds." : lesson ? (lesson.open ? `Say "Hey ${name}", ${WAYS[lesson.n]}` : `${lesson.n + 1} of ${WAYS.length}. Wait for the buzz`) : testing ? "Testing. Please stay quiet." : state === "opening" ? "Wait..." : busy ? live || `Now say "Hey ${name}, how far?"` : good >= TRIES ? "Ready" : `${good} of ${TRIES}`}</T>
       {tries.slice(-4).map((t, i) => (
         <View key={i} style={{ marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: p.surface }}>
           <T weight="600">{`Heard "${t.heard}"`}</T>
@@ -165,14 +196,21 @@ function WakeSetupBody({ open, onClose }: { open: boolean; onClose: () => void }
         </View>
       ))}
       {checks?.map((c) => <View key={c.name} style={{ marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: p.surface }}><T weight="700" color={c.ok ? undefined : p.danger}>{`${c.name}: ${c.ok ? "good" : "problem"}`}</T><Small>{c.say}</Small></View>)}
-      {note ? <Card tone="warn"><T>{note}</T></Card> : null}
+      {note ? <Card tone={note.startsWith("Learned") ? undefined : "warn"}><T>{note}</T></Card> : null}
       <Row style={{ marginTop: 18 }}>
         <Button flex={1} icon="mic" busy={busy} title={good >= TRIES ? "Once more" : "Listen"} kind={good >= TRIES ? "alt" : "primary"} onPress={() => void listen()} />
         <Button flex={1} kind={good >= TRIES ? "primary" : "alt"} title={good ? "Done" : "Close"} onPress={() => { if (good) void app.update((x) => ({ voice: { ...x.voice, handsFree: true, wakeAsked: true } })); onClose(); }} />
       </Row>
+      {app.mic?.teach ? (
+        <Card>
+          <T weight="700">{taught ? `${name} knows your voice` : `Teach ${name} your voice`}</T>
+          <Small>{`Say "Hey ${name}" six times. The phone learns how you say it, keeps only numbers, and deletes the sound. Do it once where it is quiet. By starting you agree to this use of your own voice.`}</Small>
+          <Button style={{ marginTop: 12 }} icon="mic" kind={taught ? "alt" : "primary"} disabled={busy} title={taught ? "Teach it again" : "Start, about 30 seconds"} onPress={() => void learn()} />
+        </Card>
+      ) : null}
       {s.lang === "en" ? <Button style={{ marginTop: 10 }} kind="alt" disabled={busy} title="Test everything (10 seconds)" onPress={() => void test()} /> : null}
       <Button style={{ marginTop: 10 }} kind="ghost" title="Share the voice check" onPress={() => void share()} />
-      {s.voice.heardAs.length ? <Button style={{ marginTop: 10 }} kind="ghost" title="Forget what you learned" onPress={() => { setTries([]); void app.update((x) => ({ voice: { ...x.voice, heardAs: [] } })); }} /> : null}
+      {s.voice.heardAs.length || taught ? <Button style={{ marginTop: 10 }} kind="ghost" title="Forget what you learned" onPress={() => { setTries([]); app.mic?.unteach?.(); setTaught(false); void app.update((x) => ({ voice: { ...x.voice, heardAs: [] } })); }} /> : null}
     </Sheet>
   );
 }

@@ -2,12 +2,13 @@
 // echo.test.ts: the caddy never answers its own voice, never goes deaf without noticing, and really goes quiet when it is stopped
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ECHO_MS, notMine, slips } from "../src/core/echo";
+import { aloud, ECHO_MS, notMine, numberSaid, slips } from "../src/core/echo";
 import { deafNow, DEAD_MS, Keeper, pulse, STUCK_MS } from "../src/core/keeper";
 import { hearSpeaker, HOLD_MS } from "../src/core/oneVoice";
 import { cameBack, CUT, HEAR, selfTest } from "../src/core/selfTest";
 import { planVoice, type VoiceIndex } from "../src/core/voicePack";
 import type { Recognizer } from "../src/core/listen";
+import { LEAST, teachName, WAYS } from "../src/core/teachName";
 
 const majors = "Jack Nicklaus won eighteen majors, and Tiger Woods fifteen. People will argue about the best for ever, and that's half the fun.";
 const note = "Got it. I'll remember that.";
@@ -48,6 +49,25 @@ describe("the caddy's own words", () => {
     for (const q of ["yes", "no", "stop", "wait", "repeat"]) expect(notMine(q, [{ text: `Say ${q}`, until: 0 }], soon), q).toBe(q);
     expect(notMine("how far is it", [{ text: "Did you say, how far is it?", until: 0 }], 900)).toBe("how far is it");
     expect(notMine("", [{ text: note, until: 0 }], soon)).toBe("");
+  });
+
+  it("@S02 a line is compared as it is said, not as it is written: the two answers of 26 December are dropped", () => {
+    const far = [{ text: "Front 322, middle 339, back 358 m.", until: 0 }];
+    expect(aloud(far[0]!.text)).toBe("front three hundred and twenty two middle three hundred and thirty nine back three hundred and fifty eight meters");
+    expect(notMine("meters", far, soon)).toBe("");
+    expect(notMine("three", far, -900)).toBe("");
+    expect(notMine("three hundred fifty eight metres", far, soon)).toBe("");
+    expect(notMine("fifty eight meters what club", far, soon)).toBe("what club");
+    expect(notMine("eight iron", [{ text: "142 m, an 8-iron.", until: 0 }], soon)).toBe("");
+    expect([0, 7, 13, 20, 58, 100, 322, 1500].map(numberSaid)).toEqual(["zero", "seven", "thirteen", "twenty", "fifty eight", "one hundred", "three hundred and twenty two", "one thousand five hundred"]);
+  });
+
+  it("@S02 a short answer after a breath is the golfer's, also when the caddy used the same word", () => {
+    const ask = [{ text: "Driver or 3-wood off this tee?", until: 0 }];
+    expect(notMine("driver", ask, 600)).toBe("driver");
+    expect(notMine("driver", ask, 100)).toBe("");
+    expect(notMine("yes", ask, 100)).toBe("yes");
+    expect(notMine("three", [{ text: "Front 322, middle 339, back 358 m.", until: 0 }], 700)).toBe("three");
   });
 
   it("@S02 slips counts the fewest wrong letters anywhere in the line", () => {
@@ -172,5 +192,47 @@ describe("the ten second test", () => {
     const index = JSON.parse(readFileSync(new URL("../src/voice/calm.json", import.meta.url), "utf8")) as VoiceIndex;
     for (const x of [HEAR, CUT]) expect(planVoice(x, index), x).not.toBeNull();
     expect(cameBack("one two three four", "two and four")).toBe(0.5);
+  });
+});
+
+describe("teaching the caddy the golfer's voice", () => {
+  // NHR: a pretend phone: each session gives the next answer, a file or nobody
+  const phone = (answers: (string | null)[], fits: number[] | Error) => {
+    const gone: string[] = [], asked: string[] = [], taught: string[][] = [];
+    const run = () => teachName({
+      mic: {
+        listen: (_l, _h, on, opts) => {
+          expect(opts?.how).toBe("teach");
+          const a = answers.shift() ?? null;
+          setTimeout(() => (on.open?.(), a && on.audio?.(a), on.ended()), 0);
+          return () => {};
+        },
+        teach: async (u) => (taught.push(u), fits instanceof Error ? Promise.reject(fits) : fits),
+      },
+      ask: (n, open) => asked.push(`${n}${open ? "!" : ""}`), learning: () => asked.push("learning"), remove: (u) => gone.push(u), wait: async () => {}, gone: () => false,
+    });
+    return { run, gone, asked, taught };
+  };
+  const six = ["a", "b", "c", "d", "e", "f"];
+  it("@S02 six recordings are learned from, and every one is deleted", async () => {
+    const p = phone([...six], [0.9, 0.9, 0.8, 0.1, 0.9, 0.7]);
+    expect(await p.run()).toEqual({ ok: true, fits: 5 });
+    expect(p.taught).toEqual([six]);
+    expect(p.gone).toEqual(six);
+    expect(p.asked.at(-1)).toBe("learning");
+  });
+  it("@S02 a silent turn is asked again, and too many end it with nothing learned", async () => {
+    expect(await phone(["a", null, ...six.slice(1)], [1, 1, 1, 1, 1, 1]).run()).toEqual({ ok: true, fits: 6 });
+    const p = phone(["a", null, null, null, null], []);
+    expect(await p.run()).toEqual({ ok: false, why: "silent" });
+    expect([p.taught, p.gone]).toEqual([[], ["a"]]);
+  });
+  it("@S02 words that do not fit together, or a failure, change nothing and still leave no recording", async () => {
+    for (const fits of [[], [0.9, 0.9, 0.9, 0, 0, 0], new Error("no room")] as (number[] | Error)[]) {
+      const p = phone([...six], fits);
+      expect(await p.run()).toEqual({ ok: false, why: "different" });
+      expect(p.gone).toEqual(six);
+    }
+    expect([WAYS.length, LEAST]).toEqual([6, 4]);
   });
 });

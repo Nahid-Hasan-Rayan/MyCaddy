@@ -12,7 +12,7 @@
 | CLINC150 (Larson and others, 2019) | 1,549 everyday sentences, as examples of what is not a golf request, in `tools/brain/offtopic.json`. 2,020 others were used only for measuring | CC BY 3.0 |
 | Computer-made voices: LibriTTS-R, VCTK, CMU Arctic and L2-ARCTIC speakers through Piper and VITS | Taught the detector the name in about a thousand voices. Not shipped | LibriTTS-R and VCTK CC BY 4.0, CMU Arctic free. **L2-ARCTIC is CC BY-NC 4.0** |
 
-`words/wake.bin` holds the app's own detector for "Hey Mango" and "stop", trained by `tools/wake/train.py`. Before any commercial use, train it again without the L2-ARCTIC voices, or ask their authors.
+`words/wake.bin` holds the app's own detector for "Hey Mango" and "stop", trained by `tools/wake/train.py`, and `words/others.bin` what that detector sees in other sentences by the same computer-made voices (`tools/wake/own.py`). Before any commercial use, train it again without the L2-ARCTIC voices, or ask their authors.
 
 The speech model is not in this repository. `node tools/ears/get.mjs` fetches it for the Android build and checks its fingerprint.
 

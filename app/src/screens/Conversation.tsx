@@ -8,7 +8,7 @@ import { Button, H2, IconButton, Row, Sheet, Small, T, Toggle, useField, useLook
 import { radius } from "../ui/theme";
 import { numbersIn, type MessageType } from "../engine";
 import { shortDay } from "../core/dates";
-import { whyText } from "../core/listen";
+import { whyText, type Heartbeat } from "../core/listen";
 import { controlIn, cutIn } from "../core/control";
 import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
 import { turns } from "../core/oneVoice";
@@ -668,7 +668,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     if (hub.hold || busy.current || speaking.current || taken.current || app.talking.get() || AppState.currentState !== "active" || !app.mic?.restart) return;
     smooth.note(`restarting: ${sick.get().why}`);
     if (live.current) stopListening();
-    void within(app.mic.restart(lang)).catch(() => {}).then(() => {
+    void within(app.mic.restart(lang, true)).catch(() => {}).then(() => {
       refreshed();
       if (!live.current) return hub.nudge.set(hub.nudge.get() + 1);
       if (busy.current || speaking.current) return;
@@ -693,29 +693,26 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     const should = mine && AppState.currentState === "active" && !hub.hold && s.onboarded && (live.current || s.voice.handsFree) && hub.status.get().phase !== "unavailable";
     keeper.current ??= new Keeper({
       free: () => now.current.free(),
-      reopen: () => now.current.reopen(),
-      restart: () => now.current.revive(),
+      reopen: () => now.current.revive(false),
+      restart: () => now.current.revive(true),
     });
     keeper.current.look(Date.now(), { should, talking: app.talking.get() || taken.current, busy: busy.current, ready: !reviving.current });
   };
-  const reopen = () => {
-    smooth.note("keeper: no sound, opening the microphone again");
-    letGo();
-    if (!live.current) return hub.nudge.set(hub.nudge.get() + 1);
-    stopListening();
-    later(50);
-  };
-  // NHR: opening again did not help, so the engine is loaded afresh and the other microphone source gets its turn
+  // NHR: what the golfer can do about it, by what the phone says is wrong
+  const troubleLine = (h: Heartbeat) => (h === "taken"
+    ? ms ? "Aplikasi lain sedang menggunakan mikrofon. Saya sambung bila ia selesai." : "Another app is using the microphone. I'll carry on as soon as it lets go."
+    : ms ? "Mikrofon senyap. Semak Mic access di tetapan pantas telefon." : "The phone gives me only silence. Check Mic access in the quick settings.");
+  // NHR: another microphone at once; when that did not help before, the engine is loaded afresh too, and the bar says what is wrong
   const reviving = useRef(false);
-  const revive = () => {
+  const revive = (full: boolean) => {
     reviving.current = true;
-    smooth.note("keeper: still no sound, restarting the ears");
+    smooth.note(`keeper: no sound, ${full ? "restarting the ears" : "opening the microphone again"}`);
     letGo();
     if (live.current) stopListening();
-    put(ms ? "Mikrofon senyap. Saya cuba lagi. Mungkin aplikasi lain sedang menggunakannya." : "The microphone is silent. I'm trying again. Another app may be using it.");
-    void within(app.mic!.restart!(lang)).catch(() => {}).then(() => {
+    void within(app.mic!.restart!(lang, full)).catch(() => "silent" as const).then((h) => {
       reviving.current = false;
       refreshed();
+      if (h !== "sound" && deafNow.get()) put(troubleLine(h));
       if (live.current) later(100);
       else hub.nudge.set(hub.nudge.get() + 1);
     });
@@ -735,8 +732,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     if (!deafNow.get() && live.current) put(ms ? "Saya dengar semula." : "I can hear again.");
   }), []);
 
-  const now = useRef({ listen, respond, over, look, reopen, revive, free });
-  now.current = { listen, respond, over, look, reopen, revive, free };
+  const now = useRef({ listen, respond, over, look, revive, free });
+  now.current = { listen, respond, over, look, revive, free };
 
   // NHR: the session starts and ends with hub.live; a new session makes every callback of the old one harmless
   useEffect(() => {
@@ -901,10 +898,12 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     restart: async () => {
       if (!app.mic) return whyText("no_service");
       hub.setStatus({ phase: "thinking", line: ms ? "Memulakan semula" : "Restarting" });
-      await app.mic.restart?.(lang);
-      const r = await app.mic.ready(lang).catch(() => ({ ok: false as const, why: "no_service" as const }));
-      if (!r.ok) return whyText(r.why);
+      const h = (await app.mic.restart?.(lang)) ?? "sound";
       refreshed();
+      if (h !== "sound") {
+        const r = await app.mic.ready(lang).catch(() => ({ ok: true as const }));
+        return r.ok ? troubleLine(h) : whyText(r.why);
+      }
       return ms ? "Saya kembali, dan saya mendengar." : "I'm back, and I'm listening.";
     },
     online: (c) => {

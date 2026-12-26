@@ -2,6 +2,7 @@
 // echo.ts: tells the golfer's words from the caddy's own, heard back from the loudspeaker
 import { tidy } from "./assistant";
 import { isScrap } from "./session";
+import { spokenText } from "./voicePack";
 
 // NHR: something the caddy said, and when the sound of it ended; while it is still speaking, that is now
 export interface Said {
@@ -17,10 +18,22 @@ const ANSWER_MS = 650;
 export const TAIL_MS = 350;
 // NHR: how many letters may be wrong for it to be the same words, as a share
 const SLIPS = 0.25;
-// NHR: fewer letters than this prove little, so they must be exactly how the caddy's sentence ended
+// NHR: fewer letters than this prove little, so they must be exactly how the caddy's sentence ended, or whole words of it heard while it was said or this soon after
 const FEW = 9;
+const SAME_BREATH_MS = 450;
 
-const squash = (t: string) => tidy(t).replace(/ /g, "");
+const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+// NHR: a number as it is said: 322 is three hundred and twenty two
+export function numberSaid(n: number): string {
+  if (n < 20) return ONES[n]!;
+  if (n < 100) return TENS[Math.floor(n / 10) - 2]! + (n % 10 ? ` ${ONES[n % 10]}` : "");
+  if (n < 1000) return `${ONES[Math.floor(n / 100)]} hundred${n % 100 ? ` and ${numberSaid(n % 100)}` : ""}`;
+  return `${numberSaid(Math.floor(n / 1000))} thousand${n % 1000 ? ` ${numberSaid(n % 1000)}` : ""}`;
+}
+// NHR: a line as the loudspeaker says it, not as the screen writes it: "358 m" comes back into the microphone as "three hundred and fifty eight meters"
+export const aloud = (text: string): string => tidy(spokenText(text)).replace(/\b\d{1,6}\b/g, (n) => numberSaid(Number(n))).replace(/\bmetre(s?)\b/g, "meter$1");
+const squash = (t: string) => aloud(t).replace(/ /g, "");
 // NHR: what a golfer says to a talking caddy; never dropped as an echo
 const ALWAYS = new Set(["stop", "wait", "pause", "yes", "no", "yeah", "yep", "nope", "enough", "quiet", "goon", "repeat"]);
 
@@ -47,17 +60,18 @@ export function notMine(heard: string, said: Said[], began: number): string {
     if (late > ANSWER_MS && /\?\s*$/.test(x.text) && slips(squash(heard), squash(x.text)) === 0) continue;
     const line = squash(x.text);
     for (let k = words.length; k > cut; k--) {
-      const part = squash(words.slice(0, k).join(" "));
+      const spoken = aloud(words.slice(0, k).join(" "));
+      const part = spoken.replace(/ /g, "");
       if (!part) continue;
-      const mine = part.length >= FEW && k > 1 ? slips(part, line) <= part.length * SLIPS : part.length >= 3 && line.endsWith(part);
+      const mine = part.length >= FEW && k > 1 ? slips(part, line) <= part.length * SLIPS : part.length >= 3 && (line.endsWith(part) || (late <= SAME_BREATH_MS && ` ${aloud(x.text)} `.includes(` ${spoken} `)));
       if (!mine) continue;
       cut = k;
       break;
     }
   }
   // NHR: a slip or two in the echo may swallow the first word of the request; words that are not in the caddy's sentence at all are given back
-  const lines = ` ${said.map((x) => tidy(x.text)).join(" ")} `;
-  while (cut > 0 && cut < words.length && !lines.includes(` ${tidy(words[cut - 1]!)} `)) cut--;
+  const lines = ` ${said.map((x) => aloud(x.text)).join(" ")} `;
+  while (cut > 0 && cut < words.length && !lines.includes(` ${aloud(words[cut - 1]!)} `)) cut--;
   const rest = words.slice(cut).join(" ");
   return cut && isScrap(rest) ? "" : rest;
 }

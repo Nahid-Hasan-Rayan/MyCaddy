@@ -4,7 +4,7 @@
 // NHR: bump a version whenever the text changes in meaning; the golfer is asked to accept again
 export const TERMS_VERSION = "2026-12-27";
 // NHR: privacy notice version, tracked apart from the terms
-export const PRIVACY_VERSION = "2026-12-27";
+export const PRIVACY_VERSION = "2026-12-28";
 // NHR: where questions, requests and complaints go
 export const CONTACT = "github.com/Nahid-Hasan-Rayan/MyCaddy/issues";
 // NHR: who makes and runs the app
@@ -167,6 +167,7 @@ const PRIVACY_EN: LegalDoc = {
       "What you tell the caddy (memory): notes you ask it to keep, simple facts such as what you like and your goals, words you teach it, questions it could not answer and the answers you teach it, what you ask most, and a written log of the latest 2,000 exchanges, so it can remember and suit you. Words only, never sound. Stored encrypted on your phone. You can see it, delete any part of it, or switch it off.",
       "Calls and messages (off by default): if you turn this on and allow it in the phone's settings, the app notes who called or wrote, in which app and when, only while a round is open. It never reads what a message says. Android gives this kind of access to all notifications at once; the app keeps calls and messages and ignores the rest. The list is stored encrypted on your phone, is never sent, is left out of exports, and is replaced by the next round. You can clear it at any time.",
       "Voice ID (optional): a small set of numbers that describes how you sound, so the caddy knows which golfer is speaking. No recording is kept.",
+      "How you say the caddy's name (optional): if you teach it, six short recordings are turned into a small set of numbers on the phone and deleted straight afterwards. The numbers are used only to notice your call, are never sent, are left out of exports, and go when you tap Forget what you learned or Delete everything.",
       "Motion sensors: only in the demo walk, to count steps and read the compass. Not stored.",
       "A photo of a paper scorecard: only when you take or choose one. It is read on your phone, never sent, and the app's copy is deleted when you close that screen. Only the scores you confirm are kept.",
     ] },
@@ -227,6 +228,7 @@ const PRIVACY_MS: LegalDoc = {
       "Apa yang anda beritahu kedi (ingatan): nota yang anda minta disimpan, fakta ringkas seperti kesukaan dan sasaran anda, perkataan yang anda ajar, apa yang paling kerap anda tanya, dan log bertulis 2,000 perbualan terkini, supaya ia ingat dan sesuai dengan anda. Perkataan sahaja, bukan bunyi. Disimpan secara tersulit di telefon anda. Anda boleh melihatnya, memadam mana-mana bahagian, atau mematikannya.",
       "Panggilan dan mesej (dimatikan secara lalai): jika anda menghidupkannya dan membenarkannya dalam tetapan telefon, aplikasi mencatat siapa yang menelefon atau menulis, dalam aplikasi mana dan bila, hanya semasa pusingan dibuka. Ia tidak pernah membaca isi mesej. Android memberi akses ini kepada semua pemberitahuan sekali gus; aplikasi menyimpan panggilan dan mesej sahaja dan mengabaikan yang lain. Senarai itu disimpan secara tersulit di telefon anda, tidak pernah dihantar, tidak dimasukkan dalam eksport, dan diganti oleh pusingan seterusnya. Anda boleh memadamnya pada bila-bila masa.",
       "ID suara (pilihan): satu set nombor kecil yang menerangkan bunyi suara anda, supaya kedi tahu pemain mana yang bercakap. Tiada rakaman disimpan.",
+      "Cara anda menyebut nama kedi (pilihan): jika anda mengajarnya, enam rakaman pendek ditukar menjadi satu set nombor kecil di telefon dan terus dipadam. Nombor itu hanya digunakan untuk mengenali panggilan anda, tidak pernah dihantar, tidak disertakan dalam eksport, dan dipadam apabila anda menekan Forget what you learned atau Padam semua.",
       "Penderia gerakan: hanya dalam jalan demo, untuk mengira langkah dan membaca kompas. Tidak disimpan.",
       "Foto kad skor kertas: hanya apabila anda mengambil atau memilihnya. Ia dibaca di telefon anda, tidak pernah dihantar, dan salinan aplikasi dipadam apabila anda menutup skrin itu. Hanya skor yang anda sahkan disimpan.",
     ] },

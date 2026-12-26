@@ -1443,7 +1443,7 @@
     "tag": "M07",
     "title": "@M07 safety by voice: flash, thunder, siren, feeling unwell",
     "file": "app/test/dialog.test.ts",
-    "line": 127
+    "line": 132
   },
   {
     "tag": "M07",
@@ -3367,177 +3367,213 @@
   },
   {
     "tag": "S02",
-    "title": "@S02 requests become commands, and the caddy's name in front is ignored",
+    "title": "@S02 asked why it talks to itself, it says what happened instead of what it is",
     "file": "app/test/dialog.test.ts",
     "line": 26
   },
   {
     "tag": "S02",
+    "title": "@S02 requests become commands, and the caddy's name in front is ignored",
+    "file": "app/test/dialog.test.ts",
+    "line": 31
+  },
+  {
+    "tag": "S02",
     "title": "@S02 a follow-up about another club keeps the topic",
     "file": "app/test/dialog.test.ts",
-    "line": 34
+    "line": 39
   },
   {
     "tag": "S02",
     "title": "@S02 a score is read back and saved only after a yes",
     "file": "app/test/dialog.test.ts",
-    "line": 42
+    "line": 47
   },
   {
     "tag": "S02",
     "title": "@S02 no cancels, and a new number corrects the read-back before saving",
     "file": "app/test/dialog.test.ts",
-    "line": 50
+    "line": 55
   },
   {
     "tag": "S02",
     "title": "@S02 golf words become strokes from the hole's par",
     "file": "app/test/dialog.test.ts",
-    "line": 59
+    "line": 64
   },
   {
     "tag": "S02",
     "title": "@S02 with several golfers and no voice match, a bare number asks who it is for",
     "file": "app/test/dialog.test.ts",
-    "line": 68
+    "line": 73
   },
   {
     "tag": "S02",
     "title": "@S02 a trusted voice match decides who said the score; a weak one does not",
     "file": "app/test/dialog.test.ts",
-    "line": 76
+    "line": 81
   },
   {
     "tag": "S02",
     "title": "@S02 a name said aloud always beats the voice match",
     "file": "app/test/dialog.test.ts",
-    "line": 86
+    "line": 91
   },
   {
     "tag": "S02",
     "title": "@S02 unknown names are never saved",
     "file": "app/test/dialog.test.ts",
-    "line": 91
+    "line": 96
   },
   {
     "tag": "S02",
     "title": "@S02 a request with a number in it is never taken as a score",
     "file": "app/test/dialog.test.ts",
-    "line": 98
+    "line": 103
   },
   {
     "tag": "S02",
     "title": "@S02 the whole app can be driven by voice",
     "file": "app/test/dialog.test.ts",
-    "line": 104
+    "line": 109
   },
   {
     "tag": "S02",
     "title": "@S02 ending a round asks first; repeat says the last answer again",
     "file": "app/test/dialog.test.ts",
-    "line": 137
+    "line": 142
   },
   {
     "tag": "S02",
     "title": "@S02 thanks ends the conversation and clears its memory",
     "file": "app/test/dialog.test.ts",
-    "line": 145
+    "line": 150
   },
   {
     "tag": "S02",
     "title": "@S02 the help list covers voice, navigation, safety and the demo",
     "file": "app/test/dialog.test.ts",
-    "line": 161
+    "line": 166
   },
   {
     "tag": "S02",
     "title": "@S02 the two answers it gave itself on the phone on 25 December are dropped",
     "file": "app/test/echo.test.ts",
-    "line": 17
+    "line": 18
   },
   {
     "tag": "S02",
     "title": "@S02 any tail of any line it can say is dropped, also with letters misheard",
     "file": "app/test/echo.test.ts",
-    "line": 22
+    "line": 23
   },
   {
     "tag": "S02",
     "title": "@S02 what the golfer says straight after the echo is kept",
     "file": "app/test/echo.test.ts",
-    "line": 40
+    "line": 41
   },
   {
     "tag": "S02",
     "title": "@S02 the golfer's own words are never dropped: other words, later words, and answers",
     "file": "app/test/echo.test.ts",
-    "line": 45
+    "line": 46
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a line is compared as it is said, not as it is written: the two answers of 26 December are dropped",
+    "file": "app/test/echo.test.ts",
+    "line": 54
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a short answer after a breath is the golfer's, also when the caddy used the same word",
+    "file": "app/test/echo.test.ts",
+    "line": 65
   },
   {
     "tag": "S02",
     "title": "@S02 slips counts the fewest wrong letters anywhere in the line",
     "file": "app/test/echo.test.ts",
-    "line": 53
+    "line": 73
   },
   {
     "tag": "S02",
     "title": "@S02 while sound comes in, however quiet the room, nothing is touched",
     "file": "app/test/echo.test.ts",
-    "line": 66
+    "line": 86
   },
   {
     "tag": "S02",
     "title": "@S02 a dead microphone is opened again within five seconds, then the engine is restarted, and it never gives up",
     "file": "app/test/echo.test.ts",
-    "line": 70
+    "line": 90
   },
   {
     "tag": "S02",
     "title": "@S02 perfect silence is a dead microphone, not a quiet room",
     "file": "app/test/echo.test.ts",
-    "line": 87
+    "line": 107
   },
   {
     "tag": "S02",
     "title": "@S02 it leaves the microphone alone while the caddy talks, thinks, or is not meant to listen",
     "file": "app/test/echo.test.ts",
-    "line": 92
+    "line": 112
   },
   {
     "tag": "S02",
     "title": "@S02 an answer that never comes is given up, and a slow engine gets time to load",
     "file": "app/test/echo.test.ts",
-    "line": 98
+    "line": 118
   },
   {
     "tag": "S02",
     "title": "@S02 a false alarm goes on from the same place and finishes once",
     "file": "app/test/echo.test.ts",
-    "line": 115
+    "line": 135
   },
   {
     "tag": "S02",
     "title": "@S02 a held sentence that nobody comes back to is given up, and a voice that cannot be held says so",
     "file": "app/test/echo.test.ts",
-    "line": 126
+    "line": 146
   },
   {
     "tag": "S02",
     "title": "@S02 the player is paused before it is let go, because letting go alone does not stop the sound",
     "file": "app/test/echo.test.ts",
-    "line": 139
+    "line": 159
   },
   {
     "tag": "S02",
     "title": "@S02 a good phone passes, and each fault is named",
     "file": "app/test/echo.test.ts",
-    "line": 164
+    "line": 184
   },
   {
     "tag": "S02",
     "title": "@S02 both test lines are in the caddy's own recordings",
     "file": "app/test/echo.test.ts",
-    "line": 171
+    "line": 191
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 six recordings are learned from, and every one is deleted",
+    "file": "app/test/echo.test.ts",
+    "line": 217
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a silent turn is asked again, and too many end it with nothing learned",
+    "file": "app/test/echo.test.ts",
+    "line": 224
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 words that do not fit together, or a failure, change nothing and still leave no recording",
+    "file": "app/test/echo.test.ts",
+    "line": 230
   },
   {
     "tag": "S02",
@@ -4293,7 +4329,7 @@
     "tag": "S05",
     "title": "@S05 the main requests work in Malay",
     "file": "app/test/dialog.test.ts",
-    "line": 151
+    "line": 156
   },
   {
     "tag": "S05",

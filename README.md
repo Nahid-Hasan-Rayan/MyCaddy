@@ -6,8 +6,8 @@
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-757%20passing-0a5a45">
-  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-142%2F142-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-763%20passing-0a5a45">
+  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-146%2F146-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
   <img alt="Offline first" src="https://img.shields.io/badge/offline-first-ff5a4a">
@@ -247,6 +247,13 @@ flowchart LR
 - **A calm voice of its own**, recorded ahead and played offline. Names, taught answers and Malay use the clearest offline voice on the phone.
 - How it works, how it was measured, and its limits: [docs/LEARNING.md](docs/LEARNING.md).
 
+**New in v0.20.1: it learns your voice**
+
+- **Teach it.** Me, Teach and test "Hey Mango", Start. Say the name six times. The phone learns how you say it, keeps only numbers and deletes the sound. In the test, calls caught went from 89% to 95%.
+- **It no longer answers "metres".** What it hears is compared with what the loudspeaker said, "three hundred and fifty eight metres", and not with what the screen shows, "358 m".
+- **A microphone that mends itself.** One microphone stays open on a thread of its own. Silence, a hang or an error is noticed within about a second and another one is opened.
+- **Restart answers in a few seconds** and tells the truth: listening again, only silence, or another app has the microphone.
+
 **New in v0.20.0: play with others, and read a paper card**
 
 - **The lobby.** See how many groups are playing, how many are getting ready, and which are looking for a player. Ask to join; the organiser decides. Try "Is any group looking for a player?" or "Find us another player".
@@ -428,13 +435,13 @@ The demo walk maps a real walk onto the real hole. With $L$ the hole length and 
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 757 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 763 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never saves a score without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
 | No voice recording is kept | every enrolment and identification clip deleted after measuring | 0 left | `app/test/voiceId.test.ts` |
 | Compass walk turns with the golfer | turning right moves you off the line, turning round walks you back | all pass | `app/test/fieldWalk.test.ts` |
-| Tests catch real mistakes | 142 planted bugs (mutation testing), 81 of them in app code | 142 caught; before tests were written for them, 10 of the last 19 were | `npm run quality:mutate`, `docs/evidence/planted-bugs.md` |
+| Tests catch real mistakes | 146 planted bugs (mutation testing), 85 of them in app code | 146 caught; before tests were written for them, 10 of the last 19 were | `npm run quality:mutate`, `docs/evidence/planted-bugs.md` |
 | No invented numbers | 500 fuzzed model replies through the number guard | 0 got through | `tools/fuzz` |
 | No message leaks past the rules | every message type × mode × device flag | 0 leaks | `engine/test/rules.audit.test.ts` |
 | No lost scores in a group | 4 simulated phones, a dropped phone and a relay restart, against the real relay | 0 lost | `app/test/lobby.e2e.test.ts` |

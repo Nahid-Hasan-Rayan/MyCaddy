@@ -170,6 +170,8 @@ interface Api {
   allClear(): void;
   demoScene(kind: "storm" | "heat" | "sunset" | "battery"): void;
   shareText(text: string): Promise<void>;
+  // NHR: deletes a recording this app made
+  dropSound(uri: string): void;
   wipe(): Promise<void>;
   // NHR: what the golfer has told the caddy; learn changes it and saves it in one step
   memory: Memory;
@@ -705,6 +707,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     await lobby.leave();
     await ports.store.wipe();
     voiceId.forget();
+    ports.recognizer?.unteach?.();
     putSettings(readSettings({}));
     putRound(null);
     putEvents([]);
@@ -774,7 +777,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, simulated: !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, amendPast, board, camera: ports.camera, endRound, logShot, forgetHole, logPractice, answerRecall, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, saveCheckIn, dropCheckIn, setDemoData, speak, stopSpeaking, hush, holdSpeaking: voice.hold, carryOn: voice.carryOn, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, saveCheckIn, dropCheckIn, setDemoData, speak, stopSpeaking, hush, holdSpeaking: voice.hold, carryOn: voice.carryOn, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, wipe, shareText: (t: string) => ports.share.text(t), dropSound: (u: string) => ports.audio?.remove(u),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
