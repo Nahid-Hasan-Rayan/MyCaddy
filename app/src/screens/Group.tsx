@@ -168,6 +168,7 @@ function Begin() {
         </View>
       ) : <Small style={{ marginTop: 8 }}>Up to four phones share one scorecard. You send the code, and let each person in.</Small>}
       <Button style={{ marginTop: 14 }} title={open ? (l.room ? `Open with ${l.room} ${l.room === 1 ? "place" : "places"}` : "No places left to offer") : "Start with a code"} disabled={!ok || (open && (!adult || !l.room))} onPress={() => start(open ? l.listing() : null)} />
+      {!ok ? <Small style={{ marginTop: 6 }}>Switch on sharing above first. It is off until you agree.</Small> : open && !adult ? <Small style={{ marginTop: 6 }}>Switch on "I am 18 or over" to open a group to strangers.</Small> : null}
       <H3>Join friends</H3>
       <TextInput accessibilityLabel="Group code or invite link" autoCapitalize="characters" placeholder="Code, for example ABC 234" placeholderTextColor={field.placeholderTextColor} value={code} onChangeText={setCode} style={field.style} />
       <Button style={{ marginTop: 10 }} kind="alt" title="Join" disabled={!ok || !parseInvite(code)} onPress={() => { const c = parseInvite(code); if (c) void app.lobby.join(c, name); }} />

@@ -3,6 +3,8 @@
 package my.nhr.ears
 
 import android.content.Context
+import android.os.Build
+import android.os.PowerManager
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -91,6 +93,17 @@ class EarsModule : Module() {
 
     Function("mic") { Mic.about() }
 
+    // NHR: the file the caddy speaks from, or nothing when it is silent or on hold
+    Function("playing") { file: String -> if (file.isEmpty()) Playing.stop() else Playing.start(file) }
+
+    // NHR: how warm the phone itself says it is: 0 is cool, 2 and more means that apps should do less; -1 when it cannot say
+    Function("warmth") {
+      if (Build.VERSION.SDK_INT < 29) -1 else (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.currentThermalStatus ?: -1
+    }
+
+    // NHR: a warm phone looks for thunder less often
+    Function("ease") { on: Boolean -> Sky.easy = on }
+
     // NHR: learns the golfer's own way of saying the name from a few recordings; gives how sure it now is of each, or an empty list when they do not fit together
     AsyncFunction("teach") { files: List<String> -> Mine.learn(context, files) }
     Function("taught") { Mine.exists(context) }
@@ -105,6 +118,7 @@ class EarsModule : Module() {
     OnDestroy {
       now?.stop(false)
       now = null
+      Playing.stop()
       Sky.close()
       Mic.drop()
     }

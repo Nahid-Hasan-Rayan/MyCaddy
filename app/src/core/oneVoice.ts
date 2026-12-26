@@ -38,9 +38,7 @@ export function hearSpeaker(inner: Speaker): HeardSpeaker {
     line: () => line,
     get rate() { return inner.rate; },
     set rate(v) { inner.rate = v; },
-    get calm() { return inner.calm; },
-    set calm(v) { inner.calm = v; },
-    prepare: () => inner.prepare?.(),
+    prepare: (lang) => inner.prepare?.(lang),
     say(text, lang, done) {
       const mine = turn.next();
       settle?.();
@@ -81,8 +79,7 @@ export function hearSpeaker(inner: Speaker): HeardSpeaker {
       arm?.(talkLimit(line, inner.rate));
       inner.resume?.();
     },
-    hush: (ms) => inner.hush?.(ms),
-    like: (text) => inner.like?.(text) ?? null,
+    like: (text, lang) => inner.like?.(text, lang) ?? null,
     stop() {
       inner.stop();
       settle?.();

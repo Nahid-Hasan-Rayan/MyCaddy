@@ -505,12 +505,6 @@
   },
   {
     "tag": "C5",
-    "title": "@C5 a phone voice that needs the internet is never chosen",
-    "file": "app/test/brain.test.ts",
-    "line": 247
-  },
-  {
-    "tag": "C5",
     "title": "@C5 says so when something may have changed, instead of giving old news",
     "file": "app/test/gauntlet.test.ts",
     "line": 31
@@ -526,6 +520,12 @@
     "title": "@C5 are off until agreed to, and an empty one is a skip",
     "file": "app/test/history.test.ts",
     "line": 62
+  },
+  {
+    "tag": "C5",
+    "title": "@C5 private words are not shown a second time in full",
+    "file": "app/test/keep.test.ts",
+    "line": 93
   },
   {
     "tag": "C5",
@@ -1141,6 +1141,24 @@
   },
   {
     "tag": "M03",
+    "title": "@M03 everything that was said is shown, newest first, once, with a mark for each day",
+    "file": "app/test/keep.test.ts",
+    "line": 86
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 two thousand exchanges are put together quickly",
+    "file": "app/test/keep.test.ts",
+    "line": 97
+  },
+  {
+    "tag": "M03",
+    "title": "@M03 memory is on by default",
+    "file": "app/test/keep.test.ts",
+    "line": 102
+  },
+  {
+    "tag": "M03",
     "title": "@M03 the lowest score alone takes the hole, a tie carries over, worked out by hand",
     "file": "app/test/leaders.test.ts",
     "line": 15
@@ -1339,6 +1357,18 @@
   },
   {
     "tag": "M06",
+    "title": "@M06 nothing in the app can speak with the phone's own voice",
+    "file": "app/test/keep.test.ts",
+    "line": 26
+  },
+  {
+    "tag": "M06",
+    "title": "@M06 a name it cannot say is left out, a number never is, and what is lost is on the screen",
+    "file": "app/test/keep.test.ts",
+    "line": 33
+  },
+  {
+    "tag": "M06",
     "title": "@M06 with nothing in the way it takes enough club and aims at the pin",
     "file": "app/test/shot.test.ts",
     "line": 36
@@ -1486,6 +1516,18 @@
     "title": "@M07 on an iPhone the newest sheet is on top, and a safety alert is above every sheet",
     "file": "app/test/ownEars.test.ts",
     "line": 85
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 a call for help opens the emergency page however it was written",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 18
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 feeling unwell is never a note or a joke",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 23
   },
   {
     "tag": "M07",
@@ -2170,6 +2212,18 @@
     "title": "@M10 the sample golfer's cards add up to the scores shown",
     "file": "app/test/history.test.ts",
     "line": 53
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 warm starts at once and ends only when it is cool again",
+    "file": "app/test/keep.test.ts",
+    "line": 106
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 the screen rests only when nobody touches it, nothing is open and no warning is up",
+    "file": "app/test/keep.test.ts",
+    "line": 110
   },
   {
     "tag": "M10",
@@ -4293,7 +4347,49 @@
     "tag": "S02",
     "title": "@S02 what the golfer cuts in with is told apart from the caddy's own words",
     "file": "app/test/ownEars.test.ts",
-    "line": 103
+    "line": 102
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a yes in the words of the question counts, and only while the question is open",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 28
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 how long, what score, how far and how to use it",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 40
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the voice changes in every wording",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 57
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 par, a rangefinder, the rules and the maker are answered",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 62
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a request is never kept as the answer to an earlier question, and a real answer still is",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 73
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 what was only half heard is asked again, and never offered as a score",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 83
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 our conversation opens the log instead of becoming a note",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 96
   },
   {
     "tag": "S02",
@@ -4759,9 +4855,51 @@
   },
   {
     "tag": "S05",
+    "title": "@S05 Malay is spoken in the same voice: numbers, clubs, scores and every golf answer",
+    "file": "app/test/keep.test.ts",
+    "line": 47
+  },
+  {
+    "tag": "S05",
+    "title": "@S05 the language changes both ways, in either language",
+    "file": "app/test/keep.test.ts",
+    "line": 56
+  },
+  {
+    "tag": "S05",
+    "title": "@S05 golf questions in Malay get Malay answers, and warnings still come first",
+    "file": "app/test/keep.test.ts",
+    "line": 63
+  },
+  {
+    "tag": "S05",
+    "title": "@S05 rounds, groups and the restart can be asked for in Malay",
+    "file": "app/test/keep.test.ts",
+    "line": 77
+  },
+  {
+    "tag": "S05",
+    "title": "@S05 answers in Malay too, and says all of it in its own voice in English",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 102
+  },
+  {
+    "tag": "S05",
     "title": "@S05 fixed wording exists in Malay for every kind",
     "file": "server/ai-proxy/test/word.test.ts",
     "line": 70
+  },
+  {
+    "tag": "S06",
+    "title": "@S06 there is a picture for every moment, close together at the strike, and the path follows the same poses",
+    "file": "app/test/keep.test.ts",
+    "line": 119
+  },
+  {
+    "tag": "S06",
+    "title": "@S06 the simulator and the rehearsal open by voice, misheard or not",
+    "file": "app/test/plainAsk.test.ts",
+    "line": 51
   },
   {
     "tag": "S06",

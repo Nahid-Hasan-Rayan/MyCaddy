@@ -1,55 +1,70 @@
 // NHR - Nahid Hasan Rayan
-// calmVoice.ts: plays the caddy's own recorded voice from one sound file on the phone; nothing is fetched and nothing is sent
+// calmVoice.ts: plays the caddy's one voice, in English and Malay, from sound files on the phone; nothing is fetched and nothing is sent
 import { Asset } from "expo-asset";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
-import { ownLike, planVoice, type VoiceIndex } from "../core/voicePack";
+import { ownLike, planSpoken, planVoice, type VoiceIndex, type VoiceLang } from "../core/voicePack";
+import { playingNow } from "./ears";
 
 const FILES = 4;
 const START_MS = 2500;
 
-// NHR: joins the pieces of a reply into one small file and plays it; say returns false when the reply must use the phone's voice
+interface Pack {
+  index: VoiceIndex;
+  file: File | null;
+}
+
+// NHR: joins the pieces of a reply into one small file and plays it; it is the only voice the app has
 export class CalmVoice {
-  private index: VoiceIndex | null = null;
-  private pack: File | null = null;
+  private packs: Partial<Record<VoiceLang, Pack>> = {};
   private player: AudioPlayer | null = null;
   private turn = 0;
   private file = 0;
-  private broken = false;
-  private soft: ReturnType<typeof setTimeout> | undefined;
+  private ready = false;
+  private uri = "";
+  private plain = true;
 
-  // NHR: the sound file is copied out of the app once, the first time it is needed
-  private async open(): Promise<File> {
-    if (this.pack?.exists) return this.pack;
-    const a = Asset.fromModule(require("../../assets/voice/calm.bin"));
+  private pack(lang: VoiceLang): Pack {
+    return (this.packs[lang] ??= { index: (lang === "ms" ? require("../voice/calm-ms.json") : require("../voice/calm.json")) as VoiceIndex, file: null });
+  }
+
+  // NHR: Malay has fewer pieces; an answer that exists only in English is said in English, by the same voice
+  private best(text: string, lang: VoiceLang): VoiceLang {
+    return lang === "ms" && !planVoice(text, this.pack("ms").index, "ms") && planVoice(text, this.pack("en").index) ? "en" : lang;
+  }
+
+  // NHR: a sound file is copied out of the app once, the first time its language is needed
+  private async open(lang: VoiceLang): Promise<File> {
+    const pack = this.pack(lang);
+    if (pack.file?.exists) return pack.file;
+    const a = Asset.fromModule(lang === "ms" ? require("../../assets/voice/calm-ms.bin") : require("../../assets/voice/calm.bin"));
     await a.downloadAsync();
     if (!a.localUri) throw new Error("voice file missing");
-    await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers" });
-    return (this.pack = new File(a.localUri));
+    if (!this.ready) await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers" });
+    this.ready = true;
+    return (pack.file = new File(a.localUri));
   }
 
   // NHR: get the file ready ahead of the first reply
-  prepare(): void {
-    void this.open().catch(() => (this.broken = true));
-  }
-
-  // NHR: whether every word of a reply was recorded
-  knows(text: string): boolean {
-    return !this.broken && !!planVoice(text, (this.index ??= require("../voice/calm.json") as VoiceIndex));
+  prepare(lang: VoiceLang): void {
+    void this.open(lang).catch(() => {});
   }
 
   // NHR: how much these recordings themselves sound like "stop" and like the name, from 0 to 99
-  like(text: string): [number, number] | null {
-    return this.broken ? null : ownLike(text, (this.index ??= require("../voice/calm.json") as VoiceIndex));
+  like(text: string, lang: VoiceLang): [number, number] | null {
+    const l = this.best(text, lang);
+    return ownLike(text, this.pack(l).index, l);
   }
 
-  // NHR: play a reply; failed is called when the sound cannot be played, so the phone's voice can take over
-  async say(text: string, rate: number, done: () => void, failed: () => void): Promise<void> {
+  // NHR: play a reply; done is always called, also when nothing could be played, and then the words are on the screen
+  async say(text: string, lang: VoiceLang, rate: number, done: () => void): Promise<void> {
     const mine = ++this.turn;
     try {
-      const index = (this.index ??= require("../voice/calm.json") as VoiceIndex);
-      const plan = planVoice(text, index)!;
-      const pack = await this.open();
+      const l = this.best(text, lang);
+      const { index } = this.pack(l);
+      const { plan } = planSpoken(text, index, l);
+      if (!plan.length) return done();
+      const pack = await this.open(l);
       const from = pack.open();
       const parts: Uint8Array[] = [];
       try {
@@ -69,42 +84,37 @@ export class CalmVoice {
       out.create();
       out.write(all);
       this.silence();
-      const player = (this.player = createAudioPlayer({ uri: out.uri }, { updateInterval: 200 }));
-      player.shouldCorrectPitch = true;
-      player.setPlaybackRate(rate);
-      // NHR: a phone that cannot play the file must not leave the caddy silent, so the phone's voice takes over from then on
+      const player = (this.player = createAudioPlayer({ uri: out.uri }, { updateInterval: 250 }));
+      this.uri = out.uri;
+      this.plain = rate === 1;
+      if (!this.plain) {
+        player.shouldCorrectPitch = true;
+        player.setPlaybackRate(rate);
+      }
       let started = false;
       player.addListener("playbackStatusUpdate", (s) => {
         started ||= s.didJustFinish || s.currentTime > 0;
-        if (s.didJustFinish) done();
+        if (!s.didJustFinish) return;
+        if (mine === this.turn) playingNow("");
+        done();
       });
       setTimeout(() => {
         if (started || mine !== this.turn) return;
-        this.broken = true;
         this.stop();
-        failed();
+        done();
       }, START_MS);
+      // NHR: the ears are told which sound is played, so they can take it out of the microphone
+      playingNow(this.plain ? out.uri : "");
       player.play();
     } catch {
-      this.broken = true;
-      failed();
+      done();
     }
-  }
-
-  // NHR: speak softly for a moment, because the golfer seems to be saying something
-  hush(ms: number): void {
-    const p = this.player;
-    if (!p) return;
-    p.volume = 0.3;
-    clearTimeout(this.soft);
-    this.soft = setTimeout(() => {
-      try { p.volume = 1; } catch { /* that player is gone already */ }
-    }, ms);
   }
 
   // NHR: hold the sentence where it is, because the golfer may have called; false when nothing is being played
   pause(): boolean {
     if (!this.player?.playing) return false;
+    playingNow("");
     this.player.pause();
     return true;
   }
@@ -112,7 +122,7 @@ export class CalmVoice {
   // NHR: go on from the same place
   resume(): void {
     if (!this.player) return;
-    this.player.volume = 1;
+    playingNow(this.plain ? this.uri : "");
     this.player.play();
   }
 
@@ -121,7 +131,7 @@ export class CalmVoice {
     const p = this.player;
     this.player = null;
     if (!p) return;
-    clearTimeout(this.soft);
+    playingNow("");
     try {
       p.volume = 0;
       p.pause();

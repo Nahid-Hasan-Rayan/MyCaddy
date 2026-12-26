@@ -2,6 +2,36 @@
 
 MyCaddy, by Nahid Hasan Rayan. Newest first.
 
+## v0.23.0: one voice, a cooler phone, and nothing forgotten
+
+Two days on a Galaxy M62, and what they showed.
+
+**The voice**
+- **One calm voice, always.** The phone's own voices are gone from the app. A name that was never recorded is left out, a sentence that would lose its number is not said, and the words are on the screen.
+- **It no longer goes faint in the middle of a sentence.** The caddy lowered its own voice whenever it thought it might have been called, and its own voice was setting that off.
+- **It hears "stop" while it talks.** The app knows which sound it is playing, so it takes that sound out of the microphone. In simulated rooms "stop" is heard on the first try about twice as often as before.
+- **English and Malay, back and forth, in the same voice.** "Speak Malay", "cakap bahasa Inggeris". More than a hundred golf answers now exist in Malay.
+
+**The conversation**
+- **Nothing is lost when you scroll up.** The whole conversation is there, by day, kept encrypted on the phone until you delete it.
+- A quieter screen: three quick questions, one line to type in, and nothing else in the way.
+
+**A cooler phone**
+- **A dark resting screen.** After 45 seconds without a touch: black, with the distance and the time. The caddy goes on listening.
+- The microphone's rings rest while it only listens, and the app does less when the phone says that it is getting warm.
+
+**Looks**
+- The swing is now a lit, solid golfer at tour tempo, with motion blur. The ball trail is one smooth ribbon over a fuller landscape.
+- Warmer colours, softer shapes, and terms you can take in at a glance.
+
+**From the first phone test**
+- **"Call triple nine" opens the emergency page,** with the call buttons at the top, also when it is written as "called triple nine", "nine nine nine", "one one two" or "call people now".
+- **"I don't feel good" is taken seriously.** It was kept as a note.
+- **"Turn it on?" "Turn it on."** A yes in the question's own words now counts.
+- **New answers:** how long you have been playing, what score to aim for, the rules in short, what par means, and how to use the app.
+- **Shot Lab and rehearsal by voice,** also when they are misheard. During a round it says why they are locked.
+- **Half-heard words are not guessed at.** "One" alone is no longer offered as a hole in one, and "top" is "stop".
+
 ## v0.22.0: a twin you can practise with
 
 - **Shot Lab.** A ball flight worked out from gravity, drag, spin and wind, shown as a television tracer with live numbers, or from the side and from above. Ten shots to try, five dials for the swing, and wind, temperature, ground and lie.

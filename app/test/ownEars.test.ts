@@ -90,14 +90,13 @@ describe("the app's own ears", () => {
   it("@S02 words written down before the name was known by its sound are told apart from words for the caddy", () => {
     const { e, ears } = engine();
     const l: string[] = [];
-    ownListen(ears, { ...hear().on, heard: (h) => l.push(`heard:${h.alternatives[0]}`), aside: (h) => l.push(`${h.final ? "end" : "part"}:${h.alternatives[0]}`), maybe: () => l.push("maybe") }, { continuous: true, how: "guard" });
+    ownListen(ears, { ...hear().on, heard: (h) => l.push(`heard:${h.alternatives[0]}`), aside: (h) => l.push(`${h.final ? "end" : "part"}:${h.alternatives[0]}`) }, { continuous: true, how: "guard" });
     e.tell("open");
     e.tell("best", "stop", 0.31);
-    e.tell("maybe");
     e.tell("aside", "one hundred and");
     e.tell("asideEnd", "one hundred and fifty stop");
     e.tell("final", "how far");
-    expect(l).toEqual(["maybe", "part:one hundred and", "end:one hundred and fifty stop", "heard:how far"]);
+    expect(l).toEqual(["part:one hundred and", "end:one hundred and fifty stop", "heard:how far"]);
     expect(lastListen()).toMatchObject({ mode: "guard", stop: 0.31, asides: 1 });
   });
   it("@S02 what the golfer cuts in with is told apart from the caddy's own words", () => {

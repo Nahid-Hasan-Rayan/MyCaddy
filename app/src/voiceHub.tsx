@@ -52,13 +52,23 @@ interface Hub {
   // NHR: a finished hole with no score: asked about now, or added to the answer being given
   due: Signal<number | null>;
   tail: { current: number | null };
+  // NHR: the one number the resting screen shows, or null when there is none
+  glance: Signal<Glance | null>;
   // NHR: counts up when waiting for the name should start again
   nudge: Signal<number>;
 }
 
+// NHR: a hole and a distance at a glance
+export interface Glance {
+  top: string;
+  big: string;
+  small: string;
+}
+// NHR: what the caddy is doing
+export type VoicePhase = "idle" | "listening" | "thinking" | "speaking" | "unavailable";
 // NHR: what the microphone session is doing, for the bar at the bottom of the screen
 export interface SessionStatus {
-  phase: "idle" | "listening" | "thinking" | "speaking" | "unavailable";
+  phase: VoicePhase;
   line: string;
 }
 
@@ -112,6 +122,7 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const words = useRef(signal("")).current;
   const due = useRef(signal<number | null>(null)).current;
   const tail = useRef<number | null>(null);
+  const glance = useRef(signal<Glance | null>(null)).current;
   const [seed, setSeed] = useState<{ text: string; n: number; typed: boolean } | null>(null);
 
   const register = useCallback((h: Handlers, priority = 1) => {
@@ -149,6 +160,6 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
     setLive(true);
   }, []);
 
-  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith, live, setLive, wake, hold, setHold, status, setStatus: status.set, waiting, nudge, words, due, tail }), [register, run, has, view, requestView, open, seed, openWith, live, wake, hold]);
+  const value = useMemo(() => ({ register, run, has, view, requestView, open, setOpen, seed, openWith, live, setLive, wake, hold, setHold, status, setStatus: status.set, waiting, nudge, words, due, tail, glance }), [register, run, has, view, requestView, open, seed, openWith, live, wake, hold]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

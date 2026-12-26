@@ -22,7 +22,7 @@ private const val ZEROS = 15
 // NHR: mic; listeners come and go, and never wait for the phone's sound system
 object Mic {
   // NHR: one listener's share of the sound
-  class Tap(val call: Boolean) {
+  class Tap(val call: Boolean, val over: Boolean = false) {
     internal val blocks = LinkedBlockingQueue<ShortArray>()
     // NHR: the next 80 ms, or null when none came in time
     fun next(ms: Long): ShortArray? = blocks.poll(ms, TimeUnit.MILLISECONDS)
@@ -49,8 +49,8 @@ object Mic {
 
   // NHR: start to listen; what was said since the last listener left comes first
   @Synchronized
-  fun claim(call: Boolean): Tap {
-    val t = Tap(call)
+  fun claim(call: Boolean, over: Boolean = false): Tap {
+    val t = Tap(call, over)
     val p = pump
     if (p != null && p.call != (call && !steady)) {
       held.clear()
@@ -72,14 +72,14 @@ object Mic {
     if (tap !== t) return
     tap = null
     held.clear()
-    if (keep && !t.call) while (t.blocks.isNotEmpty()) t.blocks.poll()?.let { hold(it) }
+    if (keep && !t.call && !t.over) while (t.blocks.isNotEmpty()) t.blocks.poll()?.let { hold(it) }
     freeAt = System.currentTimeMillis() + if (keep) HOLD_MS else 0
     if (!keep) return shut()
     // NHR: the caddy has just stopped talking: the usual microphone opens now, so it is ready when the golfer answers; the last of the caddy's voice is not kept
     if (pump?.call == true) {
       renew()
       after = true
-    }
+    } else if (t.over) after = true
   }
 
   // NHR: closes at once when nobody listens
@@ -125,7 +125,7 @@ object Mic {
     open = true
     val t = tap
     // NHR: thunder and sirens are listened for in the same sound, except while the caddy itself speaks
-    if (t?.call == true || p.call) Sky.clear() else Sky.hear(x)
+    if (t?.over == true || t?.call == true || p.call) Sky.clear() else Sky.hear(x)
     if (t == null) return hold(x)
     if (t.blocks.size > 60) t.blocks.poll()
     t.blocks.add(x)

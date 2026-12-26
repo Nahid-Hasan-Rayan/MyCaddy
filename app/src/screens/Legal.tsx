@@ -5,23 +5,35 @@ import { useOnTop } from "../ui/onTop";
 import { Modal, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../state";
-import { Button, H1, H3, IconButton, Row, Screen, Small, T, Toggle, Track, useLook, Credit } from "../ui/kit";
+import { Button, H1, IconButton, Num, Row, Screen, Small, T, Toggle, Track, useLook, Credit } from "../ui/kit";
+import { Icon } from "../ui/icons";
+import { radius } from "../ui/theme";
 import { acceptNow, legalDoc, legalText, type LegalKind, type LegalLang } from "../core/legal";
 
 // NHR: the document body, shared by the reader and the gate
 function Body({ kind, lang }: { kind: LegalKind; lang: LegalLang }) {
+  const { p } = useLook();
   const d = legalDoc(kind, lang);
   return (
     <>
       <H1>{d.title}</H1>
       <Small>{lang === "ms" ? `Versi ${d.version}` : `Version ${d.version}`}</Small>
-      <T style={{ marginTop: 12 }}>{d.intro}</T>
-      {d.sections.map((s) => (
-        <View key={s.h}>
-          <H3>{s.h}</H3>
-          {s.p.map((x, i) => <T key={i} muted style={{ marginBottom: 8 }}>{x}</T>)}
-        </View>
-      ))}
+      <View style={{ marginTop: 18, padding: 18, borderRadius: radius.md, backgroundColor: p.accent }}>
+        <T size={13} weight="700" color={p.onAccent} style={{ opacity: 0.85, marginBottom: 6 }}>{lang === "ms" ? "Secara ringkas" : "At a glance"}</T>
+        {d.glance.map((x) => (
+          <Row key={x} gap={12} style={{ alignItems: "flex-start", paddingVertical: 7 }}><Icon name="check" size={18} color={p.onAccent} width={2.6} /><T size={16} weight="600" color={p.onAccent} style={{ flex: 1 }}>{x}</T></Row>
+        ))}
+      </View>
+      <T muted style={{ marginTop: 18, marginBottom: 6 }}>{d.intro}</T>
+      {d.sections.map((s) => {
+        const [, n, title] = /^(\d+)\. (.+)$/.exec(s.h) ?? [];
+        return (
+          <View key={s.h} style={{ marginTop: 12, padding: 18, borderRadius: radius.md, backgroundColor: p.surface }}>
+            <Row gap={12} style={{ marginBottom: 8, alignItems: "baseline" }}><Num size={20} color={p.accent}>{n ?? ""}</Num><T size={18} weight="800" tight style={{ flex: 1 }}>{title ?? s.h}</T></Row>
+            {s.p.map((x, i) => <T key={i} size={15.5} muted style={{ marginTop: i ? 10 : 0 }}>{x}</T>)}
+          </View>
+        );
+      })}
     </>
   );
 }

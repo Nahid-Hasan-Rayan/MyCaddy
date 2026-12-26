@@ -63,11 +63,26 @@ The four clubs nearest to the distance are weighed. Cost in strokes = average mi
 
 ## The voice
 
-A blend of three stock voices of Kokoro 82M (Apache 2.0), recorded ahead of time and kept in the app as one file. It copies no real person. Replies are joined from recorded pieces, so nothing is computed on the phone. A reply with a word that was never recorded, such as a name or a taught answer, uses the clearest voice installed on the phone instead, and never one that needs the internet. Malay always uses the phone's voice.
+One voice, for everything: a blend of three stock voices of Kokoro 82M (Apache 2.0), recorded ahead of time and kept in the app as two files, one for English and one for Malay. It copies no real person. Replies are joined from recorded pieces, so nothing is computed on the phone.
+
+The phone's own voices are not used at all, because a change of voice in the middle of a round is worse than a word left out. So a name that was never recorded is skipped, a sentence that would lose its number or its sense is not said, and the caddy adds "the rest is on your screen". Kokoro has no Malay of its own. The sounds of each word come from the Malay rules of eSpeak NG, which gives a clear voice with a light accent. No Malay speaker has checked it yet.
+
+### Being heard while it talks
+
+The app knows which sound it is playing. `Echo.kt` finds that sound in the microphone by sliding one along the other, learns how the room carries it, and takes it out (a frequency-domain Kalman filter, with a second step for what the loudspeaker distorts). "Stop" is then listened for in what is left. Measured in 240 simulated cases, 60 sentences at four loudness levels, with a distorting loudspeaker, a room and noise:
+
+| Golfer's voice against the caddy's, at the microphone | "Stop" heard before | Heard now |
+|---|---|---|
+| 12 dB quieter | 23% | 55% |
+| 6 dB quieter | 28% | 75% |
+| as loud | 38% | 83% |
+| 6 dB louder | 53% | 83% |
+
+It stopped by itself in 0 to 6% of the sentences (5% before), and took its own voice for its name in 1 to 8% (6% before). These are simulations; a real phone in a real hand has not been measured. When the played sound cannot be found, nothing is changed. The settings were chosen on the same cases, so expect a little less.
 
 ## Rebuild
 
-The steps are at the top of `tools/brain/train.py` and `tools/voice/speak.py`. After a new answer is added to `knowledge.ts`, run both, then `npm run brain:measure`.
+The steps are at the top of `tools/brain/train.py`, `tools/voice/speak.py` and `tools/voice/speakMs.py`. After a new answer is added to `knowledge.ts`, run both, then `npm run brain:measure`.
 
 ## Adding wordings without training again
 

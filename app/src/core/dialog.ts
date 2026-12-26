@@ -1,5 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // dialog.ts: a short spoken conversation with the caddy; turns words into one command and remembers context
+import { isRequest, isStopMisheard, sameInEnglish, plainAsk, yesInItsWords } from "./plainAsk";
 import { skyAnswer } from "./sky";
 import { banter, CHANGED, DONT_KNOW, FUN, impossible, JOKES, NOT_CAUGHT, otherTongue, phoneJob, QUIZ, RIDDLES } from "./banter";
 import { direct, meant } from "./direct";
@@ -11,7 +12,8 @@ import { numbersIn } from "../engine";
 import type { Player } from "./round";
 import { factIn, factOf, meaningOf, recall, refuseToKeep, type Fact, type Memory } from "./memory";
 import { crisisText, greeting, isCrisis, ruleAnswer, smallTalk } from "./smalltalk";
-import { GOLFY, ASKS, brain, CHATS, ENTRIES, isAdvice, offer, SURE, think, type Decision } from "../brain/think";
+import { KNOW_MS, knowMs } from "../brain/knowledgeMs";
+import { GOLFY, ASKS, brain, CHATS, ENTRIES, isAdvice, offer, SURE, think, type Decision, type Topic } from "../brain/think";
 import { NEAR_AT, bareAnswer, phraseFor, refuseToLearn, taughtFor, taughtInOne } from "../brain/learn";
 import { nameHeard, unmishear } from "./mishear";
 import { calledFirst } from "./session";
@@ -70,6 +72,9 @@ export type Command =
   | { do: "walk"; action: "start" | "step" | "back" | "auto_on" | "auto_off" | "trees_on" | "trees_off" | "left" | "right" | "face" }
   | { do: "safety"; event: "flash" | "thunder" | "siren" | "unwell" | "clear" | "emergency" | "fine" | "real" }
   | { do: "drank" }
+  // NHR: how long the round has gone on, and what score to aim for
+  | { do: "elapsed" }
+  | { do: "target" }
   | { do: "speech"; rate: "slower" | "faster" | "normal"; again?: string }
   | { do: "voice"; to: "calm" | "phone" | "other" }
   | { do: "repeat" }
@@ -560,6 +565,8 @@ function act(id: string, text: string, others: string[], s: DialogState, c: Dial
   const guess = { text, ids: others };
   if (id.startsWith("k:")) {
     const e = ENTRIES[id.slice(2)]!;
+    const mine = c.lang === "ms" ? KNOW_MS[id.slice(2)] : undefined;
+    if (mine) return { state: { ...s, pending: null, guess, lastSaid: mine }, say: mine, gate: isAdvice(e.topic) ? "golf_note" : "small_talk", expect: "any" };
     const lead = c.lang === "ms" ? "Saya hanya ada ini dalam bahasa Inggeris. " : "";
     return { state: { ...s, pending: null, guess, lastSaid: lead + e.answer }, say: lead + e.answer, gate: isAdvice(e.topic) ? "golf_note" : "small_talk", expect: "any" };
   }
@@ -629,6 +636,24 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
   // NHR: "all good" after the caddy thought it heard thunder or a siren, before the words can mean anything else
   const sky = c.sky ? skyAnswer(tidy(plain), c.sky.fresh && !state.pending) ?? skyAnswer(tidy(bare), c.sky.fresh && !state.pending) : null;
   if (sky) return { state: { ...state, turns: state.turns + 1, pending: null }, command: { do: "safety", event: sky }, expect: "any" };
+  // NHR: a yes in the words of the question, and the requests that were missed on a real phone
+  if (!isCrisis(tidy(plain))) {
+    if (isStopMisheard(tidy(bare)) && state.pending?.kind !== "riddle") return turn(state, "stop", c);
+    const same = sameInEnglish(tidy(bare), c.lang === "ms");
+    if (same) return turn(state, same, c);
+    if (yesInItsWords(tidy(bare), state.pending)) return answer(state, `${c.caddyName}, yes`, "yes", c);
+    const own = state.pending && ["confirm_teach", "riddle", "knock"].includes(state.pending.kind);
+    // NHR: golf questions in Malay have their own answers
+    const known = c.lang === "ms" && (!state.pending || state.pending.kind === "teach" || /^(?:apa|bila|macam mana|kenapa|berapa|boleh|siapa|patut)\b/.test(tidy(bare))) ? knowMs(tidy(bare)) : null;
+    if (known && !own) return { state: { ...state, turns: state.turns + 1, asked: [...(state.asked ?? []), bare].slice(-6), pending: null, wit: null, lastSaid: known.answer }, say: known.answer, gate: isAdvice(known.topic as Topic) ? "golf_note" : "small_talk", expect: "any" };
+    const x = own ? null : plainAsk(tidy(bare), { lang: c.lang, pending: state.pending, inRound: c.inRound, par: c.par, hole: c.hole }) ?? (tidy(plain) !== tidy(bare) ? plainAsk(tidy(plain), { lang: c.lang, pending: state.pending, inRound: c.inRound, par: c.par, hole: c.hole }) : null);
+    if (x) {
+      const st = { ...state, turns: state.turns + 1, asked: [...(state.asked ?? []), bare].slice(-6), wit: null };
+      if ("command" in x) return { state: { ...st, pending: null, topic: x.command.do === "distance" ? "distance" : state.topic }, command: x.command, expect: "any" };
+      if ("keep" in x) return { state: { ...st, lastSaid: x.say }, say: x.say, expect: "any" };
+      return { state: { ...st, pending: null, lastSaid: x.say }, say: x.say, gate: x.gate, expect: "any" };
+    }
+  }
   if (!isCrisis(tidy(plain)) && !wantsRestart(plain, calledFirst(named, c.caddyName) || (state.turns > 0 && !state.pending))) {
     // NHR: the words as they were written first, then as they were put right
     const g = golfer(named, state, c) ?? (tidy(plain) !== tidy(bare) ? golfer(`${calledFirst(named, c.caddyName) ? `${c.caddyName} ` : ""}${plain}`, state, c) : null);
@@ -641,7 +666,10 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
   const caddie = caddieAsk(tidy(plain), c);
   if (caddie) return { state: { ...state, turns: state.turns + 1, pending: null, topic: "club" }, command: caddie, expect: "any" };
   const right = unmishear(bare);
-  const t0 = answer(state, plain !== right ? plain : right === bare ? named : `${c.caddyName}, ${right}`, plain, c);
+  const t00 = answer(state, plain !== right ? plain : right === bare ? named : `${c.caddyName}, ${right}`, plain, c);
+  // NHR: the same request again while its question is still open: the question is not read out in full a second time
+  const again = !!state.pending && t00.state.pending?.kind === state.pending.kind && !!t00.say && t00.say === state.lastSaid && ["confirm_online", "confirm_group", "confirm_end"].includes(state.pending.kind);
+  const t0: Turn = again ? { ...t00, say: c.lang === "ms" ? 'Kata "ya" untuk teruskan, atau "tidak".' : 'Say yes to go ahead, or no.' } : t00;
   // NHR: called by name and only half heard: a short yes or no is better than "say that again"
   const lost = t0.open && !t0.command && !t0.gate && t0.state.pending?.kind !== "teach";
   const near = lost && c.lang === "en" && c.inRound && calledFirst(named, c.caddyName) && !isRemarkable(bare) ? nearest(plain) : null;
@@ -1015,7 +1043,7 @@ function keywordTurn(state: DialogState, raw: string, c: DialogContext): Turn {
     if (NO.test(t) || /^(i )?(do not|don t|dont) know|^(later|never ?mind|not sure|skip|nanti|tak tahu|tak pasti)\b/.test(t)) return done(ms ? "Tak apa. Saya simpan soalan itu. Beritahu saya bila-bila masa." : "No problem. I've kept the question, so tell me any time.", { pending: null });
     // NHR: a question or a request is not an answer; a remark is, but it is read back before it is kept
     const answers = /^(i (found out|think|believe|heard)|(the answer is|it s|it is|that s|because|jawapannya|ialah)\b)/.test(t);
-    if (answers || (!isQuestion(said) && think(said).kind !== "sure" && !understandsAsCommand(t, c) && !widerRequest(said, t, c, state))) {
+    if (answers || (!isQuestion(said) && !isRequest(t) && think(said).kind !== "sure" && !understandsAsCommand(t, c) && !widerRequest(said, t, c, state))) {
       const a = bareAnswer(said);
       if (a) {
         const q = ms ? `Jadi jawapannya: ${a}. Simpan?` : `So the answer is: ${a}. Shall I remember that?`;

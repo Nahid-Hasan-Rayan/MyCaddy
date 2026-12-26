@@ -329,7 +329,7 @@ export function Field({ value, onCommit, label, placeholder, maxLength, style }:
 
 const styles = StyleSheet.create({
   toast: { position: "absolute", left: 18, right: 18, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
-  btn: { overflow: "hidden", minHeight: 56, borderRadius: radius.md, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: space.lg },
+  btn: { overflow: "hidden", minHeight: 56, borderRadius: 28, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: space.lg },
   card: { overflow: "hidden", borderRadius: radius.md, padding: space.lg, marginTop: space.sm },
   seg: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { overflow: "hidden", minHeight: TOUCH, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },

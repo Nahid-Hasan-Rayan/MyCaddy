@@ -10,6 +10,7 @@ import { Button, KeyboardRoom, OnShow, T, ThemeProvider, Toast, ToastCtx, useLoo
 import { Icon, Mark } from "./ui/icons";
 import { useOnTop } from "./ui/onTop";
 import { MotionProvider } from "./ui/motion";
+import { RestScreen, touched } from "./screens/RestScreen";
 import { BEAT_MS, smooth } from "./core/smooth";
 import { caddyLabel, shownName } from "./core/settings";
 import { Onboarding } from "./screens/Onboarding";
@@ -48,10 +49,10 @@ export default function App() {
 }
 
 function Themed() {
-  const { settings, toast } = useApp();
+  const { settings, toast, warm } = useApp();
   return (
     <ThemeProvider theme={settings.theme} scale={settings.textScale}>
-      <ToastCtx.Provider value={toast}><MotionProvider saver={settings.saver}><Shell /></MotionProvider></ToastCtx.Provider>
+      <ToastCtx.Provider value={toast}><MotionProvider saver={settings.saver || warm}><Shell /></MotionProvider></ToastCtx.Provider>
     </ThemeProvider>
   );
 }
@@ -128,6 +129,7 @@ function Shell() {
   const name = shownName(app.settings);
   const competition = app.round?.handicapRound || app.settings.mode === "competition";
   return (
+    <View style={styles.fill} onTouchStart={touched}>
     <SafeAreaView style={[styles.fill, { backgroundColor: p.bg }]} edges={["top", "left", "right"]}>
       <StatusBar style={p.dark ? "light" : "dark"} />
       {!app.settings.onboarded ? (
@@ -161,7 +163,7 @@ function Shell() {
               const on = t === tab;
               return (
                 <Pressable key={t} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={LABEL[t]} android_ripple={{ color: p.dark ? "rgba(255,255,255,0.14)" : "rgba(10,40,30,0.10)", radius: 44 }} onPress={() => { smooth.note(`${LABEL[t]} tab`); setTab(t); }} style={styles.tab}>
-                  <View style={[styles.pill, { backgroundColor: on ? p.accent : "transparent" }]}><Icon name={t} size={22} color={on ? p.onAccent : p.muted} width={on ? 2.5 : 2} /></View>
+                  <View style={styles.pill}><View style={[styles.pillBack, { backgroundColor: p.accent, opacity: on ? 1 : 0 }]} /><View style={{ zIndex: 1 }}><Icon name={t} size={22} color={on ? p.onAccent : p.muted} width={on ? 2.5 : 2} /></View></View>
                   <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 13, fontWeight: on ? "700" : "600", color: on ? p.accent : p.muted }}>{LABEL[t]}</Text>
                 </Pressable>
               );
@@ -188,6 +190,8 @@ function Shell() {
       </Modal>
       <Toast bottom={160 + bottom} />
     </SafeAreaView>
+    {inside ? <RestScreen sheet={safety || voiceSetup || memory || log || called || app.guide} /> : null}
+    </View>
   );
 }
 
@@ -200,7 +204,9 @@ const styles = StyleSheet.create({
   bannerText: { fontWeight: "700", fontSize: 15 },
   tabs: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 8, paddingBottom: 8, minHeight: 66, gap: 3 },
-  pill: { width: 58, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  pill: { width: 58, height: 32, alignItems: "center", justifyContent: "center" },
+  // NHR: always drawn and only faded, because Android forgets round corners on a colour that appears later
+  pillBack: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 16 },
   center: { flex: 1, backgroundColor: "rgba(4,14,11,0.6)", justifyContent: "center", padding: 18 },
   alert: { borderRadius: 24, padding: 24, borderTopWidth: 10 },
 });

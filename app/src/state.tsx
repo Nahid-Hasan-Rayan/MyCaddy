@@ -24,6 +24,7 @@ import type { Board } from "../../contracts/src";
 import { DEMO_PLAYERS, demoHistory, partnerScore } from "./core/demoData";
 import { heatBand, heatIndexC, holesOfDaylight, lightning, stormKm } from "./engine";
 import { VoiceId } from "./voiceId";
+import { isWarm } from "./core/cool";
 import { signal, type Signal } from "./live";
 import { word } from "./core/wording";
 import { emptyMemory, readMemory, type Memory } from "./core/memory";
@@ -109,6 +110,7 @@ interface Api {
   // NHR: redraw the hole at once after a demo control
   poke(): void;
   quiet: boolean;
+  warm: boolean;
   demo: { on: boolean; simulated: boolean; gps: WalkGps; field: FieldGps; source: Settings["walk"] };
   mic: Recognizer | null;
   lobby: ReturnType<typeof useLobby>;
@@ -156,7 +158,6 @@ interface Api {
   speak(text: string, done?: () => void): void;
   voiceId: VoiceId;
   stopSpeaking(): void;
-  hush(ms: number): void;
   // NHR: hold what is being said and carry on with it later; hold gives false when it cannot be held
   holdSpeaking(): boolean;
   carryOn(): void;
@@ -217,6 +218,14 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const [events, setEvents] = useState<StoredEvent[]>([]);
   const [data, setData] = useState<Persisted>(EMPTY);
   const [quiet, setQuietState] = useState(false);
+  // NHR: the phone says that it is getting warm: less moves, thunder is looked for less often, and the screen rests sooner
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    if (!ports.warmth) return;
+    const id = setInterval(() => AppState.currentState === "active" && setWarm((was) => isWarm(was, ports.warmth!())), 20_000);
+    return () => clearInterval(id);
+  }, [ports]);
+  useEffect(() => ports.ease?.(warm), [warm, ports]);
   const [pin, setPin] = useState<PinSpot>("middle");
   const [alert, setAlert] = useState<Alert | null>(null);
   const toast = useRef(signal("")).current;
@@ -680,30 +689,27 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
 
   // NHR: a spoken reply in a conversation; with speech off it is only written, and done runs at once
   const speak = useCallback((text: string, done?: () => void) => {
-    // NHR: the settings of this moment, so "change your voice" is answered in the new voice
+    // NHR: the settings of this moment, so a change of language or speed counts at once
     const now = settingsNow.current;
     if (!now.speak || !text) {
       done?.();
       return;
     }
     voice.rate = now.voice.rate;
-    voice.calm = now.voice.calm;
     voice.say(text, now.lang, done);
   }, [voice]);
 
   // NHR: safety and other messages that speak by themselves use the same voice and speed
   useEffect(() => {
     ports.speaker.rate = settings.voice.rate;
-    ports.speaker.calm = settings.voice.calm;
-    if (!settings.speak || !settings.voice.calm) return;
-    // NHR: the 23 MB voice file is made ready after the first screen is up, not while it is being drawn
-    const id = setTimeout(() => ports.speaker.prepare?.(), 3000);
+    if (!settings.speak) return;
+    // NHR: the voice file is made ready after the first screen is up, not while it is being drawn
+    const id = setTimeout(() => ports.speaker.prepare?.(settings.lang), 3000);
     return () => clearTimeout(id);
-  }, [settings.speak, settings.voice.rate, settings.voice.calm, ports]);
+  }, [settings.speak, settings.voice.rate, settings.lang, ports]);
 
   const stopSpeaking = useCallback(() => voice.stop(), [voice]);
-  const like = useCallback((text: string) => voice.like?.(text) ?? null, [voice]);
-  const hush = useCallback((ms: number) => voice.hush?.(ms), [voice]);
+  const like = useCallback((text: string) => voice.like?.(text, settingsNow.current.lang) ?? null, [voice]);
 
   // NHR: switch between the golfer's own history and the sample golfer; the other record is never touched
   const setDemoData = useCallback(async (on: boolean, fresh = false) => {
@@ -808,9 +814,9 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     missed, get memory() { return learned.get(); }, learned, lines, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
-    ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, demo: { on: settings.demoGps || !!ports.simulated, simulated: !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
+    ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, warm, demo: { on: settings.demoGps || !!ports.simulated, simulated: !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, amendPast, board, camera: ports.camera, endRound, logShot, forgetHole, logPractice, answerRecall, answerFlight, send, setQuiet, raise,
-    dismiss: () => setAlert(null), flash, outCtx, exportAll, saveCheckIn, dropCheckIn, setDemoData, speak, stopSpeaking, hush, holdSpeaking: voice.hold, carryOn: voice.carryOn, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, watch, wipe, shareText: (t: string) => ports.share.text(t), dropSound: (u: string) => ports.audio?.remove(u),
+    dismiss: () => setAlert(null), flash, outCtx, exportAll, saveCheckIn, dropCheckIn, setDemoData, speak, stopSpeaking, holdSpeaking: voice.hold, carryOn: voice.carryOn, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, watch, wipe, shareText: (t: string) => ports.share.text(t), dropSound: (u: string) => ports.audio?.remove(u),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

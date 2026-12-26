@@ -74,9 +74,12 @@ export function MicBar({ onTeach }: { onTeach: () => void }) {
           <T size={hub.live ? 15 : fit} muted={!hub.live} numberOfLines={hub.live || !open ? 2 : 1}>{text}</T>
         </View>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={ms ? `Mula semula ${name}` : `Restart ${name}`} onPress={() => (app.haptic(), hub.wake("Restart"))} style={{ minHeight: 48, minWidth: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: p.surface }}>
-        <Icon name="refresh" size={22} color={p.ink} />
-      </Pressable>
+      {/* NHR: the restart is offered here only when something is wrong; it is always at the top of the conversation, and "restart" can be said */}
+      {!hub.live && !open ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={ms ? `Mula semula ${name}` : `Restart ${name}`} onPress={() => (app.haptic(), hub.wake("Restart"))} style={{ minHeight: 48, minWidth: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: p.surface }}>
+          <Icon name="refresh" size={22} color={p.ink} />
+        </Pressable>
+      ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel={hub.live ? "Turn the microphone off" : `Stop waiting for ${name}`} onPress={off} style={{ minHeight: 48, minWidth: 64, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: p.surface }}>
         <T size={15} weight="700">{ms ? "Mati" : "Off"}</T>
       </Pressable>

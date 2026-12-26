@@ -14,6 +14,7 @@ import { playTokens, sayLeaders, standings } from "../core/leaders";
 import { sampleBoard } from "../core/demoData";
 import { groupName } from "../core/settings";
 import { RETRY, useVoiceHandlers, useVoiceHub } from "../voiceHub";
+import { spanText } from "../core/plainAsk";
 
 const TAB_WORD: Record<Tab, [string, string]> = { play: ["Play", "Main"], improve: ["Improve", "Tingkatkan"], caddy: ["Caddy", "Kedi"], me: ["Settings", "Tetapan"] };
 const VIEW_WORD: Record<string, [string, string]> = { lab: ["Shot Lab", "Makmal pukulan"], hole: ["The hole", "Lubang"], scorecard: ["Scorecard", "Kad skor"], rounds: ["Your rounds", "Pusingan anda"], bag: ["Your bag", "Beg anda"], practice: ["Practice", "Latihan"], tees: ["Best club off each tee", "Kayu terbaik dari tee"], recall: ["Recall questions", "Soalan ingatan"], plan: ["Rehearse a hole", "Cuba satu lubang"] };
@@ -45,6 +46,8 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       if (c.tab === "play" && c.view === "scorecard" && !inRound) return roundFirst;
       setTab(c.tab);
       if (c.view) hub.requestView(c.tab, c.view);
+      // NHR: Rule 4.3a; saying only the name of a locked page would be puzzling
+      if (inRound && (c.view === "lab" || c.view === "plan")) return ms ? "Simulasi dikunci semasa pusingan, kerana Peraturan tidak membenarkannya. Ia dibuka semula selepas pusingan tamat." : "The simulator is locked during a round, because the Rules don't allow it. It opens again when the round ends.";
       return (c.view ? VIEW_WORD[c.view] : TAB_WORD[c.tab])![ms ? 1 : 0] + ".";
     },
     open: (c) => {
@@ -164,10 +167,8 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       return c.rate === "slower" ? (ms ? "Saya cakap lebih perlahan." : "Speaking slower.") : c.rate === "faster" ? (ms ? "Lebih cepat." : "Speaking faster.") : ms ? "Kelajuan biasa." : "Normal speed.";
     },
     voice: (c) => {
-      const calm = c.to === "other" ? !s.voice.calm : c.to === "calm";
-      void app.update({ voice: { ...s.voice, calm } });
-      if (ms) return "Dalam Bahasa Melayu saya guna suara telefon anda.";
-      return calm ? "This is my own calm voice." : `This is your phone's voice. Say "change your voice" to go back.`;
+      if (c.to === "calm") return ms ? "Inilah suara saya." : "This is my own calm voice.";
+      return ms ? 'Saya hanya ada satu suara, supaya ia tidak bertukar-tukar. Kata "lebih perlahan" atau "lebih cepat" jika mahu.' : "I have one voice, so it never changes on you. I can speak slower or faster, or in Malay.";
     },
     safety: (c) => {
       if (c.event === "flash") return app.sawFlash();
@@ -183,6 +184,17 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       }
       openSafety();
       return ms ? "Membuka keselamatan. Tekan Hubungi 999 jika perlu bantuan sekarang." : "Opening safety. Tap Call 999 if you need help now.";
+    },
+    elapsed: () => {
+      if (!app.round || app.round.ended) return ms ? "Tiada pusingan dimulakan." : "There is no round going.";
+      const x = spanText((Date.now() - app.round.startedAt) / 60_000, ms ? "ms" : "en");
+      return ms ? `Anda sudah bermain ${x.text}. Sekarang lubang ${app.round.current}.` : `You've been playing for ${x.text}. You're on hole ${app.round.current}.`;
+    },
+    target: () => {
+      const holes = app.round && !app.round.ended ? playOrder(app.round.holes, app.round.start) : app.course.cards.map((k) => k.hole);
+      const par = holes.reduce((a, h) => a + (app.course.cards.find((k) => k.hole === h)?.par ?? 4), 0), idx = app.settings.handicapIndex;
+      const aim = Math.round(par + (idx * holes.length) / 18);
+      return ms ? `Par untuk ${holes.length} lubang ialah ${par}. Dengan indeks ${idx}, sasaran yang baik ialah lebih kurang ${aim}.` : `Par for ${holes.length} holes is ${par}. With your index of ${idx}, about ${aim} is a good target.`;
     },
     drank: () => {
       const n = app.watch.drink();

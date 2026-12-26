@@ -164,7 +164,7 @@ export interface Pose {
 }
 // NHR: the swing at tour tempo: three parts back to one part down, impact when arms and club are in line again. The angles are an illustration
 export const SWING: Pose[] = [
-  { t: 0, arms: 4, wrists: 0, shift: 0 }, { t: 0.18, arms: 4, wrists: 0, shift: 0 }, { t: 0.4, arms: 42, wrists: 18, shift: -3 }, { t: 0.62, arms: 100, wrists: 72, shift: -5 }, { t: 0.84, arms: 146, wrists: 92, shift: -4 }, { t: 0.93, arms: 152, wrists: 95, shift: -1 },
+  { t: 0, arms: -3, wrists: 0, shift: 0 }, { t: 0.18, arms: -3, wrists: 0, shift: 0 }, { t: 0.4, arms: 42, wrists: 18, shift: -3 }, { t: 0.62, arms: 100, wrists: 72, shift: -5 }, { t: 0.84, arms: 146, wrists: 92, shift: -4 }, { t: 0.93, arms: 152, wrists: 95, shift: -1 },
   { t: 1.02, arms: 128, wrists: 98, shift: 4 }, { t: 1.09, arms: 74, wrists: 90, shift: 7 }, { t: 1.14, arms: 34, wrists: 52, shift: 8 }, { t: 1.18, arms: -4, wrists: 0, shift: 9 }, { t: 1.23, arms: -40, wrists: -22, shift: 10 }, { t: 1.36, arms: -98, wrists: -54, shift: 12 }, { t: 1.6, arms: -132, wrists: -84, shift: 14 }, { t: 1.9, arms: -138, wrists: -92, shift: 14 },
 ];
 // NHR: when the club starts back, reaches the top and meets the ball

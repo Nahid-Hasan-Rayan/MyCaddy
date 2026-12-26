@@ -2,9 +2,9 @@
 // legal.ts: terms of use and privacy notice in English and Malay, with versioned acceptance
 
 // NHR: bump a version whenever the text changes in meaning; the golfer is asked to accept again
-export const TERMS_VERSION = "2026-12-29";
+export const TERMS_VERSION = "2026-12-30";
 // NHR: privacy notice version, tracked apart from the terms
-export const PRIVACY_VERSION = "2026-12-29";
+export const PRIVACY_VERSION = "2026-12-30";
 // NHR: where questions, requests and complaints go
 export const CONTACT = "github.com/Nahid-Hasan-Rayan/MyCaddy/issues";
 // NHR: who makes and runs the app
@@ -20,6 +20,8 @@ export interface LegalDoc {
   title: string;
   version: string;
   intro: string;
+  // NHR: the main points in plain words; the sections below are what counts
+  glance: string[];
   sections: Section[];
 }
 // NHR: languages the documents exist in; the notice must be in both
@@ -31,11 +33,18 @@ const TERMS_EN: LegalDoc = {
   title: "Terms of Use",
   version: TERMS_VERSION,
   intro: `These terms are an agreement between you and ${MAKER}, the maker of MyCaddy. Please read them. By tapping "I agree" you accept them. If you do not agree, do not use the app.`,
+  glance: [
+    "Distances and advice are estimates. Look before you play.",
+    "The club's siren and staff come before anything the app says.",
+    "You check the Local Rules before using it in a competition.",
+    "It is free, and your rights under Malaysian law stay whole.",
+  ],
   sections: [
     { h: "1. What MyCaddy is", p: [
       "MyCaddy is a golf aid for your phone. It shows distances with an honest give or take, suggests clubs from your own shots, keeps your score and gives safety reminders.",
       "It works without an account and without a signal. Group rounds, online answers and online wording are the only features that use the internet, and all are off until you switch them on.",
       "MyCaddy is a prototype under active development. Features may change, and some course data is marked Community, Virtual or Missing.",
+      "The caddy is a computer program, not a person. Its one voice is synthetic, in English and Malay, and copies nobody. It can mishear you, so check a score when it is read back.",
     ] },
     { h: "2. Who may use it", p: [
       "You may use MyCaddy if you are 18 or older. If you are under 18, use it only with the permission of a parent or guardian, who accepts these terms for you.",
@@ -92,11 +101,18 @@ const TERMS_MS: LegalDoc = {
   title: "Terma Penggunaan",
   version: TERMS_VERSION,
   intro: `Terma ini ialah perjanjian antara anda dengan ${MAKER}, pembuat MyCaddy. Sila baca. Dengan menekan "Saya setuju", anda menerimanya. Jika anda tidak bersetuju, jangan gunakan aplikasi ini.`,
+  glance: [
+    "Jarak dan nasihat ialah anggaran. Lihat sendiri sebelum bermain.",
+    "Siren dan kakitangan kelab diutamakan daripada aplikasi ini.",
+    "Anda menyemak Peraturan Tempatan sebelum menggunakannya dalam pertandingan.",
+    "Ia percuma, dan hak anda di bawah undang-undang Malaysia kekal.",
+  ],
   sections: [
     { h: "1. Apa itu MyCaddy", p: [
       "MyCaddy ialah alat bantu golf di telefon anda. Ia menunjukkan jarak dengan anggaran lebih atau kurang yang jujur, mencadangkan kayu golf berdasarkan pukulan anda sendiri, menyimpan skor dan memberi peringatan keselamatan.",
       "Ia berfungsi tanpa akaun dan tanpa liputan. Hanya pusingan berkumpulan, jawapan dalam talian dan susunan ayat dalam talian yang menggunakan internet, dan semuanya dimatikan sehingga anda menghidupkannya.",
       "MyCaddy ialah prototaip yang masih dibangunkan. Ciri boleh berubah, dan sebahagian data padang ditandakan Komuniti, Maya atau Tiada.",
+      "Kedi ini program komputer, bukan orang. Satu-satunya suaranya ialah suara sintetik, dalam bahasa Inggeris dan Melayu, dan tidak meniru sesiapa. Ia boleh tersalah dengar, jadi semak skor apabila ia dibacakan.",
     ] },
     { h: "2. Siapa boleh menggunakannya", p: [
       "Anda boleh menggunakan MyCaddy jika berumur 18 tahun ke atas. Jika di bawah 18 tahun, gunakannya hanya dengan kebenaran ibu bapa atau penjaga, yang menerima terma ini bagi pihak anda.",
@@ -153,6 +169,12 @@ const PRIVACY_EN: LegalDoc = {
   title: "Privacy Notice",
   version: PRIVACY_VERSION,
   intro: `This notice is given under section 7 of the Personal Data Protection Act 2010, as amended in 2024. It explains what MyCaddy processes, why, and your rights. The data controller is ${MAKER}.`,
+  glance: [
+    "No account, no adverts, no tracking.",
+    "In a solo round nothing leaves this phone unless you switch it on.",
+    "Your voice is turned into words here. No sound is kept.",
+    "See, export or delete everything at any time.",
+  ],
   sections: [
     { h: "1. The short version", p: [
       "There is no account, no advertising and no analytics. In a solo round nothing leaves your phone unless you switch on online answers. Everything you save is encrypted on the phone, and you can export it or delete it at any time.",
@@ -214,6 +236,12 @@ const PRIVACY_MS: LegalDoc = {
   title: "Notis Privasi",
   version: PRIVACY_VERSION,
   intro: `Notis ini diberikan di bawah seksyen 7 Akta Perlindungan Data Peribadi 2010, seperti yang dipinda pada tahun 2024. Ia menerangkan apa yang diproses oleh MyCaddy, sebabnya, dan hak anda. Pengawal data ialah ${MAKER}.`,
+  glance: [
+    "Tiada akaun, tiada iklan, tiada penjejakan.",
+    "Dalam pusingan seorang diri, tiada apa-apa keluar dari telefon ini melainkan anda menghidupkannya.",
+    "Suara anda ditukar menjadi perkataan di sini. Tiada bunyi disimpan.",
+    "Lihat, eksport atau padam semuanya pada bila-bila masa.",
+  ],
   sections: [
     { h: "1. Ringkasnya", p: [
       "Tiada akaun, tiada iklan dan tiada analitik. Dalam pusingan solo tiada apa-apa keluar dari telefon anda kecuali anda menghidupkan jawapan dalam talian. Semua yang anda simpan disulitkan di telefon, dan anda boleh mengeksport atau memadamnya pada bila-bila masa.",
@@ -301,5 +329,5 @@ export function acceptNow(now: number): Accepted {
 // NHR: plain text of a document, for sharing or a printed copy
 export function legalText(kind: LegalKind, lang: LegalLang): string {
   const d = legalDoc(kind, lang);
-  return [`${d.title} (${d.version})`, "", d.intro, ...d.sections.flatMap((s) => ["", s.h, ...s.p])].join("\n");
+  return [`${d.title} (${d.version})`, "", ...d.glance.map((x) => `- ${x}`), "", d.intro, ...d.sections.flatMap((s) => ["", s.h, ...s.p])].join("\n");
 }

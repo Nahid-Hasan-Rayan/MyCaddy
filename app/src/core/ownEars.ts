@@ -11,7 +11,7 @@ import { CADDY_NAME } from "./settings";
 // NHR: one message from the engine; id says which session it belongs to, so a late one from an old session is dropped
 export interface EarEvent {
   id: number;
-  kind: "open" | "name" | "stop" | "alone" | "level" | "best" | "maybe" | "aside" | "asideEnd" | "also" | "partial" | "final" | "audio" | "ended";
+  kind: "open" | "name" | "stop" | "alone" | "level" | "best" | "aside" | "asideEnd" | "also" | "partial" | "final" | "audio" | "ended";
   text: string;
   level: number;
 }
@@ -52,7 +52,7 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
       watch.level(e.level, Date.now());
     }
     else if (e.kind === "ended") clearInterval(look);
-    else if (e.kind !== "alone" && e.kind !== "best" && e.kind !== "maybe" && (e.text.trim() || e.kind === "name" || e.kind === "stop")) watch.word();
+    else if (e.kind !== "alone" && e.kind !== "best" && (e.text.trim() || e.kind === "name" || e.kind === "stop")) watch.word();
     if (e.kind === "open") {
       log.openMs = Date.now() - began;
       one.start();
@@ -63,8 +63,7 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
     } else if (e.kind === "best") {
       if (e.text === "name") log.name = e.level;
       else log.stop = e.level;
-    } else if (e.kind === "maybe") one.told(on.maybe);
-    else if (e.kind === "aside" || e.kind === "asideEnd") {
+    } else if (e.kind === "aside" || e.kind === "asideEnd") {
       const text = clean(e.text);
       if (e.kind === "asideEnd") log.asides = (log.asides ?? 0) + 1;
       if (text) one.told(() => on.aside?.({ alternatives: [text], final: e.kind === "asideEnd" }));
@@ -92,7 +91,7 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
       if (final) also = "";
     }
   });
-  ears.start(id, !opts?.continuous, !!opts?.record, [how, ...(opts?.deafTo ?? []), ...(opts?.own ? [`s${opts.own[0]}`, `n${opts.own[1]}`] : []), ...(isKeen() && how !== "guard" ? ["keen"] : [])].join("-"));
+  ears.start(id, !opts?.continuous, !!opts?.record, [how, ...(opts?.deafTo ?? []), ...(opts?.call ? ["call"] : []), ...(opts?.own ? [`s${opts.own[0]}`, `n${opts.own[1]}`] : []), ...(isKeen() && how !== "guard" ? ["keen"] : [])].join("-"));
   return () => {
     one.drop();
     clearInterval(look);

@@ -28,8 +28,9 @@ private const val MINE = 0.5f
 // NHR: a word nearly heard is usually said again; the second time, a few seconds later, less is asked
 private const val NEARLY = 0.15f
 private const val AGAIN = 0.24f
-// NHR: while the caddy speaks, this much is reason enough to lower its voice for a moment and listen (proposal)
-private const val MAYBE = 0.2f
+// NHR: with the caddy taken out of the sound, and somebody else clearly in it, this much is enough (proposal)
+private const val OVER = 0.4f
+private const val OWN = 0.7f
 // NHR: how much of the sound just before the name was known belongs to the sentence after it
 private const val BACK = RATE * 16 / 100
 // NHR: after the name, this many blocks without a word mean that only the name was said
@@ -55,7 +56,11 @@ class Session(
   private val own = floatArrayOf(like('n'), like('s'))
   private fun like(c: Char): Float = (deaf.firstOrNull { it.length > 1 && it[0] == c && it[1].isDigit() }?.drop(1)?.toIntOrNull() ?: -1) / 100f
   // NHR: how sure a word must be while the caddy speaks
-  private fun over(word: Int, risen: Boolean): Float = if (own[word] < 0) (if (risen) SURE else CLEAR) else maxOf(if (risen) SURE else HALF, minOf(own[word] + MORE, 0.95f))
+  private fun over(word: Int, risen: Boolean, echo: Echo?): Float = if (echo?.found == true) {
+    // NHR: a wrong "stop" ends a sentence, but a wrong name makes it stutter for nothing, so the name must be clear
+    val plain = minOf(own[word] + MORE, 0.95f)
+    if (word == Engine.NAME) (if (echo.stands) maxOf(CLEAR, plain) else 0.92f) else if (echo.stands) maxOf(OVER, own[word] * OWN) else maxOf(CLEAR, plain)
+  } else if (own[word] < 0) (if (risen) SURE else CLEAR) else maxOf(if (risen) SURE else HALF, minOf(own[word] + MORE, 0.95f))
   // NHR: just after a restart the name needs to be less clear, so a golfer who was not heard gets through
   private val keen = "keen" in deaf
   val closed: Boolean get() = !worker.isAlive
@@ -66,7 +71,6 @@ class Session(
   private val nearly = intArrayOf(-999, -999)
   // NHR: the surest moment for each word in this session, for the voice check
   private val best = floatArrayOf(0f, 0f)
-  private var hushed = -99
 
   // NHR: whether a word was just said, asking less when it was nearly heard between two thirds of a second and five seconds ago
   private fun said(word: Int, sure: Float, now: Int, golfer: Boolean = false): Boolean {
@@ -76,10 +80,6 @@ class Session(
       if (x > 0.05f) say("best", if (word == Engine.NAME) "name" else "stop", x.toDouble())
     }
     val ago = now - nearly[word]
-    if (how == GUARD && x > maxOf(MAYBE, own[word]) && now - hushed > 12) {
-      hushed = now
-      say("maybe")
-    }
     // NHR: a golfer who has taught the caddy this voice needs to be less like everybody else
     if (x > (if (how != GUARD && ago in 8..62) AGAIN else sure) || golfer && word == Engine.NAME && words.mine() > MINE) {
       nearly[word] = -999
@@ -141,7 +141,8 @@ class Session(
       val engine = Engine.get(context)
       val ears = Engine.words(context).also { words = it }
       if (!on) return
-      val mic = Mic.claim(how == GUARD).also { tap = it }
+      // NHR: the caddy is taken out by the app itself, in the usual microphone; only a changed speaking speed needs the phone's microphone for calls
+      val mic = Mic.claim("call" in deaf, how == GUARD).also { tap = it }
       var told = false
       val kept = ArrayList<ShortArray>()
       val back = ShortArray(BACK)
@@ -158,7 +159,10 @@ class Session(
       val early = ArrayDeque<FloatArray>()
       while (on) {
         // NHR: a microphone that gives nothing is mended by Mic itself; the session only waits
-        val block = mic.next(120) ?: continue
+        val raw = mic.next(120) ?: continue
+        // NHR: while the caddy speaks, its own voice is taken out before anything else listens
+        val echo = if (how == GUARD) Playing.now else null
+        val block = echo?.clean(raw) ?: raw
         val n = block.size
         if (!told) {
           told = true
@@ -173,12 +177,12 @@ class Session(
         var called = false
         if (ears.hear(block, n)) {
           val over = how == GUARD && aside
-          if (over && "stop" !in deaf && said(Engine.STOP, over(Engine.STOP, level.risen), blocks)) {
+          if (over && "stop" !in deaf && said(Engine.STOP, over(Engine.STOP, level.risen, echo), blocks)) {
             ears.forget()
             say("stop")
             continue
           }
-          called = !(over && "name" in deaf) && said(Engine.NAME, if (over) over(Engine.NAME, level.risen) else if (keen) AGAIN else SURE, blocks, !over)
+          called = !(over && "name" in deaf) && said(Engine.NAME, if (over) over(Engine.NAME, level.risen, echo) else if (keen) AGAIN else SURE, blocks, !over)
         }
         if (called) {
           // NHR: the sentence starts after the name, so the name itself is never written down as some other word

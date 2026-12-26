@@ -97,7 +97,7 @@ describe("one voice", () => {
       expect(forecastText(storm, "now", "en", part).text).toContain("follow the club siren");
       for (const x of [f, storm]) expect(planVoice(forecastText(x, "now", "en", part).text, index), forecastText(x, "now", "en", part).text).not.toBeNull();
     }
-    for (const x of ["This is my own calm voice.", 'This is your phone\'s voice. Say "change your voice" to go back.']) expect(planVoice(x, index), x).not.toBeNull();
+    for (const x of ["This is my own calm voice.", "I have one voice, so it never changes on you. I can speak slower or faster, or in Malay."]) expect(planVoice(x, index), x).not.toBeNull();
   });
 
   it("@S09 a page that is not about the question is not read out", () => {

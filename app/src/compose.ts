@@ -9,8 +9,9 @@ import { recognizer } from "./adapters/recognizer";
 import { net } from "./adapters/net";
 import { camera } from "./adapters/camera";
 import { calls } from "./adapters/calls";
+import { easeEars, warmth } from "./adapters/ears";
 
 // NHR: compose ports
 export function composePorts(): Ports {
-  return { clock, gps, store: new SqliteStore(), speaker, haptic, share, steps, compass, audio, recognizer, net, calls, camera };
+  return { clock, gps, store: new SqliteStore(), speaker, haptic, share, steps, compass, audio, recognizer, net, calls, camera, warmth, ease: easeEars };
 }

@@ -63,6 +63,9 @@ object Sky {
     }
   }
 
+  // NHR: a warm phone takes only every third look
+  @Volatile var easy = false
+
   val on: Boolean get() = tell != null && model != null
 
   // NHR: while the caddy speaks its own voice is in the sound, so what was collected is thrown away
@@ -88,7 +91,7 @@ object Sky {
     if (loud > floor * SKY_STIR) stirred = true
     floor = if (loud < floor) floor * 0.7f + loud * 0.3f else min(floor * 1.005f + 1e-6f, loud)
     if (++blocks % SKY_EVERY != 0 || filled < SKY_WINDOW) return
-    if (!stirred && ++skipped % SKY_REST != 0) return
+    if ((!stirred || easy) && ++skipped % (if (stirred) SKY_REST - 1 else SKY_REST) != 0) return
     stirred = false
     if (!busy.compareAndSet(false, true)) return
     val from = at

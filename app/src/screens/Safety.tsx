@@ -37,6 +37,10 @@ function SafetyBody({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Sheet page open={open} onClose={onClose}>
       <H1>Safety</H1>
+      {/* NHR: whoever opens this page in a hurry finds the call first */}
+      <T muted>{`Tell them: ${app.course.pack.name}${app.round && !app.round.ended ? `, hole ${app.round.current}` : ""}.`}</T>
+      <Row style={{ marginTop: 10 }}><Button flex={1} kind="danger" icon="phone" title="Call 999" onPress={() => void Linking.openURL("tel:999")} /><Button flex={1} kind="alt" icon="phone" title="Call 112" onPress={() => void Linking.openURL("tel:112")} /></Row>
+      <Button style={{ marginTop: 10 }} kind="alt" title="I feel unwell" onPress={() => app.raise({ title: "Stop and cool down", text: "Stop play. Sit in shade, sip water, cool your neck and arms. Call 999 or 112 if there is confusion, slurred speech or collapse." })} />
       <Card tone={state.stop ? "warn" : undefined} style={{ marginTop: 14 }}>
         {siren ? <T size={21} color={p.danger} weight="700">Siren sounded. Stop play. Go to the clubhouse or a closed car. Not under trees, not in a hut beside trees.</T> : state.stop ? <T size={21} color={p.danger} weight="700">{`Thunder close by. Wait ${Math.ceil(state.waitMin)} more minutes after the last thunder.`}</T> : <><T size={21} weight="700">Lightning</T><T muted>{flashAt === null ? "See a flash? Tap, then tap again when you hear thunder." : "Counting. Tap when you hear thunder."}</T></>}
         {flashAt === null ? (
@@ -51,10 +55,6 @@ function SafetyBody({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Small style={{ marginTop: 10 }}>Thunder within 30 seconds of the flash means stop. The club siren always wins.</Small>
       </Card>
       <Small style={{ marginTop: 10 }}>{!app.settings.alerts.sky ? "Listening for thunder and sirens is off. Switch it on in Me, Alerts." : !app.mic?.sky ? "This phone cannot listen for thunder, so watch the sky and the club's siren." : !app.watch.on ? "During a round I also listen for thunder and sirens." : app.settings.voice.handsFree ? "Listening for thunder and sirens while my microphone is on. I can miss them, so watch the sky too." : "I can hear thunder and sirens only while the microphone is on. Switch on Hey Mango to keep it on."}</Small>
-      <H3>Emergency</H3>
-      <T muted>{`Tell them: ${app.course.pack.name}${app.round && !app.round.ended ? `, hole ${app.round.current}` : ""}.`}</T>
-      <Row style={{ marginTop: 10 }}><Button flex={1} kind="danger" icon="phone" title="Call 999" onPress={() => void Linking.openURL("tel:999")} /><Button flex={1} kind="alt" icon="phone" title="Call 112" onPress={() => void Linking.openURL("tel:112")} /></Row>
-      <Button style={{ marginTop: 10 }} kind="alt" title="I feel unwell" onPress={() => app.raise({ title: "Stop and cool down", text: "Stop play. Sit in shade, sip water, cool your neck and arms. Call 999 or 112 if there is confusion, slurred speech or collapse." })} />
       <H3>Heat</H3>
       {known ? <Row gap={16} style={{ alignItems: "flex-end", marginBottom: 10 }}><Num size={54} color={band === "normal" ? p.ink : p.danger}>{`${Math.round(hi)}°`}</Num><View style={{ flex: 1, paddingBottom: 4 }}><T weight="700" color={band === "normal" ? undefined : p.danger}>{BAND_LABEL[band][0]!.toUpperCase() + BAND_LABEL[band].slice(1)}</T><Small>Feels like, from the values you set</Small></View></Row> : <T muted style={{ marginBottom: 10 }}>Set the air temperature and humidity to see how hot it feels.</T>}
       <T weight="600" style={{ marginBottom: 6 }}>Air temperature, °C</T>
