@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- NHR - Nahid Hasan Rayan -->
+<!-- try.html: the app itself in a phone frame; on a small screen it opens on its own -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try MyCaddy in the browser</title>
+<link rel="icon" href="favicon.svg">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #eef1e6; color: #0b1f19; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 28px; display: flex; gap: 72px; align-items: center; justify-content: center; min-height: 100vh; }
+  .text { max-width: 420px; }
+  h1 { font-size: 42px; line-height: 1.1; letter-spacing: -1px; margin: 26px 0 14px; }
+  ol { padding-left: 20px; } li { margin: 8px 0; }
+  .note { color: #52645c; font-size: 15px; }
+  a { color: #0a5a45; font-weight: 600; }
+  .phone { flex: none; width: 412px; height: min(860px, calc(100vh - 60px)); border-radius: 44px; padding: 10px; background: #0b1f19; box-shadow: 0 30px 70px rgba(11, 31, 25, .28); }
+  iframe { width: 100%; height: 100%; border: 0; border-radius: 35px; background: #f4f5ee; }
+  @media (max-width: 900px) { main { flex-direction: column; min-height: 0; gap: 28px; } .phone { width: min(412px, 100%); height: 800px; } h1 { font-size: 34px; } }
+</style>
+<script>if (window.innerWidth < 560) location.replace("app/");</script>
+</head>
+<body>
+<main>
+  <div class="text">
+    <img src="logo.svg" alt="MyCaddy" width="190">
+    <h1>Try it here, no phone needed</h1>
+    <ol>
+      <li>Answer the short setup.</li>
+      <li>Tap <b>Demo mode</b>, then <b>Let it run by itself</b>.</li>
+      <li>Or tap <b>Tee off</b> and walk hole 1.</li>
+    </ol>
+    <p class="note">The same app as on the phone. The position, the players and the weather are simulated, nothing is stored, and nothing you enter leaves this page. The microphone and the caddy's voice are only in the Android app.</p>
+    <p><a href="index.html">Simulations</a> &nbsp; <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/releases">Android app</a> &nbsp; <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy">Source</a></p>
+    <p class="note">© 2026 Nahid Hasan Rayan. All rights reserved.</p>
+  </div>
+  <div class="phone"><iframe src="app/" title="MyCaddy running in the browser" allow="clipboard-write"></iframe></div>
+</main>
+</body>
+</html>

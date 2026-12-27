@@ -2,6 +2,7 @@
 // dialog.ts: a short spoken conversation with the caddy; turns words into one command and remembers context
 import { isRequest, isStopMisheard, sameInEnglish, plainAsk, yesInItsWords } from "./plainAsk";
 import { skyAnswer } from "./sky";
+import { hearClub, joinWhom, onlyClub } from "./hearClub";
 import { sceneAsk, type SceneTo } from "./sceneAsk";
 import { banter, CHANGED, DONT_KNOW, FUN, impossible, JOKES, NOT_CAUGHT, otherTongue, phoneJob, QUIZ, RIDDLES } from "./banter";
 import { direct, meant } from "./direct";
@@ -156,6 +157,8 @@ export interface DialogContext {
   sky?: { fresh: boolean } | null;
   // NHR: true while the guided demo is open
   tour?: boolean;
+  // NHR: whose groups are on the lobby board, so "join Farid" is understood however it was written; given only in the demo, where nobody's name is really shared
+  hosts?: readonly string[];
   onCard?: (playerId: string, hole: number) => number | null;
 }
 
@@ -639,13 +642,19 @@ const others = (said: string, id: string) => brain().guess(said, 4).filter((x) =
 // NHR: one turn of the conversation; pure, so every path is tested without a microphone.
 // Key words answer short requests at once. For a whole sentence the model has the last word, so "why do I slice" is not taken as "why"
 export function turn(state: DialogState, heard: string, c: DialogContext): Turn {
-  const named = nameHeard(heard, c.caddyName);
+  const named = nameHeard(hearClub(heard), c.caddyName);
   const bare = withoutName(named, c.caddyName);
   const plain = meant(unmishear(bare));
   // NHR: the name said twice is one call
   if (new RegExp(`^(?:(?:hey|hi|ok|okay|so) )*${tidy(c.caddyName)}(?: (?:(?:hey|hi|ok|okay) )*${tidy(c.caddyName)})+$`).test(tidy(named))) return { state: { ...state, turns: state.turns + 1, lastSaid: c.lang === "ms" ? "Ya?" : "Yes?" }, say: c.lang === "ms" ? "Ya?" : "Yes?", expect: "any" };
   const scene = state.pending?.kind === "teach" ? null : sceneAsk(tidy(bare), !!c.tour);
   if (scene !== null) return { state: { ...state, turns: state.turns + 1, pending: null }, command: { do: "scene", to: scene }, expect: "any" };
+  const whom = c.hosts?.length && !state.pending ? joinWhom(tidy(bare), c.hosts) : null;
+  if (whom) return { state: { ...state, turns: state.turns + 1 }, command: { do: "group", act: "ask", name: whom, agreed: true }, expect: "any" };
+  if (!state.pending && onlyClub(tidy(bare))) {
+    const club = clubIn(tidy(bare), c.clubs);
+    if (club) return { state: { ...state, turns: state.turns + 1, topic: "club" }, command: { do: "myClub", club }, expect: "any" };
+  }
   // NHR: "all good" after the caddy thought it heard thunder or a siren, before the words can mean anything else
   const sky = c.sky ? skyAnswer(tidy(plain), c.sky.fresh && !state.pending) ?? skyAnswer(tidy(bare), c.sky.fresh && !state.pending) : null;
   if (sky) return { state: { ...state, turns: state.turns + 1, pending: null }, command: { do: "safety", event: sky }, expect: "any" };

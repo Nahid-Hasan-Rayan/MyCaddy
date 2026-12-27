@@ -2,6 +2,33 @@
 
 MyCaddy, by Nahid Hasan Rayan. Newest first.
 
+## v0.25.0: calm
+
+A recording of the whole demo on the Galaxy M62 was gone through second by second. Six layers were stacked on the hole screen, and the map had a fifth of it.
+
+**A quieter app**
+- **The map comes first.** The demo is one line, the microphone is one line, and the hole's name, par and length share one. In the demo about twice as much of the map is visible as before.
+- **One place for the microphone,** the bar at the bottom, on every page. The copies at the top and beside "What club?" are gone.
+- **Softer woods.** Fewer and paler trees, so the hole and the numbers stand out. Red is kept for danger, the flag and "stop".
+- **Improve has three parts:** Simulate, My game and Practice. No more row of seven buttons that runs off the screen.
+- **A short first screen:** course, expected score, weather, who is playing, tee off. Everything else is under "Round options".
+- Long explanations in the Shot Lab fold away, and rehearsing has one switch for the hole.
+
+**A better demo**
+- **It can run by itself,** all sixteen scenes in about three minutes, with a button or "play the demo by itself". "Pause" holds it.
+- The notes for the presenter open with a tap, and the question to ask is shown in the microphone's own line.
+- "End the round", "finish" and "I'm done" end the demo. Before, they ended the round and left the demo standing.
+- Requests to join are announced only in the lobby scene, and an alert no longer lies under the bar.
+
+**What was misheard, and is now understood**
+- "How far do I heat my 7 item" is a 7 iron, and never a score of seven. A club on its own is an answer to "which club?"
+- "Joy and Farid" and "join me lean" are Farid and Mei Ling, found by sound among the groups in the demo's lobby.
+- "Who is winning" opens the leaders from any page. The microphone can be called back by name after it was turned off in the demo.
+
+**The repository**
+- A shorter README, the long version in `docs/ENGINEERING.md`, the measurements and limits in `docs/EVIDENCE.md`, and forms for problems and pull requests.
+- **The app runs in the browser** at nahid-hasan-rayan.github.io/MyCaddy/try.html.
+
 ## v0.24.1: steady
 
 **Faults seen on the Galaxy M62, and what caused them**

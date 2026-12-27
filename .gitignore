@@ -17,3 +17,4 @@ app/modules/nhr-ears/android/libs/
 app/modules/nhr-ears/android/src/main/jniLibs/
 app/modules/nhr-ears/android/src/main/assets/
 __pycache__/
+docs/site/app/

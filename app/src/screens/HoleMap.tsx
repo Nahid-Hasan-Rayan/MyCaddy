@@ -129,9 +129,9 @@ const Ground = memo(function Ground({ line, green, water, sand, width, plain, ar
         </>
       ) : null}
       {tee ? <Rect x={tee.x - 5} y={tee.y - 3.5} width={10} height={7} rx={1.5} rotation={tee.a} originX={tee.x} originY={tee.y} fill={mix(p.green, p.fairway, 0.35)} stroke={mix(p.green, day, 0.5 * k)} strokeWidth={0.8} /> : null}
-      <Path d={trees[0]} fill={night} fillOpacity={0.24} />
-      <Path d={trees[1]} fill={mix(p.green, "#0b3a24", p.dark ? 0.62 : 0.66)} />
-      <Path d={trees[2]} fill={mix(p.green, "#17573a", 0.35)} fillOpacity={0.75} />
+      <Path d={trees[0]} fill={night} fillOpacity={0.1} />
+      <Path d={trees[1]} fill={mix(p.rough, mix(p.green, "#0b3a24", 0.6), p.dark ? 0.5 : 0.42)} />
+      <Path d={trees[2]} fill={mix(p.rough, mix(p.green, "#17573a", 0.35), 0.4)} fillOpacity={0.7} />
       {inset ? <Rect x={0} y={0} width={inset + 46} height={height} fill={`url(#${id}c)`} /> : null}
       {arcs ? <Path d={arcs} stroke={p.ink} strokeOpacity={0.5} strokeWidth={1.2} fill="none" /> : null}
       {words}

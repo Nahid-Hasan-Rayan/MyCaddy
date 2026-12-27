@@ -1,10 +1,10 @@
 # NHR - Nahid Hasan Rayan
-# pages.yml: publishes the interactive simulation pages in docs/site to GitHub Pages
+# pages.yml: publishes the simulation pages and the app itself, running in the browser, to GitHub Pages
 name: pages
 on:
   push:
     branches: [main]
-    paths: ["docs/site/**", "engine/src/**", "packs/**", "tools/site/**"]
+    paths: ["docs/site/**", "engine/src/**", "packs/**", "tools/site/**", "app/**"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -28,6 +28,15 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: npm run site:build
+      # NHR: the same app as on the phone, with a simulated position; it runs under /app of this site
+      - name: the app in the browser
+        working-directory: app
+        env:
+          CI: "1"
+        run: |
+          npm ci
+          node -e 'const f="app.json",a=JSON.parse(require("fs").readFileSync(f,"utf8"));a.expo.experiments={...a.expo.experiments,baseUrl:"/MyCaddy/app"};require("fs").writeFileSync(f,JSON.stringify(a))'
+          npx expo export --platform web --output-dir ../docs/site/app
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

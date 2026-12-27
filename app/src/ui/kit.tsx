@@ -172,6 +172,21 @@ export function Seg<V extends string | number>({ options, value, onChange, label
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.seg}>{chips}</View>;
 }
 
+// NHR: the pages inside one part of the app: plain words with a line under the open one, quieter than a switch
+export function Tabs<V extends string>({ options, value, onChange, label }: { options: [V, string][]; value: V; onChange: (v: V) => void; label: string }) {
+  const { p } = useLook();
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: "row", gap: 22, marginTop: 6 }}>
+      {options.map(([v, l]) => (
+        <Pressable key={v} accessibilityRole="radio" aria-checked={v === value} accessibilityState={{ checked: v === value }} accessibilityLabel={l} onPress={() => onChange(v)} hitSlop={8} style={{ minHeight: TOUCH, justifyContent: "center" }}>
+          <T weight={v === value ? "700" : "500"} color={v === value ? p.ink : p.muted}>{l}</T>
+          <View style={{ height: 3, borderRadius: 2, marginTop: 3, backgroundColor: v === value ? p.accent : "transparent" }} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 // NHR: an equal-width switch between two to four views or values
 export function Track<V extends string | number>({ options, value, onChange, label }: { options: [V, string][]; value: V; onChange: (v: V) => void; label?: string }) {
   const { p, scale } = useLook();

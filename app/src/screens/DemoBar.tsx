@@ -3,16 +3,19 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useApp } from "../state";
-import { Button, H1, Row, Sheet, Small, T, useLook } from "../ui/kit";
-import { Icon } from "../ui/icons";
-import { radius } from "../ui/theme";
+import { Button, H1, Row, Sheet, T, useLook } from "../ui/kit";
+import { Icon, type IconName } from "../ui/icons";
 import { spokenScroll } from "../ui/spokenScroll";
 import { SCENES, stepTo, type Scene } from "../core/tour";
 import { groupName } from "../core/settings";
+import { signal, useSignal } from "../live";
 import { RETRY, useVoiceHub } from "../voiceHub";
 import type { Command, Tab } from "../core/dialog";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// NHR: whether the demo is running by itself
+export const playing = signal(false);
 
 // NHR: carries out one scene; it always starts from the same place, whatever the room has tapped since
 export function useScenes(setTab: (t: Tab) => void, closeTop: () => boolean) {
@@ -117,48 +120,78 @@ export function useScenes(setTab: (t: Tab) => void, closeTop: () => boolean) {
     setTab("play");
     now.current.app.flash("Demo finished. Everything of yours is back.");
   }, []);
-  return { go, start, finish, ask };
+  // NHR: the demo by itself: each scene is shown, asked about, given time to be heard, and followed by the next. Anything the presenter does takes it back
+  const showing = useRef(0);
+  const hold = useCallback(() => { showing.current++; playing.set(false); }, []);
+  const alone = useCallback(async () => {
+    const mine = ++showing.current, on = () => mine === showing.current;
+    const pause = async (ms: number) => { for (let t = 0; t < ms && on(); t += 200) await wait(200); };
+    const quiet = async () => { for (let t = 0; t < 30_000 && on() && now.current.app.talking.get(); t += 200) await wait(200); };
+    if (now.current.app.tour === null) await start();
+    if (!on()) return;
+    playing.set(true);
+    for (;;) {
+      await pause(4000);
+      const at = now.current.app.tour;
+      if (!on() || at === null) break;
+      const s = SCENES[at]!;
+      await quiet();
+      if (on() && s.command) await ask(s.command);
+      await pause(1500);
+      await quiet();
+      await pause(s.command ? 2500 : 4500);
+      if (!on()) break;
+      if (at === SCENES.length - 1) return playing.set(false);
+      go(stepTo(at, 1));
+    }
+  }, [start, ask, go]);
+  return { go: useCallback((n: number) => { hold(); go(n); }, [go]), start: useCallback(() => { hold(); return start(); }, [start]), finish: useCallback(() => { hold(); return finish(); }, [finish]), ask, alone, hold };
 }
 export type Scenes = ReturnType<typeof useScenes>;
 
-// NHR: the bar itself; it stays small, and folds away to one line when the screen is needed
+// NHR: the bar itself: one line, so the app is what the room sees; the notes for the presenter open with a tap
 export const DemoBar = memo(function DemoBar({ scenes, onList }: { scenes: Scenes; onList: () => void }) {
   const app = useApp();
   const { p } = useLook();
-  const [small, setSmall] = useState(false);
+  const [notes, setNotes] = useState(false);
+  const running = useSignal(playing);
   if (app.tour === null) return null;
   const at = app.tour, s = SCENES[at]!, last = at === SCENES.length - 1;
-  const Key = ({ name, label, onPress, off }: { name: "back" | "next"; label: string; onPress: () => void; off?: boolean }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={off} onPress={onPress} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: name === "next" ? p.accent : p.surface2, opacity: off ? 0.35 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-      <Icon name={name} size={22} color={name === "next" ? p.onAccent : p.ink} width={2.6} />
+  const Key = ({ name, label, onPress, off, strong }: { name: IconName; label: string; onPress: () => void; off?: boolean; strong?: boolean }) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={off} onPress={onPress} style={({ pressed }) => ({ width: 44, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", opacity: off ? 0.25 : pressed ? 0.6 : 1 })}>
+      <Icon name={name} size={strong ? 24 : 21} color={strong ? p.accent : p.muted} width={strong ? 2.8 : 2.4} />
     </Pressable>
   );
   return (
-    <View style={{ marginHorizontal: 10, marginBottom: 8, borderRadius: radius.lg, backgroundColor: p.surface, borderWidth: 1.5, borderColor: p.gold, paddingTop: 5, paddingBottom: 7, paddingHorizontal: 8, elevation: 4 }}>
-      <Row gap={8}>
-        <Key name="back" label="Previous scene" off={at === 0} onPress={() => scenes.go(stepTo(at, -1))} />
-        <Pressable accessibilityRole="button" accessibilityLabel={`Demo scene ${at + 1} of ${SCENES.length}, ${s.title}. ${small ? "Show the notes" : "Hide the notes"}`} onPress={() => setSmall(!small)} style={{ flex: 1, minHeight: 48, justifyContent: "center" }}>
-          <T size={12} weight="700" color={p.gold}>{`DEMO ${at + 1} OF ${SCENES.length}, SIMULATED`}</T>
-          <T size={16} weight="800" numberOfLines={1} tight>{s.title}</T>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="All scenes" onPress={onList} style={{ width: 44, height: 48, alignItems: "center", justifyContent: "center" }}><Icon name="list" size={22} color={p.ink} /></Pressable>
-        {last ? <Button title="Finish" onPress={() => void scenes.finish()} /> : <Key name="next" label="Next scene" onPress={() => scenes.go(stepTo(at, 1))} />}
-      </Row>
-      <View style={{ height: 3, borderRadius: 2, backgroundColor: p.surface2, marginTop: 5, marginHorizontal: 6 }}><View style={{ width: `${((at + 1) / SCENES.length) * 100}%`, height: 3, borderRadius: 2, backgroundColor: p.gold }} /></View>
-      {small ? null : (
-        <View style={{ paddingHorizontal: 6, paddingTop: 6 }}>
-          <T size={14} tight>{s.show}</T>
-          {s.ask || s.command ? (
-            <Row gap={8} style={{ marginTop: 4 }}>
-              {s.ask ? <View style={{ flex: 1 }}><T size={14} weight="700" tight numberOfLines={2}>{`Say "Hey Mango, ${s.ask}"`}</T></View> : <View style={{ flex: 1 }} />}
-              {s.command ? <Pressable accessibilityRole="button" accessibilityLabel={`Ask it for me: ${s.button}`} onPress={() => void scenes.ask(s.command!)} style={({ pressed }) => ({ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", backgroundColor: p.surface2, opacity: pressed ? 0.8 : 1 })}><T size={14} weight="700">{s.button}</T></Pressable> : null}
-            </Row>
-          ) : null}
+    <View style={{ marginHorizontal: 10, marginBottom: 6, borderRadius: 24, backgroundColor: p.surface, overflow: "hidden", elevation: 2 }}>
+      {notes ? (
+        <View style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 4 }}>
+          <T size={15}>{s.show}</T>
+          {s.ask ? <T size={15} weight="700" style={{ marginTop: 6 }}>{`Say "Hey Mango, ${s.ask}"`}</T> : null}
+          <Row gap={8} style={{ marginTop: 10 }}>
+            {s.command ? <Chip label={`Ask it for me: ${s.button}`} title={s.button!} onPress={() => void scenes.ask(s.command!)} /> : null}
+            <Chip label="All scenes" title="All scenes" onPress={onList} />
+          </Row>
         </View>
-      )}
+      ) : null}
+      <Row gap={0} style={{ paddingHorizontal: 4 }}>
+        <Key name="back" label="Previous scene" off={at === 0} onPress={() => scenes.go(stepTo(at, -1))} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`Demo scene ${at + 1} of ${SCENES.length}, ${s.title}. Simulated. ${notes ? "Hide the notes" : "Show the notes"}`} aria-expanded={notes} onPress={() => setNotes(!notes)} style={{ flex: 1, minHeight: 52, justifyContent: "center" }}>
+          <T size={16} weight="700" numberOfLines={1} tight>{s.title}</T>
+          <T size={12} muted numberOfLines={1}>{`Demo ${at + 1} of ${SCENES.length}, simulated`}</T>
+        </Pressable>
+        <Key name={running ? "pause" : "run"} label={running ? "Pause the demo" : "Play the demo by itself"} off={last && !running} onPress={() => (running ? scenes.hold() : void scenes.alone())} />
+        {last ? <Pressable accessibilityRole="button" accessibilityLabel="Finish" onPress={() => void scenes.finish()} style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 18, marginRight: 6, borderRadius: 20, justifyContent: "center", backgroundColor: p.accent, opacity: pressed ? 0.8 : 1 })}><T size={15} weight="700" color={p.onAccent}>Finish</T></Pressable> : <Key strong name="next" label="Next scene" onPress={() => scenes.go(stepTo(at, 1))} />}
+      </Row>
+      <View style={{ height: 2, backgroundColor: p.surface2 }}><View style={{ width: `${((at + 1) / SCENES.length) * 100}%`, height: 2, backgroundColor: p.accent }} /></View>
     </View>
   );
 });
+
+function Chip({ title, label, onPress }: { title: string; label: string; onPress: () => void }) {
+  const { p } = useLook();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={onPress} style={({ pressed }) => ({ minHeight: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: "center", backgroundColor: p.surface2, opacity: pressed ? 0.7 : 1 })}><T size={14} weight="700">{title}</T></Pressable>;
+}
 
 // NHR: every scene in a list: start here, or jump to any of them
 export function SceneList({ open, onClose, scenes }: { open: boolean; onClose: () => void; scenes: Scenes }) {
@@ -178,14 +211,18 @@ export function SceneList({ open, onClose, scenes }: { open: boolean; onClose: (
   return (
     <Sheet page open onClose={onClose}>
       <H1>{app.tour === null ? "Show MyCaddy" : "All scenes"}</H1>
-      <T muted>{app.tour === null ? `${SCENES.length} scenes with a sample golfer, a simulated position, a group and a forecast. Works anywhere, without a course or a signal. Your own round and history are put away first and come back at the end.` : "Tap a scene to go straight to it."}</T>
+      <T muted>{app.tour === null ? `${SCENES.length} scenes with a sample golfer. Works anywhere, without a signal. Your own round is put away and comes back.` : "Tap a scene to go straight to it."}</T>
       {app.tour === null ? <Button style={{ marginTop: 16 }} busy={busy} title="Start the demo" onPress={() => void run(scenes.start)} /> : <Button style={{ marginTop: 16 }} kind="alt" title="Finish the demo" onPress={() => void run(scenes.finish)} />}
-      <View style={{ marginTop: 16, backgroundColor: p.surface, borderRadius: radius.md, paddingHorizontal: 14 }}>
+      {app.tour === null ? <Button style={{ marginTop: 10 }} kind="alt" icon="run" title="Let it run by itself" onPress={() => void run(async () => void scenes.alone())} /> : null}
+      <View style={{ marginTop: 8 }}>
         {SCENES.map((s, i) => (
-          <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={`Scene ${i + 1}, ${s.title}`} onPress={() => void run(async () => { if (app.tour === null) await scenes.start(); scenes.go(i); })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: p.bg, opacity: pressed ? 0.7 : 1 })}>
-            <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: app.tour === i ? p.accent : p.surface2 }}><T size={14} weight="800" color={app.tour === i ? p.onAccent : p.ink}>{String(i + 1)}</T></View>
-            <View style={{ flex: 1 }}><T weight="700">{s.title}</T><Small>{s.show}</Small></View>
-          </Pressable>
+          <View key={s.id}>
+            {s.part ? <T size={14} weight="700" color={p.accent} style={{ marginTop: 20, marginBottom: 2 }}>{s.part}</T> : null}
+            <Pressable accessibilityRole="button" accessibilityLabel={`Scene ${i + 1}, ${s.title}`} onPress={() => void run(async () => { if (app.tour === null) await scenes.start(); scenes.go(i); })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52, opacity: pressed ? 0.6 : 1 })}>
+              <T size={15} weight="700" color={app.tour === i ? p.accent : p.muted} style={{ width: 24 }}>{String(i + 1)}</T>
+              <T weight={app.tour === i ? "800" : "500"} color={app.tour === i ? p.accent : p.ink} style={{ flex: 1 }}>{s.title}</T>
+            </Pressable>
+          </View>
         ))}
       </View>
     </Sheet>
