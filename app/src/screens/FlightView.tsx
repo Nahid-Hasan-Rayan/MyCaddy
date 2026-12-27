@@ -1,10 +1,10 @@
 // NHR - Nahid Hasan Rayan
 // FlightView.tsx: draws a shot from the side and from above on one distance scale, and plays it on the phone's drawing thread
-import React, { memo, useContext, useEffect, useMemo, useRef } from "react";
+import React, { memo, useEffect, useMemo, useRef } from "react";
 import { Animated, Easing, View } from "react-native";
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
 import type { Flight, FlightPoint, Rest } from "../engine";
-import { Still } from "../ui/motion";
+import { useMayPlay } from "../ui/motion";
 import { useLook } from "../ui/kit";
 import { radius } from "../ui/theme";
 import { show } from "../core/settings";
@@ -29,7 +29,7 @@ const thin = (pts: FlightPoint[]) => { const k = Math.max(1, Math.ceil(pts.lengt
 // NHR: flight view; pure is the perfect shot to compare with, cloud is where the golfer's own swings finish, play is a number that starts it again
 export const FlightView = memo(function FlightView({ flight, pure, cloud, units, play, held, slow, label }: { flight: Flight; pure?: Flight | null; cloud?: Rest[] | null; units: "m" | "yd"; play: number; held?: boolean; slow?: boolean; label: string }) {
   const { p } = useLook();
-  const still = useContext(Still);
+  const may = useMayPlay(play);
   const [w, setW] = React.useState(W);
   const k = w / W;
   const v = useRef(new Animated.Value(1)).current;
@@ -53,12 +53,12 @@ export const FlightView = memo(function FlightView({ flight, pure, cloud, units,
   }, [flight, pure, cloud, units]);
   useEffect(() => {
     // NHR: while a slider is held the whole line shows at once and follows the finger
-    if (still || held) return v.setValue(1);
+    if (held || !may.current()) return v.setValue(1);
     v.setValue(0);
     const a = Animated.timing(v, { toValue: 1, duration: g.end * PACE_MS * (slow ? 2 : 1), easing: Easing.linear, useNativeDriver: true, isInteraction: false });
     a.start();
     return () => a.stop();
-  }, [g, play, still, held, slow]);
+  }, [g, play, held, slow]);
   const move = (out: number[]) => v.interpolate({ inputRange: g.at, outputRange: out.map((o) => o * k) });
   const ball = (y: number[], key: string) => (
     <Animated.View key={key} pointerEvents="none" style={{ position: "absolute", left: -BALL / 2, top: -BALL / 2, width: BALL, height: BALL, borderRadius: BALL / 2, backgroundColor: "#ffffff", borderWidth: 2, borderColor: p.pin, transform: [{ translateX: move(g.x) }, { translateY: move(y) }] }} />

@@ -272,12 +272,16 @@ export const Row = ({ children, gap = space.sm, style }: { children: ReactNode; 
 // NHR: Android makes room for the keyboard by itself; an iPhone lays it over the page, so the page is lifted
 export const KeyboardRoom = ({ children, offset = 0 }: { children: ReactNode; offset?: number }) => (Platform.OS === "ios" ? <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={offset} style={{ flex: 1 }}>{children}</KeyboardAvoidingView> : <>{children}</>);
 
+// NHR: what stands at the foot of every sheet as well, because a sheet covers the page below it; used by the demo
+export const SheetFoot = createContext<ReactNode>(null);
+
 // NHR: sheet component
 export function Sheet({ open, onClose, children, page }: { open: boolean; onClose: () => void; children: ReactNode; page?: boolean }) {
   const { p } = useLook();
   const { bottom } = useSafeAreaInsets();
   const shown = useOnTop(useContext(OnShow) && open);
   const scroll = useSpokenScroll(shown);
+  const foot = useContext(SheetFoot);
   return (
     <Modal visible={shown} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardRoom>
@@ -285,6 +289,7 @@ export function Sheet({ open, onClose, children, page }: { open: boolean; onClos
       <View style={[styles.sheet, { backgroundColor: p.bg, paddingBottom: space.lg + bottom }]}>
         <View style={[styles.grab, { backgroundColor: p.line }]} />
         <ScrollView {...scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}{page ? <Credit line /> : null}</ScrollView>
+        {foot ? <View style={{ marginHorizontal: -space.lg + 6, marginTop: 8, marginBottom: -8 }}>{foot}</View> : null}
       </View>
       </KeyboardRoom>
       <Toast bottom={24 + bottom} />

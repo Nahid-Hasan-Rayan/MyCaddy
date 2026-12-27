@@ -26,7 +26,12 @@ export interface Round {
   current: number;
   ended: boolean;
   endedAt?: number;
+  // NHR: a round played with a simulated position; it never counts, and simulations stay open in it
+  demo?: true;
 }
+
+// NHR: Rule 4.3a: no shot simulation during a round. A demo round is not a round of golf, except in Competition, where the lock itself is what is shown
+export const simLocked = (r: Pick<Round, "ended" | "demo"> | null, mode: string): boolean => !!r && !r.ended && (!r.demo || mode === "competition");
 
 const NR = -1;
 

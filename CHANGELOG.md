@@ -2,6 +2,23 @@
 
 MyCaddy, by Nahid Hasan Rayan. Newest first.
 
+## v0.24.0: a demo that runs itself, and a caddy that finishes its sentences
+
+**Faults found by testing, and what caused them**
+- **The caddy stopped itself in the middle of a sentence.** Other people talking were taken for "stop". In a simulated room full of talk that ended one sentence in five. A doubtful "stop" now only holds the sentence for a moment, and it goes on, half a second back, when nothing confirms it: one in twenty-five. The price: over the caddy's own voice, "stop" once is enough about half of the time instead of two thirds, and the second one ends it.
+- **"Hit it again" did nothing.** On a warm phone, or with battery saver, all movement was switched off, also what the golfer had just asked for. What is tapped now always plays.
+- **The simulations were locked during a demo,** because a demo round looked like a real one. Demo rounds are now their own kind, and never count.
+- **Distances fell behind a walking golfer, by up to forty metres.** The average did not notice a slow walk. It does now.
+- **The position could freeze.** A phone that goes quiet is asked again by itself, also after the app was in the background.
+- Four golf answers that leaned towards advice in Competition, and two that described an older version, were put right.
+
+**New**
+- **Demo mode.** Sixteen scenes with one arrow, from the first screen. A group that fills up, a forecast, a golfer with a history, and everything of yours back at the end.
+- **A map that looks like the course:** mown fairways, shaded water and sand, woods, a golfer who glides instead of jumping, and a close view. The trees are drawn for looks, and the app says so.
+- **Precise position,** by a button on the map or "refresh the GPS".
+- **Weather.** The next hours on a card, and a warning before rain, a storm or strong wind. Off until you turn it on.
+- "Next scene", "previous scene" and "finish the demo" by voice.
+
 ## v0.23.0: one voice, a cooler phone, and nothing forgotten
 
 Two days on a Galaxy M62, and what they showed.

@@ -30,7 +30,7 @@ export const Settings = z.object({
   speak: z.boolean().default(true),
   mode: z.enum(["play", "learn", "relax", "practice", "competition"]).default("play"),
   pace: z.enum(["relaxed", "standard", "brisk"]).default("standard"),
-  alerts: z.object({ pace: z.boolean().default(true), insights: z.boolean().default(true), wildlife: z.boolean().default(true), sky: z.boolean().default(true), water: z.boolean().default(true) }).prefault({}),
+  alerts: z.object({ pace: z.boolean().default(true), insights: z.boolean().default(true), wildlife: z.boolean().default(true), sky: z.boolean().default(true), water: z.boolean().default(true), rain: z.boolean().default(true) }).prefault({}),
   units: z.enum(["m", "yd"]).default("m"),
   tee: z.string().min(1).max(16).default("white"),
   handicapIndex: z.number().min(-10).max(54).default(18),
@@ -53,8 +53,8 @@ export const Settings = z.object({
   distanceAllowed: z.boolean().default(true),
   // NHR: optional online wording, off by default; never used in Competition
   onlineWording: z.boolean().default(false),
-  // NHR: forecast, look-ups and open conversation from the internet; about also sends likes and goals, never a name
-  online: z.object({ answers: z.boolean().default(false), about: z.boolean().default(false) }).prefault({}),
+  // NHR: forecast, look-ups and open conversation from the internet; weather is the course forecast alone, for which only the course's place is sent; about also sends likes and goals, never a name
+  online: z.object({ answers: z.boolean().default(false), about: z.boolean().default(false), weather: z.boolean().default(false) }).prefault({}),
   // NHR: ask how the golfer feels before and after a round; off until agreed to, and never asked during play
   checkins: z.boolean().default(false),
   // NHR: keep what the golfer tells the caddy, encrypted on this phone

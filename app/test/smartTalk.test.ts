@@ -207,7 +207,7 @@ const ask = (over: object = {}) => ({ url: "https://x.test/api/chat", mode: "pla
 
 describe("online answers", () => {
   it("@C5 are off by default and need a spoken yes that says what is sent", () => {
-    expect(readSettings({}).online).toEqual({ answers: false, about: false });
+    expect(readSettings({}).online).toEqual({ answers: false, about: false, weather: false });
     const [a, b] = talk(["turn on online answers", "yes"]);
     expect(a!.say).toMatch(/without your name or location/);
     expect(a!.command).toBeUndefined();

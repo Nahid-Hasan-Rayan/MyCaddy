@@ -179,7 +179,8 @@ class Session(
           val over = how == GUARD && aside
           if (over && "stop" !in deaf && said(Engine.STOP, over(Engine.STOP, level.risen, echo), blocks)) {
             ears.forget()
-            say("stop")
+            // NHR: how sure it was goes along, so the app can hold the sentence first when it was not quite sure
+            say("stop", level = ears.lastSure.toDouble())
             continue
           }
           called = !(over && "name" in deaf) && said(Engine.NAME, if (over) over(Engine.NAME, level.risen, echo) else if (keen) AGAIN else SURE, blocks, !over)
@@ -256,7 +257,7 @@ class Session(
           if (some) say(if (aside) "aside" else "partial", text)
         }
         // NHR: only the name was said; the caddy answers "Yes?"
-        if (since >= 0 && !some && !level.speaking && ++since > ONLY_NAME) {
+        if (since >= 0 && !some && !level.speaking && ++since > (if (how == GUARD) ONLY_NAME / 2 else ONLY_NAME)) {
           since = -1
           whole?.let { w -> say("also", engine.getResult(w).text.trim()) }
           say("alone")

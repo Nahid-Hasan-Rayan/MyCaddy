@@ -122,8 +122,15 @@ export class CalmVoice {
   // NHR: go on from the same place
   resume(): void {
     if (!this.player) return;
-    playingNow(this.plain ? this.uri : "");
-    this.player.play();
+    const p = this.player;
+    // NHR: half a second is said again, so the sentence still makes sense
+    const back = Math.max(0, p.currentTime - 0.5);
+    const go = () => {
+      if (p !== this.player) return;
+      playingNow(this.plain ? this.uri : "");
+      p.play();
+    };
+    void p.seekTo(back).then(go, go);
   }
 
   // NHR: remove() alone only takes the player off a list, and the sound plays on to its end; it has to be paused first

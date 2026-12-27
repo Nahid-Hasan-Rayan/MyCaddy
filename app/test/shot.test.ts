@@ -173,3 +173,24 @@ describe("one sentence, written down twice", () => {
     expect(nearest("my sister is getting married next month in the spring")).toBeNull();
   });
 });
+
+describe("which side of the middle", () => {
+  it("@M06 an aim beside the centre line is named on the side it really lies", () => {
+    let seen = 0;
+    for (const h of course.pack.holes) {
+      const from = teeSpot(h, null);
+      if (!from || !h.line || h.line.length < 2) continue;
+      const c = callShot({ hole: h, from, pin: middleOf(h), gps: 3, models, handicap: 18 });
+      if (!c || c.kind !== "position" || Math.abs(c.right) < 4) continue;
+      seen++;
+      // NHR: worked out another way: walk along the line in short steps, find the nearest point, and see whether the aim is clockwise from the way ahead
+      let near = Infinity, side = 0;
+      for (let i = 1; i < h.line.length; i++) for (let k = 0; k <= 200; k++) {
+        const v = toMeters(h.line[i - 1]!, h.line[i]!), at = fromMeters(h.line[i - 1]!, (v.x * k) / 200, (v.y * k) / 200), to = toMeters(at, c.aim), d = Math.hypot(to.x, to.y);
+        if (d < near) (near = d), (side = Math.sign(Math.sin(Math.atan2(to.x, to.y) - Math.atan2(v.x, v.y))));
+      }
+      expect(Math.sign(c.right), `hole ${h.n}`).toBe(side);
+    }
+    expect(seen).toBeGreaterThan(2);
+  });
+});

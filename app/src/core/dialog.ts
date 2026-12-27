@@ -38,6 +38,10 @@ export type PlayMode = "play" | "learn" | "relax" | "practice" | "competition";
 export type Command =
   | { do: "club"; club?: string }
   | { do: "distance" }
+  // NHR: fresh readings for a precise position
+  | { do: "pinpoint" }
+  // NHR: the guided demo by voice
+  | { do: "scene"; to: "next" | "back" | "end" }
   | { do: "hazards" }
   | { do: "layup" }
   | { do: "why" }
@@ -335,7 +339,7 @@ const PHRASES: [RegExp, (t: string, c: DialogContext) => Command | null][] = [
   [/\b(say (that|it) again|repeat( that)?|come again|pardon|ulang)\b/, () => ({ do: "repeat" })],
   [/\b(who am i|who is (speaking|talking)|whose voice|know my voice|siapa saya)\b/, () => ({ do: "whoami" })],
   [/\b(voice id|my voice|learn my voice|enrol|enroll|voice profile)\b/, () => ({ do: "open", what: "voice" })],
-  [/\b(demo guide|classroom guide|guide)\b/, () => ({ do: "open", what: "guide" })],
+  [/\b(demo guide|classroom guide|guide|demo mode|(?:start|open|show|begin|run)(?: me)?(?: the| a)? demo)\b/, () => ({ do: "open", what: "guide" })],
   [/\b(group|lobby|invite)\b/, () => ({ do: "open", what: "group" })],
   [/\b(end|finish) (the |this )?round\b/, () => ({ do: "endRound" })],
   [/\b(start here|restart (the )?walk|back to the tee)\b/, () => ({ do: "walk", action: "start" })],

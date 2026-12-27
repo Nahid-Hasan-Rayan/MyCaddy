@@ -6,9 +6,11 @@ import { randomUUID } from "expo-crypto";
 import { learn as learnCause, type Cause, type Skills, missTendency, recordTee, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
 import { loadCourse, playOrder, type Course } from "./core/course";
 import { readSettings, shownName, type Settings } from "./core/settings";
-import { scorecard, scoreEvent, resolveEvent, cellKey, type Cell, type Round, type Player, type Format } from "./core/round";
+import { scorecard, scoreEvent, resolveEvent, cellKey, simLocked, type Cell, type Round, type Player, type Format } from "./core/round";
 import { newTally, Outbox, type Context as OutCtx, type Message, type RoundTally } from "./core/outbox";
 import { FixWindow, type PinSpot } from "./core/distance";
+import { goneQuiet, pinState, type Pin } from "./core/pinpoint";
+import { outlook, sampleForecast, warnNow } from "./core/skies";
 import { bagModels, type ClubModel, type Shot } from "./core/twin";
 import { amend, PAST_KEPT, toPast, type PastRound } from "./core/history";
 import { attach, CHECKINS_KEPT, type CheckIn } from "./core/checkin";
@@ -63,6 +65,13 @@ interface Persisted {
 }
 const EMPTY: Persisted = { shots: [], visits: {}, arms: {}, practice: [], recall: [], rounds: [], past: [], checkins: [] };
 
+// NHR: what the golfer had before the demo began; it is stored, so closing the app in the middle loses nothing
+interface Kept {
+  settings: Settings;
+  round: Round | null;
+  step: number;
+}
+
 // NHR: start options type
 export interface StartOptions {
   tee: string;
@@ -72,6 +81,7 @@ export interface StartOptions {
   handicapRound: boolean;
   teeTime: string;
   others: string[];
+  demo?: boolean;
 }
 
 // NHR: alert type
@@ -107,6 +117,18 @@ interface Api {
   gps: GpsState;
   // NHR: ask for the position again, after the golfer has allowed it or switched location on
   retryGps(): void;
+  // NHR: fresh readings for a precise position, asked for with the button or by voice; pinning shows how it is going
+  pinpoint(): Promise<Pin>;
+  pinning: Signal<Pin | null>;
+  // NHR: true while Rule 4.3a keeps the simulations shut
+  simLocked: boolean;
+  // NHR: the last forecast, for the cards that show it
+  weather: Signal<Forecast | null>;
+  // NHR: the guided demo: the step it is on, or null; and what the golfer had before it is kept until it ends
+  tour: number | null;
+  startTour(): Promise<void>;
+  setTour(step: number): void;
+  endTour(): Promise<void>;
   // NHR: redraw the hole at once after a demo control
   poke(): void;
   quiet: boolean;
@@ -176,7 +198,7 @@ interface Api {
   heardThunder(simulated?: boolean): string;
   sirenSounded(): string;
   allClear(): void;
-  demoScene(kind: "storm" | "heat" | "sunset" | "battery" | "thunder" | "siren"): void;
+  demoScene(kind: "storm" | "heat" | "sunset" | "battery" | "thunder" | "siren" | "rain"): void;
   // NHR: listening for thunder and sirens, and the water reminders
   watch: ReturnType<typeof useWatch>;
   shareText(text: string): Promise<void>;
@@ -232,11 +254,21 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const live = useRef(signal(0)).current;
   const [gps, setGps] = useState<GpsState>("waiting");
   const [gpsTry, setGpsTry] = useState(0);
+  const gpsNow = useRef<GpsState>("waiting");
+  gpsNow.current = gps;
+  // NHR: when the last position came, how often the phone was asked again, and whether this try is such a quiet one
+  const heardFix = useRef(Date.now());
+  const tries = useRef(0);
+  const again = useRef(false);
   const retryGps = useCallback(() => setGpsTry((n) => n + 1), []);
   const [guide, setGuide] = useState(false);
   const learned = useRef(signal<Memory>(emptyMemory())).current;
   const memoryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastForecast = useRef<Forecast | null>(null);
+  const weather = useRef(signal<Forecast | null>(null)).current;
+  const pinning = useRef(signal<Pin | null>(null)).current;
+  const [tour, setTourAt] = useState<number | null>(null);
+  const tourNow = useRef<number | null>(null);
   const [storm, setStormState] = useState<Storm>({ flashAt: null, lastThunder: null, siren: false });
   const stormRef = useRef<Storm>(storm);
   const setStorm = (next: Storm) => {
@@ -299,6 +331,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
           const t = await ports.store.get<RoundTally>("rules-tally");
           outbox.tally = t?.roundId === r.id ? t : newTally(r.id);
         }
+        const kept = await ports.store.get<Kept>("demo-kept");
+        if (kept) setTourAt((tourNow.current = kept.step));
         outbox.onTally = (t) => void ports.store.set("rules-tally", t).catch(() => {});
       } catch (e) {
         setAlert({ title: "Storage problem", text: `Your data could not be opened (${String(e)}). Nothing has been deleted.` });
@@ -317,13 +351,22 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     const src = !demoOn ? ports.gps : settings.walk === "slider" || (ports.simulated && settings.walk === "gps") ? walk : field;
     let stop = () => {};
     let on = true;
-    setGps("waiting");
-    fixes.reset();
+    // NHR: a quiet phone is asked again without taking the last position off the screen
+    const same = again.current;
+    again.current = false;
+    if (!same) {
+      setGps("waiting");
+      fixes.reset();
+      tries.current = 0;
+    }
+    heardFix.current = Date.now();
     src.permission().catch(() => false).then((ok) => {
       if (!on) return;
       if (!ok) return setGps("denied");
       let first = true;
       stop = src.watch((f: Fix) => {
+        heardFix.current = Date.now();
+        tries.current = 0;
         fixes.push(f);
         if (!first) return;
         first = false;
@@ -335,6 +378,50 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       stop();
     };
   }, [round?.id, round?.ended, settings.demoGps, settings.walk, ports, gpsTry]);
+
+  // NHR: a phone that stops giving positions is noticed and asked again by itself, also after the app was in the background
+  useEffect(() => {
+    if (!round || round.ended) return;
+    const ask = () => {
+      again.current = true;
+      tries.current++;
+      setGpsTry((n) => n + 1);
+    };
+    const id = setInterval(() => {
+      if (AppState.currentState !== "active" || gpsNow.current === "denied" || gpsNow.current === "off") return;
+      if (goneQuiet(Date.now() - heardFix.current, tries.current)) ask();
+    }, 3000);
+    let was = AppState.currentState;
+    const sub = AppState.addEventListener("change", (x) => {
+      if (x === "active" && was === "background") ask();
+      was = x;
+    });
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
+  }, [round?.id, round?.ended]);
+
+  // NHR: fresh readings, as many and as quickly as the phone can give them, starting from nothing
+  const pinRun = useRef(0);
+  const pinpoint = useCallback(async (): Promise<Pin> => {
+    const mine = ++pinRun.current, began = Date.now();
+    again.current = false;
+    setGpsTry((n) => n + 1);
+    await new Promise((r) => setTimeout(r, 0));
+    for (;;) {
+      if (settingsNow.current.demoGps || ports.simulated) (field.poke(), walk.poke());
+      const at = fixes.position();
+      const now = pinState(fixes.count, at?.radius68 ?? null, Math.max(0.5, at?.intervalS ?? 1), Date.now() - began);
+      if (mine !== pinRun.current) return now;
+      pinning.set(now);
+      if (now.state !== "looking") {
+        setTimeout(() => mine === pinRun.current && pinning.set(null), now.state === "done" ? 2600 : 0);
+        return now;
+      }
+      await new Promise((r) => setTimeout(r, 350));
+    }
+  }, [ports]);
 
   // NHR: back from the phone's settings: try again by itself
   useEffect(() => {
@@ -376,7 +463,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     const fresh = batch.filter((e) => !have.has(e.id));
     if (fresh.length) putEvents([...eventsNow.current, ...fresh]);
   }, [ports]);
-  const lobby = useLobby({ store: ports.store, round, meLocal: "p1", events, receive: receiveRelay });
+  const lobby = useLobby({ store: ports.store, round, meLocal: "p1", events, receive: receiveRelay, demo: () => tourNow.current !== null });
 
   const cards = useMemo(() => scorecard(events), [events]);
   const models = useMemo(() => bagModels(settings.stated, data.shots), [settings.stated, data.shots]);
@@ -416,9 +503,9 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     toastTimer.current = setTimeout(() => toast.set(""), Math.max(2800, t.length * 55));
   }, []);
 
-  const raise = useCallback((a: Alert, speakText?: string) => {
+  const raise = useCallback((a: Alert, speakText?: string, facts: number[] = []) => {
     setAlert(a);
-    if (speakText) outbox.send({ type: "safety_alert", text: speakText, facts: [] }, outCtx());
+    if (speakText) outbox.send({ type: "safety_alert", text: speakText, facts }, outCtx());
     bump();
   }, [outCtx]);
 
@@ -426,6 +513,9 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     const now = settingsNow.current;
     const next = readSettings({ ...now, ...(typeof patch === "function" ? patch(now) : patch) });
     putSettings(next);
+    // NHR: a simulated position turns the round into a demo for good, so it can never count, and nobody can switch it on to open the simulator in a real round
+    const r = roundNow.current;
+    if (next.demoGps && !now.demoGps && r && !r.ended && !r.demo) await saveRound({ ...r, demo: true });
     await ports.store.set("settings", next);
   }, [ports]);
 
@@ -448,16 +538,16 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
 
   const startRound = useCallback(async (o: StartOptions) => {
     const settings = settingsNow.current;
-    const others = o.others.filter(Boolean).length ? o.others.filter(Boolean) : settings.demoData ? [...DEMO_PLAYERS] : [];
+    const others = o.others.filter(Boolean).length || o.demo ? o.others.filter(Boolean) : settings.demoData ? [...DEMO_PLAYERS] : [];
     const players: Player[] = [{ id: "p1", name: shownName(settings), me: true }, ...others.slice(0, 3).map((name, i) => ({ id: `p${i + 2}`, name, me: false }))];
-    const r: Round = { id: randomUUID(), courseId: course.pack.id, tee: o.tee, holes: o.holes, start: o.start, format: o.format, handicapRound: o.handicapRound, startedAt: ports.clock.now(), teeTime: o.teeTime, players, current: o.start, ended: false };
+    const r: Round = { id: o.demo ? `demo-${randomUUID()}` : randomUUID(), courseId: course.pack.id, tee: o.tee, holes: o.holes, start: o.start, format: o.format, handicapRound: o.handicapRound, startedAt: ports.clock.now(), teeTime: o.teeTime, players, current: o.start, ended: false, ...(o.demo || settings.demoGps ? { demo: true as const } : {}) };
     // NHR: a group left over from the round before is not this round's group
     if (roundNow.current?.ended && lobby.state.phase !== "idle" && sameRound(lobby.state, roundNow.current)) await lobby.leave();
     putEvents([]);
     outbox.transcript = [];
     outbox.tally = newTally(r.id);
     await saveRound(r);
-    if (settings.alerts.wildlife) send({ type: "pace", text: PHRASES[settings.lang].wildlife, facts: [] });
+    if (settings.alerts.wildlife && !o.demo) send({ type: "pace", text: PHRASES[settings.lang].wildlife, facts: [] });
     arrive(r.current, r);
   }, [settings, course, ports, send, arrive, lobby]);
 
@@ -529,6 +619,11 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     const round = roundNow.current;
     if (!round) return;
     const cards = scorecard(eventsNow.current);
+    // NHR: a demo round leaves no trace in the golfer's own history
+    if (round.demo && dataKey.current === "data") {
+      if (!round.ended) await saveRound({ ...round, ended: true, endedAt: ports.clock.now() });
+      return;
+    }
     const mine = playOrder(round.holes, round.start).map((n) => cards.get(cellKey("p1", n))?.strokes).filter((x): x is number => x != null);
     if (mine.length === round.holes) await saveData((d) => ({ ...d, rounds: [...d.rounds, { ts: ports.clock.now(), gross: mine.reduce((a, b) => a + b, 0), holes: round.holes }].slice(-20) }));
     // NHR: a round with at least one score is kept whole, with everyone's card; ending it twice keeps one copy
@@ -663,9 +758,15 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const setHeat = useCallback((temp: number, rh: number) => setHeatState({ temp, rh }), []);
 
   // NHR: classroom scenes; each says plainly that it is simulated, and none changes the golfer's records
-  const demoScene = useCallback((kind: "storm" | "heat" | "sunset" | "battery" | "thunder" | "siren") => {
+  const demoScene = useCallback((kind: "storm" | "heat" | "sunset" | "battery" | "thunder" | "siren" | "rain") => {
     const ph = PHRASES[settings.lang];
-    if (kind === "thunder" || kind === "siren") heardSky.current({ kind, sure: 1 }, true);
+    if (kind === "rain") {
+      const f = sampleForecast(ports.clock.now());
+      lastForecast.current = f;
+      weather.set(f);
+      const w = warnNow(outlook(f), {}, f.at, settings.lang)!;
+      raise({ title: settings.lang === "ms" ? "Cuaca (simulasi)" : "Weather ahead (simulated)", text: w.text }, w.text, w.facts);
+    } else if (kind === "thunder" || kind === "siren") heardSky.current({ kind, sure: 1 }, true);
     else if (kind === "storm") {
       if (stormTimer.current) clearTimeout(stormTimer.current);
       sawFlash();
@@ -729,7 +830,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   }, [ports, settings, update]);
 
   const exportAll = useCallback(async () => {
-    const allEvents = await ports.store.allEvents();
+    const allEvents = (await ports.store.allEvents()).filter((e) => !e.roundId.startsWith("demo-"));
     const voices = (await voiceId.load()).profiles;
     await ports.share.json("mycaddy-export.json", { version: 1, exportedAt: new Date(ports.clock.now()).toISOString(), demo: settings.demoData, settings: { ...settings, identity: { ...settings.identity } }, round, events: allEvents, clubStats: Object.fromEntries(models.map((m) => [m.club, { mean: Math.round(m.mean), sd: Math.round(m.sd), count: m.count }])), data, memory: learned.get(), voiceId: voices });
   }, [round, ports, settings, models, data]);
@@ -751,6 +852,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     learned.set(emptyMemory());
     missed.forget();
     lastForecast.current = null;
+    weather.set(null);
+    setTourAt((tourNow.current = null));
     bump();
   }, [ports, lobby]);
 
@@ -781,20 +884,25 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   // NHR: one forecast for the course is kept for a short while, so asking again costs nothing
   const asking = useRef<Promise<Forecast | null> | null>(null);
   const forecast = useCallback(async () => {
-    if (!settings.online.answers || !ports.net) return null;
-    const net = ports.net;
     const now = ports.clock.now();
+    if (tourNow.current !== null) {
+      if (!lastForecast.current || now - lastForecast.current.at > FORECAST_MS) lastForecast.current = sampleForecast(now);
+      weather.set(lastForecast.current);
+      return lastForecast.current;
+    }
+    if (!(settings.online.answers || settings.online.weather) || !ports.net) return null;
+    const net = ports.net;
     if (lastForecast.current && now - lastForecast.current.at < FORECAST_MS) return lastForecast.current;
     const g = course.pack.holes[0]!.green[0]!;
     // NHR: questions close together share one request, and one failed try is repeated once
     asking.current ??= (async () => (await fetchForecast(net, g, now)) ?? (await fetchForecast(net, g, now)))().finally(() => (asking.current = null));
     const f = await asking.current;
-    if (f) lastForecast.current = f;
+    if (f) weather.set((lastForecast.current = f));
     return f;
-  }, [ports, settings.online.answers, course]);
+  }, [ports, settings.online.answers, settings.online.weather, course]);
 
   const watch = useWatch({
-    roundId: round && !round.ended ? round.id : null, lang: settings.lang, sky: settings.alerts.sky, water: settings.alerts.water, quiet, course: course.pack.name, mic: ports.recognizer ?? null, now: ports.clock.now,
+    roundId: round && !round.ended && tour === null ? round.id : null, lang: settings.lang, rain: settings.alerts.rain, sky: settings.alerts.sky, water: settings.alerts.water, quiet, course: course.pack.name, mic: ports.recognizer ?? null, now: ports.clock.now,
     storm: stormRef, setStorm, heat, forecast, known: lastForecast, talking: voice.talking, show: setAlert, flash,
     tell: (text, facts) => void outbox.send({ type: "safety_alert", text, facts }, outCtx()),
   });
@@ -810,7 +918,68 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     return askOnline(ports.net, { url: ENDPOINTS.proxy.replace(/\/word$/, "/chat"), mode: rulesMode(), lang: settings.lang, text, history, about: settings.online.about ? about : [], names: privateNames() });
   }, [ports, settings, round, lobby.state]);
 
+  // NHR: the guided demo. Everything the golfer had is put away first: settings, round and history come back when it ends, also after the app was closed
+  const setTour = useCallback((step: number) => {
+    setTourAt((tourNow.current = step));
+    void ports.store.get<Kept>("demo-kept").then((k) => k && ports.store.set("demo-kept", { ...k, step }));
+  }, [ports]);
+  const startTour = useCallback(async () => {
+    if (tourNow.current !== null) return setTour(0);
+    const s = settingsNow.current;
+    if (lobby.state.phase !== "idle") await lobby.leave();
+    await ports.store.set<Kept>("demo-kept", { settings: s, round: roundNow.current, step: 0 });
+    setTourAt((tourNow.current = 0));
+    setAlert(null);
+    setQuietState(false);
+    setStorm({ flashAt: null, lastThunder: null, siren: false });
+    lastForecast.current = sampleForecast(ports.clock.now());
+    weather.set(lastForecast.current);
+    await setDemoData(true, true);
+    await update({ demoGps: true, walk: "steps", walkSpace: 12, mode: "learn", distanceAllowed: true, talk: "full", routine: false, saver: false, consent: { ...s.consent, lobby: true }, ...(shownName(s) === "You" ? { identity: { ...s.identity, alias: "Alex", useAlias: true } } : {}) });
+    field.auto = field.trees = walk.trees = false;
+    await startRound({ tee: s.tee, holes: 18, start: 10, format: "stroke", handicapRound: false, teeTime: "07:30", others: ["Aina"], demo: true });
+    const r = roundNow.current!;
+    // NHR: the back nine is already played, so the card, the leaders and the expected score have something to show on the first tee
+    const made: StoredEvent[] = [];
+    for (const [i, h] of playOrder(18, 10).slice(0, 9).entries()) {
+      const par = course.cards.find((c) => c.hole === h)?.par ?? 4;
+      for (const [k, pl] of r.players.entries()) made.push({ ...scoreEvent({ round: r, playerId: pl.id, hole: h, strokes: partnerScore(par, k + 7, h), source: "tap", putts: pl.me ? 1 + (h % 2) : null }, undefined, randomUUID(), r.startedAt + i * 1000 + k), editor: "demo" });
+    }
+    for (const e of made) await ports.store.append(e);
+    putEvents(made);
+    await saveRound({ ...r, current: 1 });
+  }, [ports, setTour, setDemoData, update, startRound, lobby, course]);
+  const endTour = useCallback(async () => {
+    const k = await ports.store.get<Kept>("demo-kept");
+    if (stormTimer.current) clearTimeout(stormTimer.current);
+    voice.stop();
+    if (lobby.state.phase !== "idle") await lobby.leave();
+    setTourAt((tourNow.current = null));
+    setAlert(null);
+    setStorm({ flashAt: null, lastThunder: null, siren: false });
+    setHeatState({ temp: 0, rh: 0 });
+    lastForecast.current = null;
+    weather.set(null);
+    field.auto = field.trees = walk.trees = false;
+    putRound(k?.round ?? null);
+    putEvents(k?.round ? await ports.store.events(k.round.id) : []);
+    await ports.store.set("round", k?.round ?? null);
+    outbox.transcript = [];
+    outbox.held = [];
+    if (k) {
+      const now = settingsNow.current;
+      await setDemoData(k.settings.demoData);
+      // NHR: a look, a language or a voice chosen during the demo stays
+      const back = readSettings({ ...k.settings, theme: now.theme, lang: now.lang, voice: now.voice, textScale: now.textScale });
+      putSettings(back);
+      await ports.store.set("settings", back);
+    }
+    await ports.store.set("demo-kept", null);
+    bump();
+  }, [ports, lobby, voice, setDemoData]);
+
   const api: Api = {
+    pinpoint, pinning, weather, tour, startTour, setTour, endTour, simLocked: simLocked(round, rulesMode()),
     missed, get memory() { return learned.get(); }, learned, lines, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,

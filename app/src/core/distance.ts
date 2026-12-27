@@ -35,6 +35,11 @@ export class FixWindow {
   push(f: Fix): void {
     const last = this.fixes[this.fixes.length - 1];
     if (last && haversine(last, f) > STILL_M + Math.max(last.radius68, f.radius68)) this.fixes = [];
+    // NHR: a walk moves a metre or two at a time, which no single step gives away, so it is judged against the average: two positions in a row well away from it, and the old ones are dropped
+    else if (last && this.fixes.length > 2) {
+      const mean = this.position()!.at, far = STILL_M + f.radius68;
+      if (haversine(mean, last) > far && haversine(mean, f) > far) this.fixes = [last];
+    }
     this.fixes.push(f);
     if (this.fixes.length > WINDOW) this.fixes.shift();
     this.onChange?.();
@@ -42,6 +47,10 @@ export class FixWindow {
   reset(): void {
     this.fixes = [];
     this.onChange?.();
+  }
+  // NHR: when the newest position came, or null; an old one means that the phone has gone quiet
+  get newest(): number | null {
+    return this.fixes[this.fixes.length - 1]?.ts ?? null;
   }
   get count(): number {
     return this.fixes.length;

@@ -3,7 +3,6 @@
 import React, { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, View } from "react-native";
 import Svg, { Circle, LinearGradient, Defs, Rect, Stop } from "react-native-svg";
-import { Still } from "../ui/motion";
 import { OnShow, T } from "../ui/kit";
 import { radius } from "../ui/theme";
 import { BEATS, SWING, type Hand } from "../core/lab";
@@ -29,7 +28,6 @@ const STEPS = (() => {
 })();
 // NHR: swing view; onHit is called at the moment of the strike, so the ball flight can start with it
 export const SwingView = memo(function SwingView({ play, hand, slow, onHit }: { play: number; hand: Hand; slow: boolean; onHit?: () => void }) {
-  const still = useContext(Still);
   const shown = useContext(OnShow);
   const [w, setW] = useState(W);
   const k = w / W, h = H * k;
@@ -46,11 +44,6 @@ export const SwingView = memo(function SwingView({ play, hand, slow, onHit }: { 
   }, [shown]);
   useEffect(() => {
     if (!play || !ready) return;
-    if (still) {
-      v.setValue(BEATS.impact / SPAN);
-      setName(NAMES[3]![1]);
-      return hit.current?.();
-    }
     v.setValue(0);
     const a = Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
     a.start();
@@ -60,7 +53,7 @@ export const SwingView = memo(function SwingView({ play, hand, slow, onHit }: { 
       a.stop();
       ids.forEach(clearTimeout);
     };
-  }, [play, slow, still, ready]);
+  }, [play, slow, ready]);
   const move = useMemo(() => ({
     x: v.interpolate({ inputRange: STEPS.at, outputRange: STEPS.cell.map((c) => -(c % COLUMNS) * w) }),
     y: v.interpolate({ inputRange: STEPS.at, outputRange: STEPS.cell.map((c) => -Math.floor(c / COLUMNS) * h) }),
@@ -69,7 +62,7 @@ export const SwingView = memo(function SwingView({ play, hand, slow, onHit }: { 
     <View accessible accessibilityRole="image" accessibilityLabel={`A golf swing seen from the front. ${name}.`} onLayout={(e) => setW(e.nativeEvent.layout.width || W)} style={{ height: h, borderRadius: radius.lg, overflow: "hidden", backgroundColor: "#4f8a4a" }}>
       <View style={{ width: w, height: h, overflow: "hidden", transform: [{ scaleX: hand }] }}>
         <Image fadeDuration={0} source={require("../../assets/swing/still.webp")} style={{ position: "absolute", width: w, height: h }} />
-        {wanted ? <Animated.Image fadeDuration={0} onLoad={() => setReady(true)} source={require("../../assets/swing/swing.webp")} style={{ position: "absolute", left: 0, top: 0, width: w * COLUMNS, height: h * ROWS, opacity: ready ? 1 : 0, transform: [{ translateX: move.x }, { translateY: move.y }] }} /> : null}
+        {wanted ? <Animated.Image fadeDuration={0} onLoad={() => setReady(true)} onError={() => setReady(true)} source={require("../../assets/swing/swing.webp")} style={{ position: "absolute", left: 0, top: 0, width: w * COLUMNS, height: h * ROWS, opacity: ready ? 1 : 0, transform: [{ translateX: move.x }, { translateY: move.y }] }} /> : null}
         <Svg width={w} height={h} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute" }}>
           <Defs><LinearGradient id="swtop" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#0b1f18" stopOpacity="0.5" /><Stop offset="1" stopColor="#0b1f18" stopOpacity="0" /></LinearGradient></Defs>
           <Rect x={0} y={0} width={W} height={74} fill="url(#swtop)" />

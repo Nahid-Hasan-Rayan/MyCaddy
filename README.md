@@ -6,8 +6,8 @@
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-864%20passing-0a5a45">
-  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-193%2F193-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-885%20passing-0a5a45">
+  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-207%2F207-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
   <img alt="Offline first" src="https://img.shields.io/badge/offline-first-ff5a4a">
@@ -33,8 +33,15 @@
     <td align="center"><img src="docs/media/shot-lab.gif" width="200" alt="A slice flown in the Shot Lab"><br><sub><b>Shot Lab</b><br>any swing, flown</sub></td>
     <td align="center"><img src="docs/media/app-rest.png" width="200" alt="A black screen with one large distance"><br><sub><b>Rest</b><br>one number, a cool phone</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/media/app-start.png" width="200" alt="The first screen with the course map and the expected score"><br><sub><b>Start</b><br>course, expected score, weather</sub></td>
+    <td align="center"><img src="docs/media/app-guide.png" width="200" alt="Demo mode, walking to the green"><br><sub><b>Demo mode</b><br>sixteen scenes, one arrow</sub></td>
+    <td align="center"><img src="docs/media/app-weather.png" width="200" alt="A storm in the forecast, with the warning being spoken"><br><sub><b>Weather</b><br>a warning before it arrives</sub></td>
+    <td align="center"><img src="docs/media/app-group.png" width="200" alt="The lobby with groups looking for a player"><br><sub><b>Lobby</b><br>find a group, or open one</sub></td>
+    <td align="center"><img src="docs/media/app-competition.png" width="200" alt="Advice declined in Competition"><br><sub><b>Rules</b><br>no advice in Competition</sub></td>
+  </tr>
 </table>
-<p align="center"><sub>Browser preview of v0.23 with the demo walk. The app itself runs on a Samsung Galaxy M62 (Android 13).</sub></p>
+<p align="center"><sub>Browser preview of v0.24 with simulated positions, players and weather; some pictures are from v0.23. The app itself runs on a Samsung Galaxy M62 (Android 13).</sub></p>
 
 ---
 
@@ -54,7 +61,7 @@ It also **learns the golfer** (a club twin and a tee-club learner), **talks less
 
 ## Try it in 60 seconds
 
-**On the phone, in a classroom.** Install the APK from [Releases](https://github.com/Nahid-Hasan-Rayan/MyCaddy/releases), then open **Me → Classroom demo guide → Set up**. Walk forward and hole 1 of Bukit Jalil comes to you, about 17 steps from tee to green.
+**On the phone, in a classroom.** Install the APK from [Releases](https://github.com/Nahid-Hasan-Rayan/MyCaddy/releases), then tap **Demo mode → Start the demo** on the first screen, and use the arrow. Sixteen scenes show the whole app, anywhere, without a course or a signal.
 
 <p align="center"><img src="docs/media/anim-demo-walk.svg" width="720" alt="Animated: steps across a classroom move the golfer along hole 1"></p>
 
@@ -114,7 +121,7 @@ Other forms of the model were compared on the same tables, so the LPGA test is n
 | 18 | 88.6 | 86.3 | 2.3 |
 | 28 | 97.3 | 94.6 | 2.7 |
 
-40 rounds each. These are simulated golfers. No real golfer has tested it yet.
+40 rounds each. A later run of 200 rounds each added the strongest simple rule, the nearest club down the middle of the hole, and the suggestion did not beat it. These are simulated golfers. No real golfer has tested it yet.
 
 **It learns with use.** The distance of every club is checked against each logged shot, clubs inform each other, and shots lose half their weight in 180 days. The app shows how far off its guesses were at first and are now. In the "Read it" quiz, Thompson sampling over a fading memory chooses what to ask next.
 
@@ -337,11 +344,24 @@ sequenceDiagram
 
 Hardening, all tested: six-character codes without confusable letters, organiser approval for every join, four-player cap, 12-hour expiry, join rate limit, flood detection, message size limit, origin allow-list, and **a player can only send their own scores** (the organiser may keep the card for everyone). The organiser's **Competition lock** switches every phone to Competition.
 
-### 9. The classroom demo
+### 9. Demo mode
 
-The demo walk maps a real walk onto the real hole. With $L$ the hole length and $S$ the space available (12 m for a classroom), each real metre becomes $L/S$ metres on the hole. Movement comes from the **step counter** (works indoors), **GPS** on a field, or **buttons**. The **compass** steers: the way the phone faces at the start points at the green, so turning in the room turns you on the hole, and an arrow on the map shows where you face. Turn buttons cover a phone without a compass. Wherever you are, the demo puts you on the course. Everything after that, including distances, margin, hazards, advice and the rules gate, is the normal engine.
+**Open it from the first screen, and press the arrow.** Sixteen scenes, one after the other, each set up by itself: a round in progress, a walk to the green, a precise position, the caddy's call, water ahead, talking, scoring by voice, weather, thunder, the Shot Lab, a rehearsed hole, the bag, a lobby that fills up, leaders, the Rules, and the end. Each has a line for the room, a question to say, and a button that asks it when the room is too loud. "Next scene" works by voice.
 
-**Demo data** loads a seeded sample golfer, so every feature has something to show: 260 logged shots, tee patterns on holes 1 and 5, a drifting 7-iron, tee-club history, practice, recall and simulated playing partners who card a score after yours. It is stored apart from the golfer's own data and switched off with one tap. **Practise a scene** in the safety centre simulates a storm (flash, then thunder 8 seconds later), heat, a late tee time and low battery, each labelled as simulated. The **Classroom demo guide** walks through 19 scenes, each set up with one tap.
+- **It cannot spoil anything.** The golfer's settings, round and history are put away first and come back at the end, also when the app was closed in the middle.
+- **It needs no course, no signal and no second phone.** The position, the golfer, the forecast and the other players are simulated, and the bar says so on every scene. The group server is a small one inside the phone that speaks the real protocol, so the lobby and the card are the real screens.
+- **Everything else is the normal app.** Distances, margin, hazards, advice, the ball flight and the rules gate are the same code as on the course.
+- **A demo round never counts,** and a round becomes a demo round for good once the position is simulated. Only then does the simulator stay open, because Rule 4.3a closes it in a real round.
+
+To walk it yourself, switch on the **demo walk** instead: with $L$ the hole length and $S$ the space available (12 m for a classroom), each real metre becomes $L/S$ metres on the hole. Movement comes from the step counter, GPS on a field, or buttons, and the compass steers.
+
+### 10. A position that keeps up, and a sky that is read
+
+**A walking golfer was shown up to forty metres behind.** Fixes were averaged for a minute, and a walk moves only a metre or two between fixes, which looked like standing still. Now two positions in a row away from the average start it again. On simulated walks at 1.4 m/s the lag fell from 38 m to under 4 m.
+
+**The precise position button** on the map, or "refresh the GPS", throws the old readings away and collects fresh ones, and shows how close they are. A phone that stops giving positions is noticed after 13 seconds and asked again by itself.
+
+**The forecast** for the course is switched on with one tap. It warns once of a storm, of rain within three hours and of strong wind, and sets the pace of the water reminders. Only the course's place is sent. Sources: Open-Meteo.
 
 ---
 
@@ -349,15 +369,15 @@ The demo walk maps a real walk onto the real hole. With $L$ the hole length and 
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 864 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 885 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never stores a doubtful score, or replaces one, without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts`, `app/test/golfAsk.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
 | No voice recording is kept | every enrolment and identification clip deleted after measuring | 0 left | `app/test/voiceId.test.ts` |
 | Compass walk turns with the golfer | turning right moves you off the line, turning round walks you back | all pass | `app/test/fieldWalk.test.ts` |
-| Tests catch real mistakes | 193 planted bugs (mutation testing), 124 of them in app code | 193 caught; before tests were written for them, some were not, and the page says which | `npm run quality:mutate`, `docs/evidence/planted-bugs.md` |
+| Tests catch real mistakes | 207 planted bugs (mutation testing), 136 of them in app code | 207 caught; before tests were written for them, some were not, and the page says which | `npm run quality:mutate`, `docs/evidence/planted-bugs.md` |
 | The ball flies like a real one | 11 published tour averages and 8 curve examples not used in the fit | carry 1.6% off, curve 0.8 yards off | `engine/test/flight.test.ts`, `docs/evidence/twin.md` |
-| The suggestions lower the score | 40 simulated rounds of 18 real holes for each of 3 handicaps | 2.3 to 2.7 strokes lower than aiming at the flag | `tools/evidence/rehearse-eval.ts` |
+| The suggestions lower the score | 40 simulated rounds of 18 real holes for each of 3 handicaps | 2.3 to 2.7 strokes lower than aiming at the flag. In a longer run, no better than sensibly aiming down the middle | `tools/evidence/rehearse-eval.ts` |
 | Listening costs little in a quiet place | the phone's own code on a computer, 40 s of quiet | 100 ms of work, 4,820 before; same words written down | `docs/evidence/BATTERY.md` |
 | No invented numbers | 500 fuzzed model replies through the number guard | 0 got through | `tools/fuzz` |
 | No message leaks past the rules | every message type × mode × device flag | 0 leaks | `engine/test/rules.audit.test.ts` |
@@ -398,8 +418,8 @@ Requires Node 22.
 ```bash
 npm ci                                        # engine, contracts, relay, tools
 npm run typecheck
-npm test                                      # 342 engine, relay, contract and tool tests
-npx vitest run --config vitest.app.config.ts  # 522 app tests, including the live relay e2e
+npm test                                      # 344 engine, relay, contract and tool tests
+npx vitest run --config vitest.app.config.ts  # 541 app tests, including the live relay e2e
 npm run quality:mutate                        # mutation score
 npm run site:build                            # rebuild the simulation pages from engine/src
 npm run relay:sim                             # four simulated phones against a local relay
@@ -452,6 +472,25 @@ npx expo start --web                          # browser preview with the demo wa
 
 ## Credits
 
-Built by **Nahid Hasan Rayan** at UTM Kuala Lumpur (MJIIT) for SCSE2123 Software Requirements Engineering, with BSCT Technologies as the stakeholder. Course map © OpenStreetMap contributors (ODbL), with hazards traced by BSCT. Not certified for competition use.
+| | |
+|---|---|
+| **Designed and developed by** | Nahid Hasan Rayan |
+| **Project supervisor** | Prof. Dr. Hamido Fujita |
+| **University** | Malaysia-Japan International Institute of Technology (MJIIT), Universiti Teknologi Malaysia, Kuala Lumpur |
+| **Course** | SCSE2123 Software Requirements Engineering |
+| **Industry stakeholder** | BSCT Technologies |
+| **Course map** | © OpenStreetMap contributors (ODbL), with hazards traced by BSCT |
 
-**Copyright © 2026 Nahid Hasan Rayan. All rights reserved.** Designed and developed by Nahid Hasan Rayan. See [LICENSE](LICENSE); third-party parts keep their own licences ([docs/THIRD-PARTY.md](docs/THIRD-PARTY.md)).
+Not certified for competition use.
+
+## Copyright
+
+**Copyright © 2026 Nahid Hasan Rayan. All rights reserved.**
+
+MyCaddy, its source code, design, text, artwork, logo, voice recordings and documentation belong to Nahid Hasan Rayan. The repository can be read for assessment and review only. That is not a licence.
+
+**Without written permission, nobody may copy, change, publish, share, sell, rent or use any part of it, in any product, service, course or project, paid or unpaid.** Submitting it or work based on it as your own is not allowed either.
+
+For permission or details: **[nhrayan@gmail.com](mailto:nhrayan@gmail.com)**
+
+The full terms are in [LICENSE](LICENSE). Parts made by others keep their own licences and are listed in [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).

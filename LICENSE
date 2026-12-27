@@ -1,8 +1,45 @@
+MyCaddy
 Copyright (c) 2026 Nahid Hasan Rayan. All rights reserved.
 
-MyCaddy was designed and developed by Nahid Hasan Rayan. The source is public
-so that it can be read, reviewed and assessed. No permission is given to copy,
-change, publish, sell or build products from it without his written consent.
+MyCaddy was designed and developed by Nahid Hasan Rayan, who owns the copyright
+in its source code, design, text, artwork, logo, voice recordings, trained
+detectors and documentation ("the Software").
 
-Third-party software, course map data and models keep their own licences.
-They are listed in docs/THIRD-PARTY.md.
+1. No licence. Making this repository readable is for assessment and review. It
+   gives nobody a licence, express or implied, to the Software.
+
+2. What is not allowed. Without written permission from Nahid Hasan Rayan, no
+   person or organisation may, in whole or in part and for any purpose, paid or
+   unpaid:
+     a. copy, download for reuse, publish, share, mirror or distribute it;
+     b. change it, translate it, or make anything that is based on it;
+     c. sell, rent, lend, sublicense or otherwise earn from it;
+     d. use it, or run it, in another product, service, course or project;
+     e. submit it, or work based on it, as their own;
+     f. use it, its text or its recordings to train or test a machine
+        learning system;
+     g. remove or change this notice or any other notice of ownership;
+     h. use the name MyCaddy, its logo or the name of its caddy as a brand.
+
+3. Who may look at it. The lecturers and assessors of the course it was made
+   for, and the project's stakeholder, may read it, install it and run it to
+   assess it. This permission is personal and ends with the assessment.
+
+4. Permission. Permission exists only in writing, from Nahid Hasan Rayan, and
+   only for what it names: nhrayan@gmail.com
+
+5. Parts made by others. Third-party software, models, course map data and
+   typefaces belong to their owners and keep their own licences, which are
+   listed in docs/THIRD-PARTY.md. Nothing here claims them or limits the rights
+   those licences give.
+
+6. No warranty. The Software is provided as it is, without warranty of any
+   kind. To the extent the law allows, the owner is not liable for any loss
+   that comes from it. It is not certified for competition use, and it does not
+   replace the club's warnings, a doctor or the Rules.
+
+7. Law. Nothing here takes away a right that the law, or the terms of the
+   service hosting this repository, gives and does not allow to be removed.
+   This notice is governed by the laws of Malaysia.
+
+Any use outside this notice is an infringement of copyright.

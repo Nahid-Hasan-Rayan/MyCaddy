@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LobbyClient } from "./core/lobbyClient";
 import { IDLE, STAY_MS, fromRelay, inviteText, sameRound, toRelay, type LobbyState, type Saved } from "./core/lobby";
 import { dial, randomHex, vault } from "./adapters/relaySocket";
+import { demoDial } from "./adapters/demoRelay";
 import type { Net } from "./core/wording";
 import type { Round } from "./core/round";
 import type { StoredEvent, Store } from "./ports";
@@ -20,6 +21,8 @@ export interface LobbyInputs {
   events: StoredEvent[];
   // NHR: the app saves relay events through its normal path so the card and history stay one story
   receive(events: StoredEvent[]): Promise<void>;
+  // NHR: true in the demo: the group server is then inside the phone
+  demo?: () => boolean;
   url?: string;
 }
 
@@ -51,7 +54,7 @@ export function useLobby(inp: LobbyInputs) {
   const client = useRef<LobbyClient | null>(null);
   if (!client.current) {
     client.current = new LobbyClient(
-      { url: inp.url ?? ENDPOINTS.relay, dial, vault, now: Date.now, random: Math.random, randomHex },
+      { url: inp.url ?? ENDPOINTS.relay, dial: (url, h) => (live.current.demo?.() ? demoDial : dial)(url, h), vault, now: Date.now, random: Math.random, randomHex },
       {
         changed: (s) => {
           setState(s);

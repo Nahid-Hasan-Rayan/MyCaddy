@@ -1,11 +1,11 @@
 // NHR - Nahid Hasan Rayan
 // TracerView.tsx: the shot as television shows it: from behind the golfer, with a tracer, a shadow, bounces and live numbers.
 // NHR: every place on the picture is worked out by perspective before the ball leaves; the phone's drawing thread then plays it, so nothing is computed while it moves
-import React, { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, View } from "react-native";
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from "react-native-svg";
 import type { Flight, FlightPoint, Rest } from "../engine";
-import { Still } from "../ui/motion";
+import { useMayPlay } from "../ui/motion";
 import { Num, T, useLook } from "../ui/kit";
 import { radius } from "../ui/theme";
 import { show } from "../core/settings";
@@ -108,11 +108,11 @@ function middleAt(line: [number, number][], x: number): number {
   return line[line.length - 1]?.[1] ?? 0;
 }
 
-const Live = memo(function Live({ flight, units, go, pace, still }: { flight: Flight; units: "m" | "yd"; go: number; pace: number; still: boolean }) {
+const Live = memo(function Live({ flight, units, go, pace }: { flight: Flight; units: "m" | "yd"; go: number; pace: number }) {
   const end = flight.points[flight.points.length - 1]!.t;
   const [t, setT] = useState(end);
   useEffect(() => {
-    if (still) return setT(end);
+    if (!go) return setT(end);
     const from = Date.now();
     setT(0);
     // NHR: ten times a second is enough to read, and leaves the phone alone in between
@@ -122,7 +122,7 @@ const Live = memo(function Live({ flight, units, go, pace, still }: { flight: Fl
       if (now >= end) clearInterval(id);
     }, 100);
     return () => clearInterval(id);
-  }, [flight, go, pace, still]);
+  }, [flight, go, pace]);
   const i = Math.max(1, flight.points.findIndex((q) => q.t >= t - 1e-6));
   const a = flight.points[i - 1]!, b = flight.points[i]!, s = Math.max(0, Math.min(1, (t - a.t) / Math.max(1e-6, b.t - a.t)));
   const mix = (k: "x" | "y" | "z" | "v") => a[k] + (b[k] - a[k]) * s;
@@ -145,8 +145,7 @@ const Live = memo(function Live({ flight, units, go, pace, still }: { flight: Fl
 // NHR: tracer view; pure is the perfect shot, cloud is where the golfer's own swings finish, target is where the flag stands
 export const TracerView = memo(function TracerView({ place, flight, pure, cloud, target, units, play, held, slow, label }: { place?: Place | null; flight: Flight; pure?: Flight | null; cloud?: Rest[] | null; target: number; units: "m" | "yd"; play: number; held?: boolean; slow?: boolean; label: string }) {
   const { p } = useLook();
-  const quiet = useContext(Still);
-  const still = quiet || !!held;
+  const may = useMayPlay(play);
   const [w, setW] = useState(W);
   const k = w / W;
   const v = useRef(new Animated.Value(1)).current;
@@ -185,13 +184,15 @@ export const TracerView = memo(function TracerView({ place, flight, pure, cloud,
     const real = place ? { green: shape(place.green), hazards: place.hazards.map((h) => ({ type: h.type, d: shape(h.at) })) } : null;
     return { cam, real, at, on, below, end, trail, up, down, line, mown, marks, flag, tip, green, trees, land: cam.at(flight.carry, 0, flight.carrySide), landAt: Math.min(0.97, flight.time / end), top: cam.at(topPoint.x, topPoint.y, topPoint.z), topAt: Math.min(0.95, topPoint.t / end), dots: (cloud ?? []).map((c) => cam.at(c.total, 0, c.side)) };
   }, [flight, pure, cloud, target, units, place]);
+  const [run, setRun] = useState(0);
   useEffect(() => {
-    if (still) return v.setValue(1);
+    if (held || !may.current()) return (setRun(0), v.setValue(1));
+    setRun((n) => n + 1);
     v.setValue(0);
     const a = Animated.timing(v, { toValue: 1, duration: g.end * pace, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
     a.start();
     return () => a.stop();
-  }, [g, play, still, pace]);
+  }, [g, play, held, pace]);
   const over = (out: number[]) => v.interpolate({ inputRange: g.at, outputRange: out });
   const after = (t: number, to = 1) => v.interpolate({ inputRange: [0, t, Math.min(0.999, t + 0.012), 1], outputRange: [0, 0, to, to] });
   // NHR: the camera moves a little towards the flag while the ball is in the air
@@ -278,7 +279,7 @@ export const TracerView = memo(function TracerView({ place, flight, pure, cloud,
       {chip(g.top, g.topAt, `${show(flight.height, units)} ${units} high`, true)}
       {chip(g.land, g.landAt, `carry ${show(flight.carry, units)} ${units}`, false)}
       </Animated.View>
-      <Live flight={flight} units={units} go={play} pace={pace} still={still} />
+      <Live flight={flight} units={units} go={run} pace={pace} />
       <View pointerEvents="none" style={{ position: "absolute", right: 10, bottom: 8 }}><T size={11} color={p.dark ? "#dfe9e5" : "#e8f3ee"}>{slow ? "Half speed" : place ? "Real hole map. Trees, flag and ball are drawn larger" : "True perspective, larger flag"}</T></View>
     </View>
   );

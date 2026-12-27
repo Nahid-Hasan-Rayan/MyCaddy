@@ -30,6 +30,11 @@ const MAKER = /^(?:and |so |tell me )*(?:who|hu) (?:builds?|built|makes?|made|bi
 // NHR: the maker's own name as the engine writes it, asked about or said alone; "my name is" is left to the memory
 const NAHID = /^(?:(?:who|what|hu) (?:is|s|was) |tell me about |about )?(?:nahid|naheed|nahit|nahiba|nahida|na he|nah he|nahi|not hid|nah hid) (?:(?:hasan|hassan|has an|has|san|husan|hasen) )?(?:rayan|ryan|rayhan|rayon|raya|rian)$/;
 
+// NHR: "next scene", "previous scene", "finish the demo"
+const SCENE = /^(?:please |ok |okay |and |now )*(?:(next|previous|prev|go to the next|go back a|back a|last) (?:demo )?(?:scene|seen|step)|((?:finish|end|stop|close|exit|leave)(?: the| this)? demo(?: mode)?))(?: please| now)*$/;
+// NHR: a fresh, precise position: "refresh the gps", "pinpoint me", "get my exact location"
+const PINPOINT = new RegExp(`^(?:please |can you |could you |now |ok |okay |and |mango )*(?:(?:re ?fresh|re ?set|re ?start|update|fix|recheck|re check|check|re ?calibrate|sharpen|improve|correct|get|find|give me|take|lock)(?: (?:again|me|my|the|a|an|new|fresh|more|better|exact|precise|accurate|current))* ?(?:g ?p ?s|jeep ?(?:p ?)?s|location|position|spot|fix|reading|readings|satellites?)(?: (?:signal|position|location|reading|again|now|please|precisely|exactly|for me))*|pin ?point(?: (?:me|my|the|location|position|it|again|now|please))*|(?:precise|exact|accurate) (?:g ?p ?s|location|position|distance)(?: (?:please|now))*|(?:the )?(?:g ?p ?s|location|position|map) (?:is|s|seems|looks|has) (?:stuck|wrong|off|frozen|not moving|not right|old|lost)|(?:segar(?:kan)?|semak|kemas ?kini|betulkan|tepatkan|cari)(?: semula)? (?:g ?p ?s|lokasi|kedudukan|posisi)(?: (?:saya|sekarang|semula))*)$`);
+
 // NHR: Malay requests that mean exactly the same as an English one
 const SAME: [RegExp, string][] = [
   [/^(?:mula semula|mulakan semula|segar semula|hidupkan semula)(?: mango)?$/, "restart"],
@@ -71,6 +76,9 @@ const RULES_TEXT = {
 export function plainAsk(t: string, c: { lang: Lang; pending: Pending | null; inRound: boolean; par: number; hole: number }): Plain {
   const ms = c.lang === "ms";
   if (HELP.test(t)) return { command: { do: "safety", event: "emergency" } };
+  const scene = SCENE.exec(t);
+  if (scene) return { command: { do: "scene", to: scene[2] ? "end" : /^(?:prev|last|back|go back)/.test(scene[1]!) ? "back" : "next" } };
+  if (PINPOINT.test(t)) return { command: { do: "pinpoint" } };
   if (ILL.test(t)) return { command: { do: "safety", event: "unwell" } };
   if (SINCE.test(t)) return { command: { do: "elapsed" } };
   if (NEED.test(t)) return { command: { do: "target" } };

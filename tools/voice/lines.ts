@@ -8,6 +8,7 @@ import { OFTEN } from "../../app/src/core/askedOften";
 import { ASKED } from "../../app/src/core/soundalike";
 import { ON_SCREEN, pieceKey, spokenText } from "../../app/src/core/voicePack";
 import { PEOPLE } from "./names";
+import { SCENES } from "../../app/src/core/tour";
 
 const app = new URL("../../app/src/", import.meta.url);
 const lines = new Map<string, string>();
@@ -25,7 +26,7 @@ for (const x of [...PEOPLE, "thousand", "hundred", "point", ON_SCREEN.en.some, O
 
 // NHR: fixed English replies are read from the source, so a new reply is recorded without listing it here
 const MALAY = /\b(sasar|hayunan|lancar|saya|anda|tidak|tak|yang|untuk|dan|lubang|boleh|kata|ini|itu|baik|belum|kayu|mod|jarak|tiada|padang|main|pukul|dengan|dalam|ialah|semua|lagi|dimatikan|dihidupkan|bola|cuaca|hari|pusat|sila|semasa|telefon|peraturan|jika|adakah|sila|suara|berapa|satu|pemain|tanya|rehat|sasaran|kedi|masih|kita|mari|bagus|cuba|awak|sudah|hanya|keluar|kunci|dibuka|permintaan|penganjur|kod|kumpulan|panggilan|mesej|ditolak|masuk)\b/i;
-for (const f of ["core/dialog.ts", "core/smalltalk.ts", "core/general.ts", "core/voiceSettings.ts", "core/caddy.ts", "core/callText.ts", "core/leaders.ts", "core/lesson.ts", "core/phrases.ts", "core/online.ts", "core/sky.ts", "core/plainAsk.ts", "core/heat.ts", "core/spokenGroup.ts", "core/missed.ts", "screens/VoiceGlobal.tsx", "screens/Conversation.tsx", "screens/Play.tsx", "screens/Safety.tsx", "state.tsx"]) {
+for (const f of ["core/dialog.ts", "core/smalltalk.ts", "core/general.ts", "core/voiceSettings.ts", "core/caddy.ts", "core/callText.ts", "core/leaders.ts", "core/lesson.ts", "core/phrases.ts", "core/online.ts", "core/sky.ts", "core/plainAsk.ts", "core/heat.ts", "core/skies.ts", "core/spokenGroup.ts", "core/missed.ts", "screens/VoiceGlobal.tsx", "screens/Conversation.tsx", "screens/Play.tsx", "screens/Safety.tsx", "state.tsx"]) {
   const src = readFileSync(new URL(f, app), "utf8").split("\n").filter((l) => !/^\s*(\/\/|import)/.test(l)).join("\n");
   for (const m of src.matchAll(/"((?:[^"\\\n]|\\.){4,400})"|'((?:[^'\\\n]|\\.){4,400})'|`([^`\n]{4,400})`/g)) {
     const t = (m[1] ?? m[2] ?? m[3]!).replace(/\\(["'])/g, "$1").replace(/(?<!\$)\{name\}/g, "Mango").replaceAll("${c.caddyName}", "Mango").trim();
@@ -53,6 +54,8 @@ const WITH_NUMBERS = [
   "That leaves about # {unit}.", "That leaves about # {unit}, a {club}.", "That leaves about # {unit}, an eight iron.", ...["left", "right"].flatMap((a) => [`If you miss, miss ${a}.`, ...["water", "out of bounds", "sand"].map((d) => `There's ${d} on the ${a}.`)]),
   "I like the {club} better here.", "Compared with your {club}: nearly the same, so either is fine.", "Compared with your {club}: it saves about a stroke.", "Compared with your {club}: it saves about one stroke in every # shots like this.", "Water or out of bounds: # percent against # percent.",
   "Hole #, par #, # {unit}.", "What did you make on hole #?", "Okay. Hole # stays empty for now.", "That's every hole.", "# in all.", "What did everyone make on hole #?", "You lead at # over.", "You lead at # under.", "You lead at level par.", "You're # back.", "The next hole is worth #.", "Tokens: You #.", "Say \"end the round\" when you're ready.",
+  // NHR: weather ahead, and a precise position
+  "Thunderstorms are likely in about # hours.", "Thunderstorms are likely within the hour.", "Rain is likely within the hour.", "Rain is likely in about # hours.", "Strong wind in the forecast, # kilometres an hour.", "Your position is fresh again.", "This is a sample.", "Refreshing your position.", "Demo mode.", "Demo mode is not open.", "The demo is finished.", ...SCENES.map((s) => `${s.title}.`),
   // NHR: thunder, sirens, heat and water
   "You've been playing for # minutes.", "You've been playing for # hour and # minutes.", "You've been playing for # hours and # minutes.", "You've been playing for less than a minute.", "You're on hole #.", "Say yes to go ahead, or no.", "Par for # holes is #.", "With your index of #, about # is a good target.", "A par # is a hole a very good player should finish in # strokes, two of them putts.",
   "The safe wait after thunder is # minutes, so there are about # to go.", "The safe wait is # minutes after the last thunder.", "It's been # minutes since the last thunder I know of.",

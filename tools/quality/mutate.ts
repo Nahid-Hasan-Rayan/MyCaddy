@@ -210,6 +210,20 @@ export const mutants: Mutant[] = [
   { file: "app/src/core/cool.ts", from: "was ? status > COOL : status >= WARM", to: "status >= WARM", tests: ["app/test/keep.test"], why: "warm flickers on and off", app: true },
   { file: "app/src/core/cool.ts", from: "!c.sheet && !c.alert &&", to: "!c.sheet &&", tests: ["app/test/keep.test"], why: "the dark screen covers a warning", app: true },
   { file: "app/src/brain/knowledgeMs.ts", from: "a.join(\"\").length > (best?.n ?? 0)", to: "!best", tests: ["app/test/keep.test"], why: "the first Malay answer wins, not the best", app: true },
+  { file: "app/src/core/distance.ts", from: "haversine(mean, last) > far && haversine(mean, f) > far", to: "haversine(mean, f) > far", tests: ["app/test/ahead.test"], why: "one stray reading throws the average away", app: true },
+  { file: "app/src/core/distance.ts", from: "this.fixes = [last];", to: "", tests: ["app/test/ahead.test"], why: "the position falls behind a walking golfer", app: true },
+  { file: "app/src/core/pinpoint.ts", from: "n >= ENOUGH || (n > 0 && tookMs >= LONGEST_MS)", to: "n >= ENOUGH || tookMs >= LONGEST_MS", tests: ["app/test/ahead.test"], why: "a precise position without a single reading", app: true },
+  { file: "app/src/core/pinpoint.ts", from: "2 ** tries", to: "1", tests: ["app/test/ahead.test"], why: "a silent phone is asked again without rest", app: true },
+  { file: "app/src/core/cutting.ts", from: "sure >= SURE_STOP ||", to: "sure >= 0.4 ||", tests: ["app/test/ahead.test"], why: "a doubtful stop ends the sentence", app: true },
+  { file: "app/src/core/cutting.ts", from: "now - this.held < TWICE_MS) return \"stop\"", to: "false) return \"stop\"", tests: ["app/test/ahead.test"], why: "saying stop twice does nothing", app: true },
+  { file: "app/src/core/cutting.ts", from: "k && (n <= 3 ||", to: "k && (true ||", tests: ["app/test/ahead.test"], why: "talk in the room stops the caddy", app: true },
+  { file: "app/src/core/skies.ts", from: "kind === \"storm\" ? { rain: now } : {}", to: "{}", tests: ["app/test/ahead.test"], why: "rain announced right after the storm", app: true },
+  { file: "app/src/core/skies.ts", from: "k > 0 && k <= AHEAD_H", to: "k > 0", tests: ["app/test/ahead.test"], why: "rain far away is warned about", app: true },
+  { file: "app/src/core/round.ts", from: "(!r.demo || mode === \"competition\")", to: "!r.demo", tests: ["app/test/demo.test"], why: "the simulator opens in Competition", app: true },
+  { file: "app/src/adapters/demoRelay.ts", from: "if (sent.has(id)) continue;", to: "", tests: ["app/test/demo.test"], why: "simulated players score a hole twice", app: true },
+  { file: "app/src/core/shot.ts", from: "side = dy * ex - dx * ey >= 0 ? 1 : -1", to: "side = dy * ex - dx * ey >= 0 ? -1 : 1", tests: ["app/test/shot.test"], why: "left and right of the middle swapped", app: true },
+  { file: "engine/src/hazards.ts", from: "u1 < mean - 5 * sdAlong", to: "u1 < mean - 0 * sdAlong", tests: ["engine/test/gaps"], why: "water short of the landing spot is no risk" },
+  { file: "engine/src/safety.ts", from: "hi += ((rh - 85) / 10)", to: "hi -= ((rh - 85) / 10)", tests: ["engine/test/gaps"], why: "very humid air feels cooler" },
 ];
 
 const vitest = (m: Mutant) => spawnSync("npx", ["vitest", "run", ...(m.app ? ["--config", "vitest.app.config.ts"] : []), ...m.tests], { encoding: "utf8", timeout: 120_000 }).status === 0;

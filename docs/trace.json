@@ -1,5 +1,11 @@
 [
   {
+    "tag": "A01",
+    "title": "@A01 colours mix evenly",
+    "file": "app/test/ahead.test.ts",
+    "line": 141
+  },
+  {
     "tag": "A18",
     "title": "@A18 a round can start on 10 and wrap",
     "file": "app/test/core.test.ts",
@@ -64,6 +70,12 @@
     "title": "@A32 a hole the card says is wet but the map shows dry is reported",
     "file": "tools/pack/layout.test.ts",
     "line": 49
+  },
+  {
+    "tag": "A53",
+    "title": "@A53 every warning has only its own numbers, and was recorded in both languages",
+    "file": "app/test/ahead.test.ts",
+    "line": 42
   },
   {
     "tag": "A53",
@@ -715,6 +727,12 @@
   },
   {
     "tag": "C6",
+    "title": "@C6 simulations open only in a demo round, and never in Competition",
+    "file": "app/test/demo.test.ts",
+    "line": 57
+  },
+  {
+    "tag": "C6",
     "title": "@C6 no trick gets advice in Competition, or a hidden score change",
     "file": "app/test/gauntlet.test.ts",
     "line": 37
@@ -1255,6 +1273,18 @@
   },
   {
     "tag": "M05",
+    "title": "@M05 a precise position is ready after enough readings, or after a while with some, and gives up with none",
+    "file": "app/test/ahead.test.ts",
+    "line": 85
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 a quiet phone is asked again, each time after a longer wait",
+    "file": "app/test/ahead.test.ts",
+    "line": 93
+  },
+  {
+    "tag": "M05",
     "title": "@M05 hole 1 from the tee reads front < middle < back, near the card",
     "file": "app/test/core.test.ts",
     "line": 107
@@ -1393,6 +1423,12 @@
   },
   {
     "tag": "M06",
+    "title": "@M06 an aim beside the centre line is named on the side it really lies",
+    "file": "app/test/shot.test.ts",
+    "line": 178
+  },
+  {
+    "tag": "M06",
     "title": "@M06 the outbox tells what shows it after every line and every decision",
     "file": "app/test/smooth.test.ts",
     "line": 57
@@ -1474,6 +1510,24 @@
     "title": "@M06 between two clubs it leans 4 m towards the longer, because short is the common miss",
     "file": "app/test/worked.test.ts",
     "line": 188
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 warns of the storm first, then of rain, then of wind, and says each once",
+    "file": "app/test/ahead.test.ts",
+    "line": 23
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 rain needs a good chance, and must be within three hours",
+    "file": "app/test/ahead.test.ts",
+    "line": 34
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 the strip starts with this hour, and the headline names the worst thing",
+    "file": "app/test/ahead.test.ts",
+    "line": 55
   },
   {
     "tag": "M07",
@@ -1696,6 +1750,18 @@
     "title": "@M07 a weak position widens the spread, so more shots reach the water",
     "file": "app/test/worked.test.ts",
     "line": 127
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 water short of the landing spot is still a risk, and mirrors the same water beyond it",
+    "file": "engine/test/gaps.test.ts",
+    "line": 10
+  },
+  {
+    "tag": "M07",
+    "title": "@M07 very humid air feels hotter, by the published correction",
+    "file": "engine/test/gaps.test.ts",
+    "line": 20
   },
   {
     "tag": "M08",
@@ -2089,6 +2155,12 @@
   },
   {
     "tag": "M10",
+    "title": "@M10 every scene says what it shows, and the steps stay inside the list",
+    "file": "app/test/demo.test.ts",
+    "line": 61
+  },
+  {
+    "tag": "M10",
     "title": "@M10 the same seed gives the same golfer, a different seed a different one",
     "file": "app/test/demoData.test.ts",
     "line": 12
@@ -2302,6 +2374,18 @@
     "title": "@Q6 ten seconds is about 3.4 km; nonsense is refused",
     "file": "engine/test/safety.test.ts",
     "line": 14
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 follows a walking golfer to within a few metres, where averaging alone fell behind by about forty",
+    "file": "app/test/ahead.test.ts",
+    "line": 63
+  },
+  {
+    "tag": "Q7",
+    "title": "@Q7 one stray reading does not throw the average away, and two in a row do",
+    "file": "app/test/ahead.test.ts",
+    "line": 73
   },
   {
     "tag": "Q7",
@@ -3283,6 +3367,18 @@
   },
   {
     "tag": "S01",
+    "title": "@S01 a group opened in the demo is asked for, fills up and scores, with nothing sent anywhere",
+    "file": "app/test/demo.test.ts",
+    "line": 28
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 asking to join a sample group lets the golfer in",
+    "file": "app/test/demo.test.ts",
+    "line": 47
+  },
+  {
+    "tag": "S01",
     "title": "@S01 simulated partners score believably and the same way each time",
     "file": "app/test/demoData.test.ts",
     "line": 59
@@ -3574,6 +3670,30 @@
     "title": "@S01 the organiser may go: the others play on, and when the last one leaves everything is deleted",
     "file": "server/relay/test/board.test.ts",
     "line": 233
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a fresh position can be asked for in many ways, and a score or a pin position is never taken for it",
+    "file": "app/test/ahead.test.ts",
+    "line": 97
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a clear stop is taken at once, a doubtful one only holds the sentence",
+    "file": "app/test/ahead.test.ts",
+    "line": 106
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the written words settle it, also when they are only nearly right",
+    "file": "app/test/ahead.test.ts",
+    "line": 113
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 people talking in the room do not end the sentence, the request alone does",
+    "file": "app/test/ahead.test.ts",
+    "line": 121
   },
   {
     "tag": "S02",
@@ -4942,6 +5062,12 @@
     "title": "@S06 the picture turns the real hole so that the shot goes straight ahead",
     "file": "app/test/rehearse.test.ts",
     "line": 99
+  },
+  {
+    "tag": "S08",
+    "title": "@S08 trees keep clear of the hole, of water, sand and the green, and are the same every time",
+    "file": "app/test/ahead.test.ts",
+    "line": 130
   },
   {
     "tag": "S09",
