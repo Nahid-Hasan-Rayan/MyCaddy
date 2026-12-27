@@ -1,12 +1,12 @@
 // NHR - Nahid Hasan Rayan
 // App.tsx: root view, header with the safety shield, bottom tabs, alerts and toasts
-import React, { Activity, memo, useDeferredValue, useEffect, useState, type ReactNode } from "react";
+import React, { Activity, memo, useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, AppState, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { AppProvider, Hold, useApp } from "./state";
 import { composePorts } from "./compose";
-import { Button, KeyboardRoom, OnShow, T, ThemeProvider, Toast, ToastCtx, useLook } from "./ui/kit";
+import { Button, KeyboardRoom, OnShow, SheetFoot, T, ThemeProvider, Toast, ToastCtx, useLook } from "./ui/kit";
 import { Icon, Mark } from "./ui/icons";
 import { useOnTop } from "./ui/onTop";
 import { MotionProvider } from "./ui/motion";
@@ -21,7 +21,7 @@ import { Improve } from "./screens/Improve";
 import { Caddy } from "./screens/Caddy";
 import { Me } from "./screens/Me";
 import { Safety } from "./screens/Safety";
-import { DemoGuide } from "./screens/DemoGuide";
+import { DemoBar, SceneList, useScenes } from "./screens/DemoBar";
 import { Conversation } from "./screens/Conversation";
 import { VoiceGlobal } from "./screens/VoiceGlobal";
 import { MicBar } from "./screens/MicBar";
@@ -29,7 +29,8 @@ import { MemoryView } from "./screens/MemoryView";
 import { LogView } from "./screens/LogView";
 import { WakeSetup } from "./screens/WakeSetup";
 import { VoiceSetup } from "./screens/VoiceSetup";
-import { VoiceHubProvider, useVoiceHub } from "./voiceHub";
+import { SCENES, stepTo } from "./core/tour";
+import { VoiceHubProvider, useVoiceHandlers, useVoiceHub } from "./voiceHub";
 
 type Tab = "play" | "improve" | "caddy" | "me";
 const LABEL: Record<Tab, string> = { play: "Play", improve: "Improve", caddy: "Caddy", me: "Me" };
@@ -114,6 +115,20 @@ function Shell() {
   const [log, setLog] = useState(false);
   const [called, setCalled] = useState(false);
   const hub = useVoiceHub();
+  const closeTop = () => { const was = safety || voiceSetup || memory || log || called; setCalled(false); setLog(false); setSafety(false); setVoiceSetup(false); setMemory(false); return was; };
+  const scenes = useScenes(setTab, closeTop);
+  const ms0 = app.settings.lang === "ms";
+  useVoiceHandlers({
+    scene: async (c) => {
+      if (app.tour === null) return ms0 ? "Mod demo tidak dibuka." : "Demo mode is not open.";
+      if (c.to === "end") return (await scenes.finish(), ms0 ? "Demo tamat." : "The demo is finished.");
+      const n = stepTo(app.tour, c.to === "next" ? 1 : -1);
+      scenes.go(n);
+      return `${SCENES[n]!.title}.`;
+    },
+  });
+  const listScenes = useCallback(() => app.setGuide(true), [app.setGuide]);
+  const bar = useMemo(() => (app.tour === null ? null : <DemoBar scenes={scenes} onList={listScenes} />), [app.tour === null, scenes.go, listScenes]);
   // NHR: one tap turns the microphone on and the next turns it off; with "stay on" off, a tap opens the conversation
   const tapMic = () => (!app.settings.voice.stayOn ? hub.setOpen(true) : hub.setLive(!hub.live));
   const { bottom, top } = useSafeAreaInsets();
@@ -129,6 +144,7 @@ function Shell() {
   const name = shownName(app.settings);
   const competition = app.round?.handicapRound || app.settings.mode === "competition";
   return (
+    <SheetFoot.Provider value={bar}>
     <View style={styles.fill} onTouchStart={touched}>
     <SafeAreaView style={[styles.fill, { backgroundColor: p.bg }]} edges={["top", "left", "right"]}>
       <StatusBar style={p.dark ? "light" : "dark"} />
@@ -151,11 +167,12 @@ function Shell() {
               <Text maxFontSizeMultiplier={1.3} style={{ color: p.ink, fontWeight: "700", fontSize: 15 }}>Safety</Text>
             </Pressable>
           </View>
-          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{caddyLabel(app.settings)} is quiet. Safety alerts still sound.</Text></View> : (app.demo.on && app.round) || app.settings.demoData ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open the classroom demo guide.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{[app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
+          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{caddyLabel(app.settings)} is quiet. Safety alerts still sound.</Text></View> : app.tour === null && ((app.demo.on && app.round) || app.settings.demoData) ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open demo mode.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{[app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
           <KeyboardRoom offset={top}>
           <View style={styles.fill}>
             {TABS.filter((t) => made.has(t)).map((t) => <Page key={t} tab={t} shown={t === shown} />)}
           </View>
+          {bar}
           <MicBar onTeach={() => setCalled(true)} />
           </KeyboardRoom>
           <SafeAreaView edges={["bottom"]} style={[styles.tabs, { borderTopColor: p.line, backgroundColor: p.surface }]}>
@@ -172,8 +189,8 @@ function Shell() {
         </>
       )}
       <Safety open={safety} onClose={() => setSafety(false)} />
-      {app.settings.onboarded ? <><Conversation openLog={() => setLog(true)} /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} openMemory={() => setMemory(true)} openName={() => setCalled(true)} closeTop={() => { const was = safety || voiceSetup || memory || log || called; setCalled(false); setLog(false); setSafety(false); setVoiceSetup(false); setMemory(false); return was; }} /><MemoryView open={memory} onClose={() => setMemory(false)} onLog={() => { setMemory(false); setLog(true); }} /><LogView open={log} onClose={() => setLog(false)} /><WakeSetup open={called} onClose={() => setCalled(false)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
-      {app.settings.onboarded ? <DemoGuide open={app.guide} onClose={() => app.setGuide(false)} onGo={setTab} /> : null}
+      {app.settings.onboarded ? <><Conversation openLog={() => setLog(true)} /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} openMemory={() => setMemory(true)} openName={() => setCalled(true)} closeTop={closeTop} /><MemoryView open={memory} onClose={() => setMemory(false)} onLog={() => { setMemory(false); setLog(true); }} /><LogView open={log} onClose={() => setLog(false)} /><WakeSetup open={called} onClose={() => setCalled(false)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
+      {app.settings.onboarded ? <SceneList open={app.guide} onClose={() => app.setGuide(false)} scenes={scenes} /> : null}
       <Modal visible={alertUp} transparent animationType="fade" onRequestClose={app.dismiss}>
         <View style={styles.center}>
           <View accessibilityRole="alert" style={[styles.alert, { backgroundColor: p.surface, borderTopColor: p.danger }]}>
@@ -186,12 +203,14 @@ function Shell() {
               </>
             ) : <Button style={{ marginTop: 18 }} title="I understand" onPress={app.dismiss} />}
           </View>
+          {bar ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 74 + bottom }}>{bar}</View> : null}
         </View>
       </Modal>
       <Toast bottom={160 + bottom} />
     </SafeAreaView>
-    {inside ? <RestScreen sheet={safety || voiceSetup || memory || log || called || app.guide} /> : null}
+    {inside ? <RestScreen sheet={safety || voiceSetup || memory || log || called || app.guide || app.tour !== null} /> : null}
     </View>
+    </SheetFoot.Provider>
   );
 }
 

@@ -92,7 +92,7 @@ function Lobby({ onStart }: { onStart: () => void }) {
       {ask ? <Share /> : null}
       <Row style={{ marginTop: 16 }}>
         <Button flex={1} kind="alt" title="Back" onPress={() => setPicked(null)} />
-        <Button flex={1.4} title="Ask to join" disabled={!s.consent.lobby} onPress={() => { if (b.sample) { setPicked(null); app.flash("This is a sample group, so nobody was asked"); } else void app.lobby.ask(picked.ref, groupName(s)); }} />
+        <Button flex={1.4} title="Ask to join" disabled={!s.consent.lobby} onPress={() => { if (b.sample && app.tour === null) { setPicked(null); app.flash("This is a sample group, so nobody was asked"); } else void app.lobby.ask(picked.ref, groupName(s)); }} />
       </Row>
     </>
   );

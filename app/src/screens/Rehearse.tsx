@@ -29,12 +29,11 @@ const TWINS: { id: string; name: string; setup: Setup }[] = [
 // NHR: rehearse screen; locked during a round, as Rule 4.3a allows no shot simulation then
 export function Rehearse() {
   const app = useApp();
-  const inRound = !!app.round && !app.round.ended;
-  if (inRound) {
+  if (app.simLocked) {
     return (
       <View>
         <H1>Rehearse a hole</H1>
-        <Card><T weight="700">Not during a round</T><Small>The Rules of Golf (Rule 4.3a) do not allow shot simulation during a round. Rehearse before the next one.</Small></Card>
+        <Card><T weight="700">Not during a round</T><Small>The Rules of Golf (Rule 4.3a) do not allow shot simulation during a round. Rehearse before the next one.</Small>{app.round?.demo ? null : <Button style={{ marginTop: 12 }} kind="alt" icon="play" title="Try it in demo mode" onPress={() => app.setGuide(true)} />}</Card>
       </View>
     );
   }
@@ -183,7 +182,7 @@ function Stage() {
           {isChanged(setup) || day !== CALM ? <Button kind="ghost" title="Back to my real twin and a calm day" onPress={reset} /> : null}
         </View>
       </Fold>
-      <Small style={{ marginTop: 16 }}>{`Strokes are averages for handicap ${s.handicapIndex} with this twin. In simulated rounds of this course, players who followed the first suggestion scored about two strokes lower than players who always aimed at the flag.`}</Small>
+      <Small style={{ marginTop: 16 }}>{`Strokes are averages for handicap ${s.handicapIndex} with this twin. In simulated rounds of this course, players who followed the first suggestion scored about two strokes lower than players who always aimed at the flag, and about the same as players who sensibly aimed down the middle.`}</Small>
     </View>
   );
 }

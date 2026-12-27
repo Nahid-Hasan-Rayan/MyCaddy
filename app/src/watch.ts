@@ -7,6 +7,7 @@ import type { Recognizer } from "./core/listen";
 import { FORECAST_MS, stormAhead, type Forecast } from "./core/online";
 import { drank, DRINK_MIN, freshDrinks, heatNow, onHeat, type Drinks } from "./core/heat";
 import { fineText, onSky, openSky, quietSky, realText, saidFine, skyText, skyTitle, waitedText, type SkyHeard, type SkyKind, type SkyState } from "./core/sky";
+import { outlook, warnNow, type Told } from "./core/skies";
 import { signal, type Signal } from "./live";
 import type { Alert, Storm } from "./state";
 
@@ -22,6 +23,7 @@ interface Needs {
   lang: "en" | "ms";
   sky: boolean;
   water: boolean;
+  rain: boolean;
   quiet: boolean;
   course: string;
   mic: Recognizer | null;
@@ -49,6 +51,7 @@ export function useWatch(n: Needs) {
   const sky = useRef<SkyState>(quietSky());
   const drinks = useRef<Drinks>(freshDrinks(0));
   const waited = useRef<number | null>(null);
+  const skies = useRef<Told>({});
   const ask = useRef(signal<SkyAsk | null>(null)).current;
 
   const stormy = () => {
@@ -130,6 +133,7 @@ export function useWatch(n: Needs) {
     if (!n.roundId) return;
     drinks.current = freshDrinks(at.current.now());
     sky.current = quietSky();
+    skies.current = {};
     let over = false;
     let asked = -FORECAST_MS;
     const look = async () => {
@@ -140,12 +144,19 @@ export function useWatch(n: Needs) {
       }
       const old = at.current.known.current;
       const f = old && at.current.now() - old.at < OLD_MS ? old : null;
-      const { now, water, quiet, talking, heat, course, lang, storm, tell, flash } = at.current;
+      const { now, water, rain, quiet, talking, heat, course, lang, storm, tell, flash } = at.current;
       if (over || AppState.currentState !== "active" || talking.get()) return;
       const last = storm.current.lastThunder;
       if (last !== null && !storm.current.siren && !holding() && waited.current !== last) {
         waited.current = last;
         const w = waitedText(lang);
+        return tell(w.text, w.facts);
+      }
+      // NHR: rain, a storm or strong wind ahead, once each; a warning about the sky is a safety message, so it also comes in quiet
+      const w = f && rain && !holding() ? warnNow(outlook(f), skies.current, now(), lang) : null;
+      if (w) {
+        skies.current = w.told;
+        flash(w.text);
         return tell(w.text, w.facts);
       }
       if (!water || holding() || openSky(sky.current, now())) return;

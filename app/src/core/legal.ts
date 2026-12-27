@@ -2,9 +2,9 @@
 // legal.ts: terms of use and privacy notice in English and Malay, with versioned acceptance
 
 // NHR: bump a version whenever the text changes in meaning; the golfer is asked to accept again
-export const TERMS_VERSION = "2026-12-30";
+export const TERMS_VERSION = "2026-12-31";
 // NHR: privacy notice version, tracked apart from the terms
-export const PRIVACY_VERSION = "2026-12-30";
+export const PRIVACY_VERSION = "2026-12-31";
 // NHR: where questions, requests and complaints go
 export const CONTACT = "github.com/Nahid-Hasan-Rayan/MyCaddy/issues";
 // NHR: who makes and runs the app
@@ -72,7 +72,7 @@ const TERMS_EN: LegalDoc = {
     ] },
     { h: "7. Licence and ownership", p: [
       "MyCaddy, its design, code and text belong to Nahid Hasan Rayan. You get a personal, non-exclusive, non-transferable licence to use the app on devices you own or control.",
-      "Do not copy, resell, reverse engineer for commercial use, or remove ownership notices, except where the law allows.",
+      "Beyond that, no one may copy, change, publish, share, sell, rent or use any part of MyCaddy, its code, design, voice recordings or name, for any purpose, without the owner's written permission, except where the law allows. Permission and details: nhrayan@gmail.com.",
       "Course maps include data from OpenStreetMap contributors under the Open Database Licence.",
     ] },
     { h: "8. Price", p: [
@@ -140,7 +140,7 @@ const TERMS_MS: LegalDoc = {
     ] },
     { h: "7. Lesen dan pemilikan", p: [
       "MyCaddy, reka bentuk, kod dan teksnya milik Nahid Hasan Rayan. Anda diberi lesen peribadi, tidak eksklusif dan tidak boleh dipindah milik untuk menggunakan aplikasi pada peranti yang anda miliki atau kawal.",
-      "Jangan menyalin, menjual semula, membuat kejuruteraan balikan untuk tujuan komersial, atau membuang notis pemilikan, kecuali yang dibenarkan oleh undang-undang.",
+      "Selain itu, tiada sesiapa boleh menyalin, mengubah, menerbitkan, berkongsi, menjual, menyewakan atau menggunakan mana-mana bahagian MyCaddy, kod, reka bentuk, rakaman suara atau namanya, untuk apa-apa tujuan, tanpa kebenaran bertulis pemilik, kecuali yang dibenarkan oleh undang-undang. Kebenaran dan maklumat: nhrayan@gmail.com.",
       "Peta padang mengandungi data penyumbang OpenStreetMap di bawah Lesen Pangkalan Data Terbuka.",
     ] },
     { h: "8. Harga", p: [
@@ -177,7 +177,7 @@ const PRIVACY_EN: LegalDoc = {
   ],
   sections: [
     { h: "1. The short version", p: [
-      "There is no account, no advertising and no analytics. In a solo round nothing leaves your phone unless you switch on online answers. Everything you save is encrypted on the phone, and you can export it or delete it at any time.",
+      "There is no account, no advertising and no analytics. In a solo round nothing leaves your phone unless you switch on the forecast or online answers. Everything you save is encrypted on the phone, and you can export it or delete it at any time.",
     ] },
     { h: "2. What is processed, and why", p: [
       "Scores, putts, penalties, shots, clubs, practice and settings: to keep your scorecard and learn how far you hit each club. Stored encrypted on your phone.",
@@ -204,7 +204,7 @@ const PRIVACY_EN: LegalDoc = {
     { h: "5. What leaves the phone, and to whom", p: [
       "Group round (off until you start or join one): your shown name and score events go to the group server, run on Render, and from there to the players in your group. The server keeps them in memory only, with no logs of names or scores, and deletes the group within 24 hours. The server may be located outside Malaysia.",
       "Lobby (off until you open your group to others): any MyCaddy user can then see your shown name, the course, the tee-off time, how many places are left and the kind of round, until the group is full, late or taken off. Looking at the lobby sends only the course's name. Everyone using a group is counted, without a name.",
-      "Online answers (off by default): a forecast request sends the golf course's position, not yours, to Open-Meteo. A look-up sends your search words to Wikipedia. Open conversation sends your question and the last few lines of the conversation to a service run on Vercel and passed to OpenRouter with data collection denied. Names of players, contact details, long numbers and positions are taken out first. Your likes and goals are sent only if you also switch on personal online answers. Look-ups and conversation are off in Competition. As with any website, these services can see your internet address. They may be located outside Malaysia.",
+      "The forecast and online answers (both off by default, and switched on apart from each other): a forecast request sends the golf course's position, not yours, to Open-Meteo. A look-up sends your search words to Wikipedia. Open conversation sends your question and the last few lines of the conversation to a service run on Vercel and passed to OpenRouter with data collection denied. Names of players, contact details, long numbers and positions are taken out first. Your likes and goals are sent only if you also switch on personal online answers. Look-ups and conversation are off in Competition. As with any website, these services can see your internet address. They may be located outside Malaysia.",
       "Online wording (off by default, never in Competition): the club name and its numbers, with no name, location or score, go to a wording service run on Vercel and passed to OpenRouter with data collection denied. These services may be located outside Malaysia.",
       "Share and export: only when you choose to, to the app you pick in the share sheet.",
       "We never sell your data, and we do not share it for advertising.",
@@ -244,7 +244,7 @@ const PRIVACY_MS: LegalDoc = {
   ],
   sections: [
     { h: "1. Ringkasnya", p: [
-      "Tiada akaun, tiada iklan dan tiada analitik. Dalam pusingan solo tiada apa-apa keluar dari telefon anda kecuali anda menghidupkan jawapan dalam talian. Semua yang anda simpan disulitkan di telefon, dan anda boleh mengeksport atau memadamnya pada bila-bila masa.",
+      "Tiada akaun, tiada iklan dan tiada analitik. Dalam pusingan solo tiada apa-apa keluar dari telefon anda kecuali anda menghidupkan ramalan atau jawapan dalam talian. Semua yang anda simpan disulitkan di telefon, dan anda boleh mengeksport atau memadamnya pada bila-bila masa.",
     ] },
     { h: "2. Apa yang diproses, dan sebabnya", p: [
       "Skor, pukulan putt, penalti, pukulan, kayu golf, latihan dan tetapan: untuk menyimpan kad skor anda dan mempelajari jarak pukulan setiap kayu. Disimpan secara tersulit di telefon anda.",
@@ -271,7 +271,7 @@ const PRIVACY_MS: LegalDoc = {
     { h: "5. Apa yang keluar dari telefon, dan kepada siapa", p: [
       "Pusingan berkumpulan (dimatikan sehingga anda memulakan atau menyertainya): nama yang ditunjukkan dan rekod skor anda dihantar ke pelayan kumpulan yang dijalankan di Render, dan dari situ kepada pemain dalam kumpulan anda. Pelayan menyimpannya dalam memori sahaja, tanpa log nama atau skor, dan memadam kumpulan dalam masa 24 jam. Pelayan mungkin terletak di luar Malaysia.",
       "Lobi (dimatikan sehingga anda membuka kumpulan kepada orang lain): mana-mana pengguna MyCaddy boleh melihat nama yang ditunjukkan, padang, masa mula, tempat kosong dan jenis pusingan, sehingga kumpulan penuh, lewat atau dikeluarkan. Melihat lobi hanya menghantar nama padang. Setiap kumpulan dikira tanpa nama.",
-      "Jawapan dalam talian (dimatikan secara lalai): permintaan ramalan menghantar kedudukan padang golf, bukan kedudukan anda, kepada Open-Meteo. Carian menghantar perkataan carian anda kepada Wikipedia. Perbualan terbuka menghantar soalan anda dan beberapa baris terakhir perbualan ke perkhidmatan di Vercel dan diteruskan kepada OpenRouter dengan pengumpulan data ditolak. Nama pemain, butiran hubungan, nombor panjang dan kedudukan dibuang dahulu. Kesukaan dan sasaran anda dihantar hanya jika anda turut menghidupkan jawapan dalam talian peribadi. Carian dan perbualan dimatikan dalam Pertandingan. Seperti mana-mana laman web, perkhidmatan ini boleh melihat alamat internet anda. Ia mungkin terletak di luar Malaysia.",
+      "Ramalan dan jawapan dalam talian (kedua-duanya dimatikan secara lalai, dan dihidupkan berasingan): permintaan ramalan menghantar kedudukan padang golf, bukan kedudukan anda, kepada Open-Meteo. Carian menghantar perkataan carian anda kepada Wikipedia. Perbualan terbuka menghantar soalan anda dan beberapa baris terakhir perbualan ke perkhidmatan di Vercel dan diteruskan kepada OpenRouter dengan pengumpulan data ditolak. Nama pemain, butiran hubungan, nombor panjang dan kedudukan dibuang dahulu. Kesukaan dan sasaran anda dihantar hanya jika anda turut menghidupkan jawapan dalam talian peribadi. Carian dan perbualan dimatikan dalam Pertandingan. Seperti mana-mana laman web, perkhidmatan ini boleh melihat alamat internet anda. Ia mungkin terletak di luar Malaysia.",
       "Susunan ayat dalam talian (dimatikan secara lalai, tidak sekali-kali dalam Pertandingan): nama kayu golf dan nombornya, tanpa nama, lokasi atau skor, dihantar ke perkhidmatan susunan ayat di Vercel dan diteruskan kepada OpenRouter dengan pengumpulan data ditolak. Perkhidmatan ini mungkin terletak di luar Malaysia.",
       "Kongsi dan eksport: hanya apabila anda memilihnya, kepada aplikasi yang anda pilih dalam helaian kongsi.",
       "Kami tidak pernah menjual data anda, dan tidak berkongsinya untuk pengiklanan.",

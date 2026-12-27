@@ -105,8 +105,8 @@ export function Me() {
       </Fold>
       {app.round ? <Button style={{ marginTop: 12 }} kind="alt" icon="shield" title="Share rules receipt" label="Share a record of what the caddy said and held back this round" onPress={() => void app.shareText(rulesReceipt(app.outbox.log, { course: app.course.pack.name, startedAt: app.round!.startedAt, mode: s.mode === "competition" || app.round!.handicapRound ? "competition" : s.mode, distanceAllowed: s.distanceAllowed, version: appJson.expo.version, now: Date.now() }, app.outbox.tally))} /> : null}
       {app.round ? <Small style={{ marginTop: 6 }}>For a Committee or playing partner: what was given and what the Rules held back.</Small> : null}
-      <Button style={{ marginTop: 18 }} icon="walk" title="Classroom demo guide" label="Open the classroom demo guide" onPress={() => app.setGuide(true)} />
-      <Small style={{ marginTop: 6 }}>Shows the whole system step by step, indoors, without the course.</Small>
+      <Button style={{ marginTop: 18 }} icon="walk" title="Demo mode" label="Open demo mode" onPress={() => app.setGuide(true)} />
+      <Small style={{ marginTop: 6 }}>Shows everything, one scene after the other, anywhere. Your own round and history are put away and come back.</Small>
       <H3>Your data</H3>
       <T muted>{s.online.answers ? "In a solo round, only the questions you ask leave this phone." : "Nothing leaves this phone in a solo round."}{" "}There is no account and no analytics. Your location measures distances and is never stored.</T>
       <Button style={{ marginTop: 14 }} kind="alt" title="Export my data" onPress={() => void app.exportAll()} />

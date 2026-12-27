@@ -69,8 +69,8 @@ export function ownListen(ears: Ears, on: Parameters<Recognizer["listen"]>[2], o
       if (text) one.told(() => on.aside?.({ alternatives: [text], final: e.kind === "asideEnd" }));
     } else if (e.kind === "name") {
       log.names = (log.names ?? 0) + 1;
-      one.told(on.name);
-    } else if (e.kind === "stop") one.told(on.stop);
+      one.told(() => on.name?.(e.level || undefined));
+    } else if (e.kind === "stop") one.told(() => on.stop?.(e.level || undefined));
     else if (e.kind === "alone") {
       // NHR: the first stream wrote nothing; if the second did, there may have been a request after all
       const ways = bothWays("", also, CADDY_NAME);

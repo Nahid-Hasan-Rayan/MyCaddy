@@ -1,11 +1,11 @@
 // NHR - Nahid Hasan Rayan
 // Lab.tsx: the Shot Lab: the perfect shot for each club at the golfer's own speed, any swing to try, and flights to read
-import React, { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, View } from "react-native";
 import Svg, { Line } from "react-native-svg";
 import { useApp } from "../state";
 import { Badge, Button, Card, H1, H2, H3, Num, Row, Seg, Small, T, Track, useLook } from "../ui/kit";
-import { Rise, Still } from "../ui/motion";
+import { Rise, useMayPlay } from "../ui/motion";
 import { radius } from "../ui/theme";
 import { FlightView } from "./FlightView";
 import { SwingView } from "./SwingView";
@@ -62,15 +62,15 @@ export function Dial({ label, value, max, step, unit, ends, none = "Middle", onC
 // NHR: the club head from above at impact: the grey arrow is the path, the bar is the face, the red line is where the ball starts
 function Impact({ d, start, play }: { d: Delivery; start: number; play: number }) {
   const { p } = useLook();
-  const still = useContext(Still);
+  const may = useMayPlay(play);
   const v = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (still) return v.setValue(1);
+    if (!may.current()) return v.setValue(1);
     v.setValue(0);
     const a = Animated.timing(v, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false });
     a.start();
     return () => a.stop();
-  }, [play, still]);
+  }, [play]);
   // NHR: angles are drawn three times larger, or nobody would see them
   const turn = (deg: number, len: number, from: [number, number]): [number, number] => { const a = (deg * 3 * Math.PI) / 180; return [from[0] + Math.sin(a) * len, from[1] - Math.cos(a) * len]; };
   const B: [number, number] = [60, 58];
@@ -100,13 +100,12 @@ const Fact = ({ n, unit, name }: { n: number | string; unit?: string; name: stri
 // NHR: lab screen; locked during a round, as Rule 4.3a allows no shot simulation then
 export function Lab() {
   const app = useApp();
-  const inRound = !!app.round && !app.round.ended;
   const [part, setPart] = useState<Part>("perfect");
-  if (inRound) {
+  if (app.simLocked) {
     return (
       <View>
         <H1>Shot Lab</H1>
-        <Card><T weight="700">Not during a round</T><Small>The Rules of Golf (Rule 4.3a) do not allow shot simulation during a round. The lab opens again when you end it.</Small></Card>
+        <Card><T weight="700">Not during a round</T><Small>The Rules of Golf (Rule 4.3a) do not allow shot simulation during a round. The lab opens again when you end it.</Small>{app.round?.demo ? null : <Button style={{ marginTop: 12 }} kind="alt" icon="play" title="Try it in demo mode" onPress={() => app.setGuide(true)} />}</Card>
       </View>
     );
   }

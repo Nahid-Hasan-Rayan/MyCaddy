@@ -47,12 +47,12 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       setTab(c.tab);
       if (c.view) hub.requestView(c.tab, c.view);
       // NHR: Rule 4.3a; saying only the name of a locked page would be puzzling
-      if (inRound && (c.view === "lab" || c.view === "plan")) return ms ? "Simulasi dikunci semasa pusingan, kerana Peraturan tidak membenarkannya. Ia dibuka semula selepas pusingan tamat." : "The simulator is locked during a round, because the Rules don't allow it. It opens again when the round ends.";
+      if (app.simLocked && (c.view === "lab" || c.view === "plan")) return ms ? "Simulasi dikunci semasa pusingan, kerana Peraturan tidak membenarkannya. Ia dibuka semula selepas pusingan tamat." : "The simulator is locked during a round, because the Rules don't allow it. It opens again when the round ends.";
       return (c.view ? VIEW_WORD[c.view] : TAB_WORD[c.tab])![ms ? 1 : 0] + ".";
     },
     open: (c) => {
       if (c.what === "safety") return (openSafety(), ms ? "Pusat keselamatan." : "Safety centre.");
-      if (c.what === "guide") return (app.setGuide(true), ms ? "Panduan demo kelas." : "Classroom demo guide.");
+      if (c.what === "guide") return (app.setGuide(true), ms ? "Mod demo." : "Demo mode.");
       if (c.what === "voice") return (openVoiceSetup(), ms ? "Tetapan ID suara." : "Voice ID setup.");
       if (c.what === "name") return (openName(), ms ? "Kata nama saya beberapa kali." : "Say my name a few times.");
       if (c.what === "memory") return (openMemory(), ms ? "Ini yang saya ingat." : "Here is what I remember.");
@@ -231,7 +231,7 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       }
       if (c.act === "ask") {
         if (inside) return ms ? "Anda sudah dalam kumpulan. Keluar dahulu." : "You're already in a group. Leave it first.";
-        const b = s.demoData || app.demo.simulated ? null : await app.board();
+        const b = app.tour !== null ? sampleBoard(Date.now()) : s.demoData || app.demo.simulated ? null : await app.board();
         if (!b) return ms ? "Lobi tidak dapat dihubungi sekarang." : "I can't reach the lobby right now.";
         const hits = b.open.filter((e) => e.host.toLowerCase().startsWith(c.name.toLowerCase()));
         // NHR: two organisers with one name, or none, is never a guess about whom to ask

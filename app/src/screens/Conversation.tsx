@@ -9,7 +9,8 @@ import { numbersIn, type MessageType } from "../engine";
 import { shortDay } from "../core/dates";
 import { cellKey } from "../core/round";
 import { whyText, type Heartbeat } from "../core/listen";
-import { controlIn, cutIn } from "../core/control";
+import { controlIn } from "../core/control";
+import { CONFIRM_MS, CutJudge, SURE_NAME, type Cut } from "../core/cutting";
 import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
 import { turns } from "../core/oneVoice";
 import { attend, calledFirst, FOLLOW_UP_MS, isEcho, isRepeat, isScrap, isSilence, ownWords, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
@@ -111,6 +112,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
   });
   // NHR: "okay" and "take your time" are not what a golfer wants repeated
   const asides = useRef(new Set<string>());
+  // NHR: a doubtful "stop" is remembered across the moment the sentence was held
+  const doubt = useRef({ line: "", at: -Infinity });
   const strictAt = useRef(0);
   const wasStrict = useRef(competition);
   if (competition && !wasStrict.current) strictAt.current = Date.now();
@@ -583,6 +586,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       ended = true;
       clearTimeout(limit);
       clearTimeout(rest);
+      clearTimeout(sure);
       taken.current = false;
       const close = guard.current;
       guard.current = null;
@@ -590,9 +594,11 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       then?.();
     };
     let limit: ReturnType<typeof setTimeout> | undefined;
+    let sure: ReturnType<typeof setTimeout> | undefined;
     // NHR: nobody called after all, so the caddy goes on from where it was held, and keeps an ear open
     let held = false;
     let byWords = false;
+    let clear = 0;
     let first = 0;
     const carryOn = () => end(() => {
       app.carryOn();
@@ -607,6 +613,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       const words = notMine(all, [{ text: line, until: Date.now() }], first || Date.now());
       // NHR: the caddy's own voice sounded like its name, or nothing followed a name known only by its sound
       if (held && !words && (all || !byWords)) return carryOn();
+      // NHR: in a room full of talk something like the name is heard now and then; the sentence ends only for a clear name, or for words the caddy can do something with
+      if (held && !byWords && clear < SURE_NAME && !means(words)) return carryOn();
       end(() => {
       const text = words ? `Hey ${s.caddyName}, ${words}` : `Hey ${s.caddyName}`;
       app.stopSpeaking();
@@ -621,6 +629,18 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       hub.setStatus({ phase: live.current ? "listening" : "idle", line: k === "wait" ? (ms ? 'Baik. Kata "teruskan" bila sedia.' : 'Paused. Say "go on" when you are ready.') : ms ? "Baik, saya berhenti." : "Okay, I stopped." });
     };
     const line = app.saying();
+    // NHR: a "stop" that may have been somebody else in the room only holds the sentence; it ends when a second sign agrees, and goes on when none does
+    const judge = new CutJudge(line, doubt.current.line === line ? doubt.current.at : -Infinity);
+    const cut = (k: Cut): boolean => {
+      if (!k) return false;
+      doubt.current = { line, at: k === "hold" ? judge.last : -Infinity };
+      if (k !== "hold") return (clearTimeout(sure), quiet(k), true);
+      if (!app.holdSpeaking()) return (quiet("stop"), true);
+      hub.setStatus({ phase: "listening", line: ms ? 'Berhenti? Kata "henti" sekali lagi.' : 'Stop? Say "stop" once more, or tap Stop.' });
+      clearTimeout(sure);
+      sure = setTimeout(() => { if (!taken.current && !ended) { held = true; carryOn(); } }, CONFIRM_MS);
+      return true;
+    };
     const called = () => {
       if (taken.current) return;
       taken.current = true;
@@ -632,13 +652,12 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     };
     endGuard.current = end;
     guard.current = app.mic.listen(lang, hints(), {
-      stop: () => quiet("stop"),
+      stop: (level) => void (taken.current ? quiet("stop") : cut(judge.sound(level ?? 1, Date.now()))),
       // NHR: the same, read from the written words, which are a second pair of ears
       aside: (h) => {
         const words = (h.alternatives[0] ?? "").trim();
         if (!taken.current) {
-          const k = cutIn(words, line);
-          if (k) return quiet(k);
+          if (cut(judge.words(words, Date.now()))) return;
         }
         const from = ownWords(line, s.caddyName).includes("name") || /\b(caddy|caddies|caddie|kedi)\b/i.test(line) ? null : calledIn(words, s.caddyName);
         if (!from && !taken.current) return;
@@ -656,11 +675,12 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         if (h.final && after) return hand(after);
         rest = setTimeout(() => hand(after), h.final ? GO_ON_MS : LAST_MS);
       },
-      name: () => {
+      name: (level) => {
+        clear = level ?? 1;
         clearTimeout(rest);
         called();
         if (lang !== "en") return hand("");
-        limit = setTimeout(() => (held ? carryOn() : end(goOn)), 8000);
+        limit = setTimeout(() => (held ? carryOn() : end(goOn)), 6000);
       },
       alone: (ways) => hand(ways?.length ? pick(["", ...ways]) : ""),
       heard: (h) => {
@@ -902,7 +922,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       return ms ? `Baik. "${c.say}" bermaksud "${c.means}".` : `Okay. "${c.say}" means "${c.means}".`;
     },
     weather: async (c) => {
-      if (!s.online.answers) return ms ? 'Ramalan perlukan internet. Kata "hidupkan jawapan dalam talian". Kalau nampak kilat atau dengar guruh, terus masuk.' : 'The forecast needs the internet. Say "turn on online answers", and I\'ll check it. If you see or hear a storm, don\'t wait for me: go inside.';
+      if (!s.online.answers && !s.online.weather && app.tour === null) return ms ? 'Ramalan perlukan internet. Kata "hidupkan jawapan dalam talian". Kalau nampak kilat atau dengar guruh, terus masuk.' : 'The forecast needs the internet. Say "turn on online answers", and I\'ll check it. If you see or hear a storm, don\'t wait for me: go inside.';
       const f = await app.forecast();
       if (!f) return ms ? "Saya tak dapat ramalan sekarang. Perhatikan langit dan dengar siren kelab." : "I can't reach the forecast right now. Watch the sky and listen for the club siren.";
       const w = forecastText(f, c.when, lang, c.about);

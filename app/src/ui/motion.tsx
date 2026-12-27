@@ -19,6 +19,19 @@ export function MotionProvider({ saver, children }: { saver: boolean; children: 
   return <Still.Provider value={saver || less}>{children}</Still.Provider>;
 }
 
+// NHR: whether a picture may move now. A golfer who taps "again" has asked for it, so that always plays, also on a warm phone or with battery saver; only what would move by itself stays still
+export function useMayPlay(play: number): { current: () => boolean } {
+  const still = useContext(Still);
+  const seen = useRef(play);
+  const may = useRef<() => boolean>(() => true);
+  may.current = () => {
+    const tapped = play !== seen.current;
+    seen.current = play;
+    return !still || tapped;
+  };
+  return may;
+}
+
 // NHR: a new answer rises into place once
 export function Rise({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const still = useContext(Still);

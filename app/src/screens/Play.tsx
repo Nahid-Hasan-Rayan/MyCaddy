@@ -27,6 +27,8 @@ import { Scorecard, ScoreSheet } from "./Scorecard";
 import { useShown } from "../live";
 import { Rise } from "../ui/motion";
 import { DemoWalk } from "./DemoWalk";
+import { WeatherCard } from "./WeatherView";
+import { Pinpoint } from "./Pinpoint";
 import { Group, type GroupPage } from "./Group";
 import { Board, Leaders, useBoard } from "./Leaders";
 import { useViewRequest, useVoiceHandlers, useVoiceHub } from "../voiceHub";
@@ -115,6 +117,7 @@ function Start({ onStarted, lastEnded, onDebrief, onGroup, groupLabel }: { onSta
       <Card label="Rehearse a hole before you play" onPress={() => void hub.run({ do: "go", tab: "improve", view: "plan" })} style={{ marginTop: 18 }}>
         <Row gap={12}><View style={{ flex: 1 }}><T weight="700">Rehearse before you play</T><Small>Try any hole with your own swing, and see the best way to play it.</Small></View><Icon name="next" size={20} color={p.accent} /></Row>
       </Card>
+      <WeatherCard />
       <H3>Tees</H3>
       <Track label="Tees" options={app.course.tees.map((t) => [t, cap(t)] as [string, string])} value={tee} onChange={setTee} />
       <H3>How should the caddy help?</H3>
@@ -134,6 +137,7 @@ function Start({ onStarted, lastEnded, onDebrief, onGroup, groupLabel }: { onSta
         <Item label="Tee time" hint={teeTime >= "12:00" ? "Afternoon rounds often meet thunderstorms. The Safety button is always at the top." : undefined}><Track label="Tee time" options={[["07:30", "Morning"], ["13:40", "Afternoon"]]} value={teeTime} onChange={setTeeTime} /></Item>
         <Toggle label="Counts for my handicap" hint="Plays under the Rules: distances only" value={hcpRound} onChange={setHcpRound} />
       </Fold>
+      <Button style={{ marginTop: 12 }} kind="alt" icon="play" title="Demo mode" label="Open demo mode" onPress={() => app.setGuide(true)} />
       {lastEnded ? <Button style={{ marginTop: 10 }} kind="alt" title="Last round's debrief" onPress={onDebrief} /> : null}
       {due ? <Small style={{ marginTop: 14 }}>{`${due} recall ${due > 1 ? "questions are" : "question is"} ready in Improve.`}</Small> : null}
     </Screen>
@@ -261,6 +265,16 @@ function Hole() {
   const [scoring, setScoring] = useState<number | null>(null);
   const hub = useVoiceHub();
   const [stuck, setStuck] = useState(false);
+  // NHR: the map shows the whole hole, or only what is left of it
+  const [closer, setCloser] = useState(false);
+  // NHR: fresh readings, then the new distance is said when it was asked for by voice
+  const pinpoint = async (): Promise<string> => {
+    const r = await app.pinpoint();
+    if (r.state !== "done") return noFix;
+    const now = readHole(hole, app.fixes, app.pin, model ? { mean: model.mean, sd: model.sd, across: model.across } : null);
+    app.haptic();
+    return now && !banned && !isOffHole(hole, app.fixes) ? spoken(tell(distancesMessage(now, s))) : ms ? "Kedudukan anda sudah diperbaharui." : "Your position is fresh again.";
+  };
   const held = useRef<{ rd: Reading | null; of: unknown[] }>({ rd: null, of: [] });
   const facing = () => (app.demo.on && s.walk !== "slider" ? app.demo.field.facing() : null);
   // NHR: position, club and distances together; this screen redraws only when something shown on it changes
@@ -349,6 +363,8 @@ function Hole() {
     const m = name ? app.models.find((x) => x.club === name) ?? model : model;
     return { m, r: m === model ? rd : readHole(hole, app.fixes, app.pin, m ? { mean: m.mean, sd: m.sd, across: m.across } : null) };
   };
+  // NHR: what was said under one set of rules never stays on the screen under another
+  useEffect(() => setSaid(null), [s.mode, s.distanceAllowed, r.id, hole.n]);
   const cued = useRef(0);
   // NHR: the call in words: the best club and aim, or the best aim for a club the golfer named, with an honest word when another is better
   const ask = async (name?: string): Promise<string> => {
@@ -404,6 +420,7 @@ function Hole() {
   const ms = s.lang === "ms";
   useVoiceHandlers({
     club: async (c) => (banned ? spoken(tell({ type: "club_advice", text: "", facts: [], asked: true })) : ask(c.club)),
+    pinpoint,
     distance: () => (rd ? spoken(tell(distancesMessage(rd, s))) : noFix),
     hazards: () => {
       if (!rd) return noFix;
@@ -482,7 +499,7 @@ function Hole() {
   const mapH = rd ? Math.max(290, Math.min(380, screenH * 0.35)) : 250;
   const map = banned ? null : (
     <View>
-      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={range} oval={!riskOk ? null : call && (call.kind === "approach" || call.kind === "position") ? app.models.find((m) => m.club === call.club) ?? null : call ? null : model} aim={call && (call.kind === "approach" || call.kind === "position") ? call.aim : null} tap={tap} onTap={setTap} plain={s.saver || app.warm} facing={ahead} />
+      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={range} oval={!riskOk ? null : call && (call.kind === "approach" || call.kind === "position") ? app.models.find((m) => m.club === call.club) ?? null : call ? null : model} aim={call && (call.kind === "approach" || call.kind === "position") ? call.aim : null} tap={tap} onTap={setTap} plain={s.saver || app.warm} facing={ahead} near={closer} />
       <View pointerEvents="none" style={{ position: "absolute", left: 18, top: 18, width: 168 }}>
         {rd ? <Yardage rd={rd} units={u} poor={PHRASES[s.lang].poorGps} /> : (
           <View style={{ width: 138 }}>
@@ -491,7 +508,8 @@ function Hole() {
           </View>
         )}
       </View>
-      {rd ? <View pointerEvents="none" style={{ position: "absolute", left: 18, bottom: 16, width: 130 }}><T size={14} weight="600">{rd.poor ? "Weak GPS" : "GPS good"}</T><T size={14}>Community map</T></View> : null}
+      {rd ? <View pointerEvents="none" style={{ position: "absolute", left: 18, bottom: 16, width: 130 }}><T size={14} weight="600">{rd.poor ? "Weak GPS" : "GPS good"}</T><T size={13}>Community map</T></View> : null}
+      <Pinpoint near={closer} onNear={rd ? () => setCloser(!closer) : null} onPress={() => void pinpoint().then((x) => { if (!rd && x === noFix) setStuck(true); })} />
     </View>
   );
   // NHR: the resting screen shows the same number as the page
@@ -564,7 +582,8 @@ function Hole() {
           <T weight="700">{`Hole ${unscored} has no score`}</T><T weight="700" color={p.accent}>Add</T>
         </Card>
       ) : null}
-      {app.demo.on ? <View style={{ marginTop: 12 }}><DemoWalk /></View> : null}
+      <WeatherCard small />
+      {app.demo.on && app.tour === null ? <View style={{ marginTop: 12 }}><DemoWalk /></View> : null}
       {!banned && !call && rd && !shot ? <Button kind="alt" title="Log shot" label="Log a shot from here" onPress={() => logNow(model?.club)} /> : null}
       {!banned ? (
         <Fold title="More on this hole" summary={rd?.hazards.length ? `${typeof app.pin === "object" ? "Pin marked" : `Pin ${app.pin}`}, ${rd.hazards.length} ${rd.hazards.length === 1 ? "hazard" : "hazards"} ahead` : "Pin, clubs and hazards"}>
@@ -584,6 +603,7 @@ function Hole() {
               </Row>
             </>
           ) : null}
+          <Small style={{ marginTop: 14 }}>Water, sand and greens come from the course map. The trees are only drawn for looks, so trust your eyes for those.</Small>
           {(hole.checks ?? []).length ? <Small style={{ marginTop: 14 }}>Some map details on this hole still need checking on the course. Trust what you see first.</Small> : null}
         </Fold>
       ) : null}
