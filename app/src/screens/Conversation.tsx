@@ -1,11 +1,10 @@
 // NHR - Nahid Hasan Rayan
 // Conversation.tsx: talk with the caddy from any screen; one tap keeps the microphone on until it is switched off
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, Linking, Pressable, TextInput, View } from "react-native";
+import { AppState } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useApp } from "../state";
-import { Button, H2, IconButton, Row, Sheet, Small, T, Toggle, useField, useLook } from "../ui/kit";
-import { radius } from "../ui/theme";
+import { Chat } from "./Chat";
 import { numbersIn, type MessageType } from "../engine";
 import { shortDay } from "../core/dates";
 import { cellKey } from "../core/round";
@@ -28,8 +27,6 @@ import { keepQuestion, learnAnswer, learnPhrase, unlearnPhrase } from "../brain/
 import { warm } from "../brain/think";
 import { forecastText } from "../core/online";
 import { shownName } from "../core/settings";
-import { useSignal } from "../live";
-import { Orb } from "../ui/motion";
 import { smooth } from "../core/smooth";
 import { RETRY, useVoiceHandlers, useVoiceHub, useVoiceStatus } from "../voiceHub";
 
@@ -52,14 +49,11 @@ const within = <V,>(work: Promise<V>): Promise<V> => {
 export function Conversation({ openLog }: { openLog: () => void }) {
   const app = useApp();
   const hub = useVoiceHub();
-  const { p } = useLook();
-  const field = useField();
   const s = app.settings;
   const lang = s.lang;
   const ms = lang === "ms";
   const [heard, setHeard] = useState("");
   const [why, setWhy] = useState("");
-  const [typed, setTyped] = useState("");
   const [speaker, setSpeaker] = useState<SpeakerGuess | null>(null);
   const [help, setHelp] = useState(false);
   const dialog = useRef(fresh());
@@ -82,7 +76,6 @@ export function Conversation({ openLog }: { openLog: () => void }) {
   const unknown = useRef<{ text: string; ts: number } | null>(null);
   const hinted = useRef(false);
   const { phase } = useVoiceStatus();
-  useSignal(app.lines);
   const setPhase = (x: typeof phase, line = hub.status.get().line) => hub.setStatus({ phase: x, line });
   const health = useRef(micFresh());
   // NHR: while the caddy speaks a second pair of ears listens for "stop" and for the name; taken is true from the name until the sentence after it has ended
@@ -640,7 +633,6 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     endGuard.current = end;
     guard.current = app.mic.listen(lang, hints(), {
       stop: () => quiet("stop"),
-      maybe: () => app.hush(1800),
       // NHR: the same, read from the written words, which are a second pair of ears
       aside: (h) => {
         const words = (h.alternatives[0] ?? "").trim();
@@ -681,7 +673,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       },
       ended: () => (held ? carryOn() : end(taken.current ? goOn : undefined)),
       failed: () => (held ? carryOn() : end(taken.current ? goOn : undefined)),
-    }, { continuous: true, how: "guard", deafTo: ownWords(line, s.caddyName), own: lang === "en" ? app.like(line) : null });
+    }, { continuous: true, how: "guard", deafTo: ownWords(line, s.caddyName), own: app.like(line), call: s.voice.rate !== 1 });
   };
 
   const refreshed = () => {
@@ -969,61 +961,13 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     };
   }, [hub.live, hub.hold, s.voice.handsFree, s.caddyName, lang, s.onboarded]);
 
-  const send = () => {
-    const t = typed.trim();
-    setTyped("");
-    if (t) hub.openWith(t, true);
-  };
-
-  const lines = app.outbox.transcript.slice(-6);
-  const title = phase === "listening" ? (ms ? "Mendengar" : "Listening") : phase === "thinking" ? (ms ? "Berfikir" : "Thinking") : phase === "speaking" ? (ms ? "Bercakap" : "Speaking") : phase === "unavailable" ? (ms ? "Taip sahaja" : "Type instead") : s.caddyName;
-
   if (!hub.open) return null;
-  return (
-    <Sheet page open={hub.open} onClose={() => hub.setOpen(false)}>
-      <Row gap={14}>
-        <Pressable accessibilityRole="button" accessibilityLabel={phase === "listening" ? title : "Listen again"} onPress={() => { app.stopSpeaking(); misses.current = 0; if (hub.live) { live.current = true; later(200); } else hub.setLive(true); }} style={{ width: 84, height: 84, alignItems: "center", justifyContent: "center" }}>
-          <Orb phase={phase} size={60} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <H2>{title}</H2>
-          <Small>{why || (phase === "listening" ? (ms ? 'Cuba "berapa jauh" atau "saya dapat empat"' : 'Try "how far?" or "I scored four on this hole"') : ms ? "Suara diproses di telefon ini sahaja." : "Your voice is turned into text on this phone.")}</Small>
-        </View>
-      </Row>
-      {phase === "speaking"
-        ? <Button style={{ marginTop: 12, minHeight: 64 }} title={ms ? "Berhenti bercakap" : "Stop talking"} onPress={() => (app.haptic(), app.stopSpeaking())} />
-        : <Button kind="alt" style={{ marginTop: 12 }} title={ms ? `${s.caddyName} tak dengar? Mula semula` : `${s.caddyName} not hearing you? Restart`} onPress={() => hub.wake("Restart")} />}
-      {phase === "unavailable" && cannotWhy === "no_offline_pack" && app.mic?.getPack ? (
-        <Button style={{ marginTop: 12 }} title={ms ? "Muat turun pertuturan luar talian" : "Download offline speech"} onPress={() => void app.mic!.getPack!(lang).then((ok) => app.flash(ok ? (ms ? "Ikut arahan telefon, kemudian ketik mikrofon semula." : "Follow the phone's download message, then tap the microphone again.") : ms ? "Telefon ini tidak boleh memuat turunnya dari sini." : "This phone cannot download it from here. Look for offline speech in the phone's settings."))} />
-      ) : null}
-      {phase === "unavailable" && cannotWhy === "no_permission" ? <Button style={{ marginTop: 12 }} title={ms ? "Buka tetapan telefon" : "Open phone settings"} onPress={() => void Linking.openSettings()} /> : null}
-      {speaker ? (
-        <View accessibilityLabel={`Voice match ${speaker.name}, ${Math.round(speaker.confidence * 100)} percent`} style={{ marginTop: 10, alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: p.surface }}>
-          <T size={15} weight="600">{`${ms ? "Suara" : "Voice"}: ${speaker.name}, ${Math.round(speaker.confidence * 100)}%`}</T>
-        </View>
-      ) : null}
-      <View style={{ marginTop: 12, gap: 8 }}>
-        {lines.map((l, i) => {
-          const me = l.who === "me";
-          return (
-            <View key={`${l.ts}-${i}`} style={{ alignSelf: me ? "flex-end" : "flex-start", maxWidth: "88%", paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.md, backgroundColor: me ? p.accent : p.surface }}>
-              <T size={17} color={me ? p.onAccent : undefined}>{l.text}</T>
-            </View>
-          );
-        })}
-        {heard ? <View style={{ alignSelf: "flex-end", maxWidth: "88%", paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1.5, borderColor: p.accent }}><T size={17}>{heard}</T></View> : null}
-      </View>
-      {help ? <View style={{ marginTop: 12 }}>{voiceHelp(lang, s.caddyName).map((h, i) => <Small key={i}>{h}</Small>)}</View> : null}
-      <Row style={{ marginTop: 14 }}>
-        <TextInput accessibilityLabel="Type to the caddy" placeholder={ms ? "berapa jauh, kayu apa, saya lima" : "how far, what club, I got a four"} placeholderTextColor={field.placeholderTextColor} value={typed} onChangeText={setTyped} onSubmitEditing={send} style={[field.style, { flex: 1 }]} />
-        <IconButton tone="filled" name="send" label="Send" disabled={!typed.trim()} onPress={send} />
-      </Row>
-      <Toggle label={ms ? "Mikrofon kekal hidup" : "Microphone stays on"} hint={ms ? 'Pada semua skrin, sehingga anda kata "matikan mikrofon".' : 'On every screen, until you say "mic off" or tap Off.'} value={s.voice.stayOn} onChange={(v) => void app.update({ voice: { ...s.voice, stayOn: v } })} />
-      <Row style={{ marginTop: 6 }}>
-        <Button flex={1} kind="alt" title={ms ? "Apa boleh saya kata?" : "What can I say?"} onPress={() => setHelp((x) => !x)} />
-        <Button flex={1} kind="alt" title={ms ? "Kecilkan" : "Hide"} label="Hide the conversation" onPress={() => hub.setOpen(false)} />
-        {hub.live ? <Button flex={1} kind="alt" title={ms ? "Mik mati" : "Mic off"} label="Turn the microphone off" onPress={() => { hub.setLive(false); hub.setOpen(false); }} /> : null}
-      </Row>
-    </Sheet>
-  );
+  const retry = () => {
+    app.stopSpeaking();
+    misses.current = 0;
+    if (!hub.live) return hub.setLive(true);
+    live.current = true;
+    later(200);
+  };
+  return <Chat phase={phase} heard={heard} why={why} cannot={phase === "unavailable" ? cannotWhy : ""} speaker={speaker ? `${ms ? "Suara" : "Voice"}: ${speaker.name}, ${Math.round(speaker.confidence * 100)}%` : ""} help={help} setHelp={setHelp} retry={retry} openLog={openLog} />;
 }

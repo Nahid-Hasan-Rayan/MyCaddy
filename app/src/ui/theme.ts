@@ -10,7 +10,7 @@ export const THEME_LABEL: Record<ThemeName, string> = { fairway: "Fairway", club
 // NHR: spacing and type scale; body 17, scores 34 or larger (A1 design rules)
 export const space = { xs: 4, sm: 8, md: 12, lg: 18, xl: 28 };
 // NHR: radius
-export const radius = { sm: 8, md: 14, lg: 24, pill: 999 };
+export const radius = { sm: 10, md: 18, lg: 28, pill: 999 };
 // NHR: type
 export const type = { body: 17, small: 14, label: 12, h2: 26, h1: 34, score: 36 };
 // NHR: touch

@@ -12,7 +12,7 @@ import { spokenWhy } from "../src/core/caddy";
 import { lesson, steadiest, trend } from "../src/core/lesson";
 import { clubModel, type Shot } from "../src/core/twin";
 import type { Reading } from "../src/core/distance";
-import { clearest, planVoice, spokenText, type VoiceIndex } from "../src/core/voicePack";
+import { planVoice, spokenText, type VoiceIndex } from "../src/core/voicePack";
 import { isAllowed } from "../../engine/src/rules";
 import { FINAL } from "../../tools/brain/heldout";
 
@@ -243,10 +243,5 @@ describe("the caddy's own voice", () => {
     expect(planVoice("You taught me this one: Zyxwv.", index)).toBeNull();
     expect(planVoice("", index)).toBeNull();
     expect(spokenText("3-wood, 212 m, 40% wet, PW")).toBe("three wood, 212 metres, 40 percent wet, pitching wedge");
-  });
-  it("@C5 a phone voice that needs the internet is never chosen", () => {
-    const v = [{ identifier: "en-gb-x-gba-network", language: "en-GB", quality: "Enhanced" }, { identifier: "en-us-x-tpf-local", language: "en-US", quality: "Enhanced" }, { identifier: "en-gb-x-gbb-local", language: "en-GB", quality: "Default" }];
-    expect(clearest(v, "en-GB")).toBe("en-gb-x-gbb-local");
-    expect(clearest(v, "ms-MY")).toBeUndefined();
   });
 });

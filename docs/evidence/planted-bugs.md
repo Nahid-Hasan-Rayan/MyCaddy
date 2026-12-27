@@ -42,3 +42,5 @@ v0.21.0 adds eight, in when a score may be stored without asking, how far "undo"
 v0.22.0 also adds nine around thunder, sirens and water. Eight were caught at once; the ninth, a caddy as jumpy after "all good" as before, needed one more check.
 
 v0.22.0 adds sixteen, in the ball flight, the swing twin, the tutor, the bag that learns together, the pace of the GPS and the rehearsal. Fifteen were caught at once. One, left-handed golfers being told the opposite, was not, so a test was written for it. That made 170, and the nine above make 179. All 179 were run again for this version. One in the relay, the player cap, had pointed at code that changed in v0.20.0 and tested nothing since; it was put right and is caught. The additions were run on their own.
+
+v0.23.0 adds fourteen, in calls for help, answers in the question's own words, what the one voice leaves out, the kept conversation, the Malay answers, and the resting screen. Twelve were caught at once. Two were not: a sentence made mostly of names, and the first Malay answer winning over the best. Each got a check of its own. That makes 193.

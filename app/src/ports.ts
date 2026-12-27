@@ -57,14 +57,10 @@ export interface Speaker {
   say(text: string, lang: "en" | "ms", done?: () => void): void;
   stop(): void;
   rate?: number;
-  // NHR: use the caddy's own recorded voice where it can
-  calm?: boolean;
-  prepare?(): void;
-  // NHR: how much the recordings for this text sound like "stop" and like the name; null when the phone's own voice says it
-  like?(text: string): [number, number] | null;
-  // NHR: speak softly for this many milliseconds, so the golfer can be heard
-  hush?(ms: number): void;
-  // NHR: hold the sentence and go on with it later; pause gives false when the phone's voice cannot do that
+  prepare?(lang: "en" | "ms"): void;
+  // NHR: how much the recordings for this text sound like "stop" and like the name
+  like?(text: string, lang: "en" | "ms"): [number, number] | null;
+  // NHR: hold the sentence and go on with it later; pause gives false when nothing is being played
   pause?(): boolean;
   resume?(): void;
 }
@@ -138,5 +134,8 @@ export interface Ports {
   recognizer?: Recognizer;
   net?: Net;
   calls?: Calls;
+  // NHR: how warm the phone says it is, and a way to ask the ears for less work
+  warmth?(): number;
+  ease?(on: boolean): void;
   simulated?: boolean;
 }

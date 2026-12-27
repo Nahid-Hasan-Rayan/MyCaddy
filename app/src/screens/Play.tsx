@@ -1,9 +1,9 @@
 // NHR - Nahid Hasan Rayan
 // Play.tsx: start a round, the yardage-book hole view, and the debrief
-import React, { memo, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { useApp } from "../state";
-import { Button, Card, Fold, LIFT, H1, H2, H3, IconButton, Item, Num, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
+import { Button, Card, Fold, LIFT, H1, H2, H3, IconButton, Item, Num, OnShow, Row, Screen, Seg, Sheet, Small, T, Toggle, Track, useField, useLook } from "../ui/kit";
 import { Icon } from "../ui/icons";
 import { radius } from "../ui/theme";
 import { playOrder, playingHandicap, holeLength } from "../core/course";
@@ -482,7 +482,7 @@ function Hole() {
   const mapH = rd ? Math.max(290, Math.min(380, screenH * 0.35)) : 250;
   const map = banned ? null : (
     <View>
-      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={range} oval={!riskOk ? null : call && (call.kind === "approach" || call.kind === "position") ? app.models.find((m) => m.club === call.club) ?? null : call ? null : model} aim={call && (call.kind === "approach" || call.kind === "position") ? call.aim : null} tap={tap} onTap={setTap} plain={s.saver} facing={ahead} />
+      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={range} oval={!riskOk ? null : call && (call.kind === "approach" || call.kind === "position") ? app.models.find((m) => m.club === call.club) ?? null : call ? null : model} aim={call && (call.kind === "approach" || call.kind === "position") ? call.aim : null} tap={tap} onTap={setTap} plain={s.saver || app.warm} facing={ahead} />
       <View pointerEvents="none" style={{ position: "absolute", left: 18, top: 18, width: 168 }}>
         {rd ? <Yardage rd={rd} units={u} poor={PHRASES[s.lang].poorGps} /> : (
           <View style={{ width: 138 }}>
@@ -494,6 +494,16 @@ function Hole() {
       {rd ? <View pointerEvents="none" style={{ position: "absolute", left: 18, bottom: 16, width: 130 }}><T size={14} weight="600">{rd.poor ? "Weak GPS" : "GPS good"}</T><T size={14}>Community map</T></View> : null}
     </View>
   );
+  // NHR: the resting screen shows the same number as the page
+  const big = rd && !banned && !away ? show(rd.pin ?? rd.middle, u) : null;
+  const near = rd ? show(rd.giveOrTake, u) : 0;
+  const shownNow = useContext(OnShow);
+  useEffect(() => {
+    hub.glance.set(!shownNow || big === null ? null : { top: `Hole ${hole.n}`, big: String(big), small: `${u === "m" ? "metres" : "yards"}, give or take ${near}` });
+  }, [big, near, hole.n, u, shownNow]);
+  useEffect(() => () => hub.glance.set(null), []);
+  // NHR: the bar below already offers the microphone, so a second button would only be in the way
+  const barUp = s.voice.handsFree || hub.live;
   const onHero = fresh?.club ? p.onAccent : p.ink;
   const answer = fresh ? (
     <Rise key={fresh.shownAt}><View accessibilityLiveRegion="polite" style={{ backgroundColor: fresh.club ? p.accent : p.surface, borderRadius: radius.md, paddingLeft: 18, paddingRight: 8, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -527,11 +537,11 @@ function Hole() {
       ) : banned ? (
         <>
           <Button flex={1} title={`Score hole ${hole.n}`} onPress={() => setScoring(hole.n)} />
-          <IconButton tone="filled" name="mic" label={hub.live ? "Turn the microphone off" : "Talk to the caddy"} onPress={() => (s.voice.stayOn ? hub.setLive(!hub.live) : hub.setOpen(true))} />
+          {barUp ? null : <IconButton tone="filled" name="mic" label={hub.live ? "Turn the microphone off" : "Talk to the caddy"} onPress={() => (s.voice.stayOn ? hub.setLive(!hub.live) : hub.setOpen(true))} />}
         </>
       ) : (
         <>
-          <IconButton tone="filled" name="mic" label={hub.live ? "Turn the microphone off" : "Talk to the caddy"} onPress={() => (s.voice.stayOn ? hub.setLive(!hub.live) : hub.setOpen(true))} />
+          {barUp ? null : <IconButton tone="filled" name="mic" label={hub.live ? "Turn the microphone off" : "Talk to the caddy"} onPress={() => (s.voice.stayOn ? hub.setLive(!hub.live) : hub.setOpen(true))} />}
           {mine?.strokes && idx < order.length - 1
             ? <Button flex={1.5} title={`Go to hole ${order[idx + 1]}`} onPress={() => go(1)} />
             : <Button flex={1.5} title="What club?" onPress={() => void ask()} />}

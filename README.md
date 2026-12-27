@@ -2,12 +2,12 @@
   <img src="docs/brand/mycaddy-logo-light.svg" alt="MyCaddy" width="340">
 </p>
 
-<p align="center"><b>A golf caddy that listens, a digital twin of your swing to practise with, and numbers that admit how sure they are.<br>On your phone, without a network, inside the Rules of Golf.</b></p>
+<p align="center"><b>A golf caddy you can talk to, a digital twin of your swing to practise with, and numbers that admit how sure they are.<br>On your phone, without a network, inside the Rules of Golf.</b></p>
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-841%20passing-0a5a45">
-  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-179%2F179-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-864%20passing-0a5a45">
+  <img alt="Mutation score" src="https://img.shields.io/badge/mutation-193%2F193-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
   <img alt="Offline first" src="https://img.shields.io/badge/offline-first-ff5a4a">
@@ -23,15 +23,18 @@
   <a href="#limits-and-open-questions">Limits</a>
 </p>
 
+<p align="center"><img src="docs/media/swing.gif" width="420" alt="A golfer's swing at tour tempo, slowed down"></p>
+
 <table align="center">
   <tr>
-    <td align="center"><img src="docs/media/shot-lab.gif" width="215" alt="A slice flown in the Shot Lab"><br><sub><b>Shot Lab</b><br>any swing, flown</sub></td>
-    <td align="center"><img src="docs/media/app-rehearse.png" width="215" alt="A tee shot rehearsed on the real map of hole 1"><br><sub><b>Rehearse</b><br>the real hole, before you play</sub></td>
-    <td align="center"><img src="docs/media/app-hole.png" width="215" alt="Hole screen with distance, margin and the caddy's call"><br><sub><b>Play</b><br>distance, margin, one clear call</sub></td>
-    <td align="center"><img src="docs/media/app-swing.png" width="215" alt="The swing at tour tempo with four steps"><br><sub><b>How to hit it</b><br>at your own speed</sub></td>
+    <td align="center"><img src="docs/media/app-hole.png" width="200" alt="Hole screen with distance, margin and the caddy's call"><br><sub><b>Play</b><br>distance, margin, one clear call</sub></td>
+    <td align="center"><img src="docs/media/app-voice.png" width="200" alt="The conversation with the caddy, in English and Malay"><br><sub><b>Talk</b><br>English and Malay, one voice, all of it kept</sub></td>
+    <td align="center"><img src="docs/media/app-rehearse.png" width="200" alt="A tee shot rehearsed on the real map of hole 1"><br><sub><b>Rehearse</b><br>the real hole, before you play</sub></td>
+    <td align="center"><img src="docs/media/shot-lab.gif" width="200" alt="A slice flown in the Shot Lab"><br><sub><b>Shot Lab</b><br>any swing, flown</sub></td>
+    <td align="center"><img src="docs/media/app-rest.png" width="200" alt="A black screen with one large distance"><br><sub><b>Rest</b><br>one number, a cool phone</sub></td>
   </tr>
 </table>
-<p align="center"><sub>Browser preview of v0.22 with the demo walk. The app itself runs on a Samsung Galaxy M62 (Android 13).</sub></p>
+<p align="center"><sub>Browser preview of v0.23 with the demo walk. The app itself runs on a Samsung Galaxy M62 (Android 13).</sub></p>
 
 ---
 
@@ -259,27 +262,37 @@ A load score from 0 to 100 uses **behaviour only**: answers closed within 4 seco
 
 ### 7. Talk to the caddy
 
-Tap the microphone in the header on any screen, or switch on **hands-free** and say the caddy's name. The caddy answers out loud, shows every line as text, and keeps listening until you say "thanks" or stay silent twice.
+Say **"Hey Mango"** on any screen. It answers in one calm voice, shows every line as text, stops when you say "stop", and goes on listening. English and Malay, switched by asking.
 
 ```mermaid
 flowchart LR
-  M[Microphone] -->|on-device speech to text| D[Dialog: one command per turn]
-  V[Voice ID: who spoke] -. optional .-> D
-  D -->|score| C{Clear: store and say it back. In doubt: ask first}
-  D -->|request| H[Screen that owns it]
-  H --> G[Rules gate and number guard]
-  G --> S[Spoken and written reply]
-  C --> S
-  S -->|keep listening| M
+  MIC["one microphone"] --> ECHO["echo canceller<br/>takes out the caddy's own voice,<br/>because the app knows what it is playing"]
+  ECHO --> WAKE["name and stop detector<br/>trained for this app"]
+  ECHO --> SKY["thunder and siren<br/>listener, in a round"]
+  WAKE -->|called| ASR["speech to text,<br/>on the phone"]
+  ASR --> D["dialog<br/>one request per turn"]
+  D --> H["the screen that owns it"] --> G["rules gate and<br/>number guard"] --> S["one voice + text"]
+  S -.->|the sound being played| ECHO
 ```
 
-- **Whole app by voice**: distances, club advice, hazards, lay-up, why; scorecard, bag, practice, tee clubs, recall, settings; next hole, hole 5, pin position; log a shot, "my ball is here"; modes, talk level, speaking speed; flash, thunder, siren, "I feel unwell"; demo walk controls.
-- **Follow-ups keep context**: "what club?", then "and the 3 wood?". "Say that again" repeats the last answer. "End the round" asks first.
-- **Scores in everyday words**: "I got a four", "Ayham bogey", "par". A clear score is **stored at once and said back**; "undo" or "make it six" puts it right. Anything in doubt, and every score in Competition, is read back and stored only after a yes. A bare number with several golfers and no voice match gets "who is that for?". Requests win over scores, so "what club for 150" is never saved as a score.
-- **Speech never leaves the phone.** Without an offline speech pack the caddy refuses rather than sending audio online, and typing always works. English and Malay.
-- Each command is carried out by the screen that owns it through a small registry (`app/src/voiceHub.tsx`), so advice still passes the same rules gate as a tap. The dialog itself is pure and tested turn by turn (`app/src/core/dialog.ts`, 16 conversation tests).
+| Problem | What was built | Measured |
+|---|---|---|
+| It has to hear its name | A small network on top of a speech embedding, trained on about a thousand computer-made voices, with an optional lesson from the golfer | [docs/evidence](docs/evidence) |
+| It has to hear "stop" while it talks | A frequency-domain Kalman filter removes the known sound, then the detector listens to the rest | Simulated: 55 to 83% on the first try, 23 to 53% before |
+| Its voice must never change | 6,300 recorded pieces in two languages, joined on the phone. What was never recorded stays on the screen | Every fixed answer is checked by a test |
+| A doubtful score must not be stored | A clear score is stored and said back. A doubtful one, and every score in Competition, waits for a yes | Turn-by-turn dialog tests |
+| Emergencies come first | "Call triple nine", "I don't feel good", thunder and sirens are answered before anything else | Sentences exactly as a real phone wrote them |
+
+- **The whole app by voice:** distances, club, hazards, why; scorecard, bag, practice, settings; next hole, pin position, log a shot; modes, language, speed.
+- **Follow-ups keep context:** "what club?", then "and the 3 wood?". "End the round" asks first.
+- **It remembers.** The conversation, notes, facts and words you teach it are kept, encrypted, until you delete them. Health details and passwords are not kept.
+- **Speech never leaves the phone.** Malay needs the phone's offline Malay pack. Without it the caddy still understands English, and answers in Malay.
 
 What changed in every version is in [CHANGELOG.md](CHANGELOG.md).
+
+### 7a. A phone that stays cool
+
+Four hours in the sun is hard on a phone. After 45 seconds without a touch the screen goes black, with one number on it, and the caddy goes on listening. On this kind of screen black pixels are switched off. Nothing on the screen moves while the caddy only waits. When Android reports that the phone is warm, the map becomes plain, movement stops and the listening for thunder takes fewer looks. How much this saves on a real round has not been measured yet.
 
 ### 7b. Voice ID: who said that?
 
@@ -336,13 +349,13 @@ The demo walk maps a real walk onto the real hole. With $L$ the hole length and 
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 841 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 864 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never stores a doubtful score, or replaces one, without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts`, `app/test/golfAsk.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
 | No voice recording is kept | every enrolment and identification clip deleted after measuring | 0 left | `app/test/voiceId.test.ts` |
 | Compass walk turns with the golfer | turning right moves you off the line, turning round walks you back | all pass | `app/test/fieldWalk.test.ts` |
-| Tests catch real mistakes | 179 planted bugs (mutation testing), 110 of them in app code | 179 caught; before tests were written for them, 10 of the last 19 were | `npm run quality:mutate`, `docs/evidence/planted-bugs.md` |
+| Tests catch real mistakes | 193 planted bugs (mutation testing), 124 of them in app code | 193 caught; before tests were written for them, some were not, and the page says which | `npm run quality:mutate`, `docs/evidence/planted-bugs.md` |
 | The ball flies like a real one | 11 published tour averages and 8 curve examples not used in the fit | carry 1.6% off, curve 0.8 yards off | `engine/test/flight.test.ts`, `docs/evidence/twin.md` |
 | The suggestions lower the score | 40 simulated rounds of 18 real holes for each of 3 handicaps | 2.3 to 2.7 strokes lower than aiming at the flag | `tools/evidence/rehearse-eval.ts` |
 | Listening costs little in a quiet place | the phone's own code on a computer, 40 s of quiet | 100 ms of work, 4,820 before; same words written down | `docs/evidence/BATTERY.md` |
@@ -374,7 +387,7 @@ Simulated results are labelled as simulated everywhere. No result from real golf
 | Voice recordings | read once for voice ID and deleted at once; only numeric models are kept, in the encrypted store, never exported |
 | Someone else's voice | voice ID needs each golfer's own agreement, matches under 60% are ignored, and a score for anyone but the phone owner is read back |
 
-Permissions: fine location while in use (also used for the compass in the demo walk), microphone only while a conversation is open or hands-free is switched on with the app on screen, activity recognition for the demo step counter. Background location and contacts are blocked in the manifest.
+Permissions: fine location while in use (also used for the compass in the demo walk), microphone only while a conversation is open or hands-free is switched on, with the app on screen, activity recognition for the demo step counter. Background location and contacts are blocked in the manifest.
 
 ---
 
@@ -386,7 +399,7 @@ Requires Node 22.
 npm ci                                        # engine, contracts, relay, tools
 npm run typecheck
 npm test                                      # 342 engine, relay, contract and tool tests
-npx vitest run --config vitest.app.config.ts  # 499 app tests, including the live relay e2e
+npx vitest run --config vitest.app.config.ts  # 522 app tests, including the live relay e2e
 npm run quality:mutate                        # mutation score
 npm run site:build                            # rebuild the simulation pages from engine/src
 npm run relay:sim                             # four simulated phones against a local relay
@@ -409,6 +422,7 @@ npx expo start --web                          # browser preview with the demo wa
 | `server/relay/` | WebSocket lobby relay |
 | `server/ai-proxy/` | Optional wording proxy, off by default |
 | `packs/` | Bukit Jalil course pack |
+| `tools/voice/`, `tools/wake/`, `tools/swing/` | How the voice was recorded, the name detector trained, and the golfer drawn |
 | `tools/` | Trace collector, OSM and pack tools, Ed25519 signer, fuzz, mutation test, relay probe, evidence scripts, site build |
 | `docs/` | Decisions, threat model, hosting limits, traceability, brand, media and the simulation site |
 

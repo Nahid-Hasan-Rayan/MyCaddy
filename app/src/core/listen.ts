@@ -28,6 +28,8 @@ export interface ListenOptions {
   how?: "wait" | "guard" | "teach";
   // NHR: words the caddy is saying itself at this moment, which must not count
   deafTo?: ("name" | "stop")[];
+  // NHR: use the phone's microphone for calls, because the caddy's own sound is stretched and cannot be taken out
+  call?: boolean;
   // NHR: how much the line being said sounds like "stop" and like the name, from 0 to 99
   own?: [number, number] | null;
 }
@@ -36,7 +38,7 @@ export interface ListenOptions {
 // NHR: recognizer port; speech is turned into text on the phone only, never sent to a server
 export interface Recognizer {
   ready(lang: "en" | "ms"): Promise<{ ok: true } | { ok: false; why: Unavailable }>;
-  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void; name?(): void; stop?(): void; alone?(ways?: string[]): void; aside?(h: Heard): void; maybe?(): void }, opts?: ListenOptions): () => void;
+  listen(lang: "en" | "ms", hints: string[], on: { heard(h: Heard): void; ended(): void; failed(why: string): void; audio?(uri: string): void; open?(): void; level?(db: number): void; name?(): void; stop?(): void; alone?(ways?: string[]): void; aside?(h: Heard): void }, opts?: ListenOptions): () => void;
   // NHR: ask the phone to download offline speech; false when the phone cannot offer it
   getPack?(lang: "en" | "ms"): Promise<boolean>;
   // NHR: load the speech engine ahead of the first use
@@ -49,6 +51,8 @@ export interface Recognizer {
   unteach?(): void;
   // NHR: true when the caddy's name and "stop" are known by their sound, so they need not be read from the written words
   knowsName?(): boolean;
+  // NHR: true when Malay is chosen but only English can be heard on this phone
+  mixed?(): boolean;
   // NHR: listen for thunder and sirens in the same sound, whenever the microphone is open; null switches it off
   sky?(on: ((h: SkyHeard) => void) | null): void;
   // NHR: whether this phone can keep the sound for voice ID (Android 13 and later)

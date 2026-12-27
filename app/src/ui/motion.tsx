@@ -31,32 +31,27 @@ export function Rise({ children, style }: { children: ReactNode; style?: StylePr
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>{children}</Animated.View>;
 }
 
-const RINGS = [0, 1];
-// NHR: how fast the rings leave the microphone: calm while listening, quicker while thinking, steady while talking
-const PACE = { listening: 2400, thinking: 1100, speaking: 1700 } as const;
+// NHR: how long one breath of the ring takes, and how many are taken before it rests; 0 means for as long as it lasts
+const PACE = { listening: [1900, 2], thinking: [900, 0], speaking: [1500, 0] } as const;
 
-// NHR: the caddy's presence: a microphone with soft rings that show at a glance what it is doing
+// NHR: the caddy's presence: a microphone with one soft ring. While it only listens the ring breathes twice and then rests, so the phone's screen can rest too
 export const Orb = memo(function Orb({ phase, size = 64 }: { phase: "idle" | "listening" | "thinking" | "speaking" | "unavailable"; size?: number }) {
   const { p } = useLook();
   const still = useContext(Still);
   const v = useRef(new Animated.Value(0)).current;
-  const pace = phase === "idle" || phase === "unavailable" ? 0 : PACE[phase];
+  const on = phase !== "idle" && phase !== "unavailable";
   useEffect(() => {
     v.setValue(0);
-    if (!pace || still) return;
-    const a = Animated.loop(Animated.timing(v, { toValue: 1, duration: pace, easing: Easing.linear, useNativeDriver: true }));
+    if (!on || still) return;
+    const [ms, times] = PACE[phase];
+    const half = (toValue: number) => Animated.timing(v, { toValue, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false });
+    const a = Animated.loop(Animated.sequence([half(1), half(0)]), { iterations: times || -1 });
     a.start();
     return () => a.stop();
-  }, [pace, still]);
-  const on = pace > 0;
+  }, [phase, on, still]);
   return (
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-      {on && !still ? RINGS.map((k) => {
-        const at = [0, 0.5, 0.5001, 1];
-        const grow = k ? [1.3, 1.6, 1, 1.3] : [1, 1.3, 1.3, 1.6];
-        const fade = k ? [0.18, 0, 0.36, 0.18] : [0.36, 0.18, 0.18, 0];
-        return <Animated.View key={k} pointerEvents="none" style={{ position: "absolute", width: size, height: size, borderRadius: size / 2, backgroundColor: p.accent, opacity: v.interpolate({ inputRange: at, outputRange: fade }), transform: [{ scale: v.interpolate({ inputRange: at, outputRange: grow }) }] }} />;
-      }) : null}
+      {on ? <Animated.View pointerEvents="none" style={{ position: "absolute", width: size, height: size, borderRadius: size / 2, backgroundColor: p.accent, opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.16, 0.3] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1.18, 1.36] }) }] }} /> : null}
       <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: on ? p.accent : p.surface2 }}>
         <Icon name={phase === "speaking" ? "sound" : "mic"} size={size * 0.46} color={on ? p.onAccent : p.ink} width={2.3} />
       </View>

@@ -18,7 +18,7 @@
 | A106 | 4 | engine/test/simulate.test.ts |
 | A107 | 9 | engine/test/practice.test.ts, engine/test/recall.test.ts |
 | A108 | 6 | app/test/core.test.ts, app/test/smart.test.ts, engine/test/strategy.test.ts |
-| C5 | 30 | app/test/brain.test.ts, app/test/gauntlet.test.ts, app/test/history.test.ts, app/test/legal.test.ts, app/test/listen.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts, app/test/smartTalk.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts, app/test/wake.test.ts, app/test/wording.test.ts, engine/test/chat.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |
+| C5 | 30 | app/test/gauntlet.test.ts, app/test/history.test.ts, app/test/keep.test.ts, app/test/legal.test.ts, app/test/listen.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts, app/test/smartTalk.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts, app/test/wake.test.ts, app/test/wording.test.ts, engine/test/chat.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |
 | C6 | 27 | app/test/assistant.test.ts, app/test/brain.test.ts, app/test/core.test.ts, app/test/gauntlet.test.ts, app/test/legal.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts, app/test/shot.test.ts, app/test/smart.test.ts, app/test/smartTalk.test.ts, engine/test/rules.audit.test.ts, engine/test/rules.test.ts, engine/test/simulate.test.ts, engine/test/strategy.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |
 | C7 | 16 | app/test/core.test.ts, tools/pack/layout.test.ts, tools/pack/pack.test.ts |
 | C8 | 5 | server/ai-proxy/test/chat.test.ts, tools/quality/probe.test.ts |
@@ -27,13 +27,13 @@
 | F7 | 2 | app/test/core.test.ts, engine/test/gps.test.ts |
 | F9 | 1 | app/test/core.test.ts |
 | M02 | 4 | app/test/core.test.ts, app/test/handsfree.test.ts, app/test/leaders.test.ts |
-| M03 | 29 | app/test/control.test.ts, app/test/core.test.ts, app/test/gauntlet.test.ts, app/test/golfAsk.test.ts, app/test/handsfree.test.ts, app/test/history.test.ts, app/test/leaders.test.ts, app/test/lobby.test.ts, app/test/revive.test.ts, app/test/shot.test.ts, app/test/soundalike.test.ts, app/test/together.test.ts, app/test/worked.test.ts |
+| M03 | 32 | app/test/control.test.ts, app/test/core.test.ts, app/test/gauntlet.test.ts, app/test/golfAsk.test.ts, app/test/handsfree.test.ts, app/test/history.test.ts, app/test/keep.test.ts, app/test/leaders.test.ts, app/test/lobby.test.ts, app/test/revive.test.ts, app/test/shot.test.ts, app/test/soundalike.test.ts, app/test/together.test.ts, app/test/worked.test.ts |
 | M05 | 9 | app/test/core.test.ts, app/test/fieldWalk.test.ts, app/test/lab.test.ts, app/test/live.test.ts |
-| M06 | 26 | app/test/brain.test.ts, app/test/core.test.ts, app/test/shot.test.ts, app/test/smooth.test.ts, app/test/worked.test.ts |
-| M07 | 35 | app/test/brain.test.ts, app/test/dialog.test.ts, app/test/golfAsk.test.ts, app/test/oneVoice.test.ts, app/test/ownEars.test.ts, app/test/shot.test.ts, app/test/smart.test.ts, app/test/smartTalk.test.ts, app/test/smooth.test.ts, app/test/watch.test.ts, app/test/worked.test.ts |
+| M06 | 28 | app/test/brain.test.ts, app/test/core.test.ts, app/test/keep.test.ts, app/test/shot.test.ts, app/test/smooth.test.ts, app/test/worked.test.ts |
+| M07 | 37 | app/test/brain.test.ts, app/test/dialog.test.ts, app/test/golfAsk.test.ts, app/test/oneVoice.test.ts, app/test/ownEars.test.ts, app/test/plainAsk.test.ts, app/test/shot.test.ts, app/test/smart.test.ts, app/test/smartTalk.test.ts, app/test/smooth.test.ts, app/test/watch.test.ts, app/test/worked.test.ts |
 | M08 | 54 | app/test/brain.test.ts, app/test/core.test.ts, app/test/demoData.test.ts, app/test/history.test.ts, app/test/lab.test.ts, app/test/live.test.ts, app/test/rehearse.test.ts, app/test/worked.test.ts, engine/test/flight.test.ts |
 | M09 | 11 | app/test/brain.test.ts, app/test/handsfree.test.ts, app/test/lobby.test.ts, app/test/security.test.ts, app/test/smartTalk.test.ts, app/test/wake.test.ts |
-| M10 | 25 | app/test/demoData.test.ts, app/test/fieldWalk.test.ts, app/test/history.test.ts, app/test/live.test.ts, app/test/smooth.test.ts |
+| M10 | 27 | app/test/demoData.test.ts, app/test/fieldWalk.test.ts, app/test/history.test.ts, app/test/keep.test.ts, app/test/live.test.ts, app/test/smooth.test.ts |
 | Q3 | 4 | app/test/gauntlet.test.ts, server/relay/test/lobby.e2e.test.ts, server/relay/test/relay.test.ts |
 | Q6 | 5 | engine/test/safety.test.ts |
 | Q7 | 24 | app/test/core.test.ts, app/test/worked.test.ts, engine/test/gps.test.ts, engine/test/green.test.ts, tools/evidence/gps.test.ts, tools/pack/layout.test.ts |
@@ -42,9 +42,9 @@
 | R3 | 46 | engine/test/green.test.ts, engine/test/hazards.test.ts, tools/courses/facts.test.ts, tools/evidence/hazard-cases.test.ts, tools/evidence/sensitivity.test.ts, tools/osm/coverage.test.ts, tools/pack/pack.test.ts |
 | R4 | 30 | app/test/smart.test.ts, engine/test/load.test.ts, engine/test/priors.test.ts, engine/test/twin.test.ts, tools/evidence/twin-eval.test.ts |
 | S01 | 49 | app/test/demoData.test.ts, app/test/golfAsk.test.ts, app/test/handsfree.test.ts, app/test/lobby.e2e.test.ts, app/test/lobby.test.ts, app/test/together.test.ts, server/relay/test/board.test.ts |
-| S02 | 183 | app/test/assistant.test.ts, app/test/brain.test.ts, app/test/control.test.ts, app/test/core.test.ts, app/test/dialog.test.ts, app/test/echo.test.ts, app/test/gauntlet.test.ts, app/test/golfAsk.test.ts, app/test/handsfree.test.ts, app/test/history.test.ts, app/test/lab.test.ts, app/test/leaders.test.ts, app/test/listen.test.ts, app/test/live.test.ts, app/test/oneVoice.test.ts, app/test/ownEars.test.ts, app/test/revive.test.ts, app/test/shot.test.ts, app/test/smartTalk.test.ts, app/test/smooth.test.ts, app/test/soundalike.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts, app/test/wake.test.ts, app/test/worked.test.ts |
+| S02 | 190 | app/test/assistant.test.ts, app/test/brain.test.ts, app/test/control.test.ts, app/test/core.test.ts, app/test/dialog.test.ts, app/test/echo.test.ts, app/test/gauntlet.test.ts, app/test/golfAsk.test.ts, app/test/handsfree.test.ts, app/test/history.test.ts, app/test/lab.test.ts, app/test/leaders.test.ts, app/test/listen.test.ts, app/test/live.test.ts, app/test/oneVoice.test.ts, app/test/ownEars.test.ts, app/test/plainAsk.test.ts, app/test/revive.test.ts, app/test/shot.test.ts, app/test/smartTalk.test.ts, app/test/smooth.test.ts, app/test/soundalike.test.ts, app/test/voiceId.test.ts, app/test/voiceprint.test.ts, app/test/wake.test.ts, app/test/worked.test.ts |
 | S03 | 8 | app/test/cardRead.test.ts |
 | S04 | 12 | app/test/lab.test.ts, app/test/smart.test.ts, app/test/smartTalk.test.ts, engine/test/flight.test.ts |
-| S05 | 4 | app/test/assistant.test.ts, app/test/control.test.ts, app/test/dialog.test.ts, server/ai-proxy/test/word.test.ts |
-| S06 | 7 | app/test/rehearse.test.ts |
+| S05 | 9 | app/test/assistant.test.ts, app/test/control.test.ts, app/test/dialog.test.ts, app/test/keep.test.ts, app/test/plainAsk.test.ts, server/ai-proxy/test/word.test.ts |
+| S06 | 9 | app/test/keep.test.ts, app/test/plainAsk.test.ts, app/test/rehearse.test.ts |
 | S09 | 14 | app/test/oneVoice.test.ts, app/test/smartTalk.test.ts, app/test/wording.test.ts, engine/test/chat.test.ts, server/ai-proxy/test/chat.test.ts, server/ai-proxy/test/word.test.ts |

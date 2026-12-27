@@ -44,6 +44,9 @@ const own = (lang: "en" | "ms"): Promise<boolean> => {
   }));
 };
 
+// NHR: Malay is chosen but the phone has no offline Malay: the app's own ears go on in English, and the answers come in Malay
+let mixed = false;
+
 // NHR: a restart takes about a second; after this the golfer is told the truth instead of waiting on
 const RESTART_MS = 4000;
 
@@ -52,10 +55,12 @@ export const recognizer: Recognizer = {
   async ready(lang) {
     const perm = await Mic.requestMicrophonePermissionsAsync();
     if (!perm.granted) return { ok: false, why: "no_permission" };
+    mixed = false;
     if (await own(lang)) return { ok: true };
-    if (!Mic.isRecognitionAvailable()) return { ok: false, why: "no_service" };
-    if (!Mic.supportsOnDeviceRecognition() || !(await installed(lang))) return { ok: false, why: "no_offline_pack" };
-    return { ok: true };
+    const why = !Mic.isRecognitionAvailable() ? "no_service" : !Mic.supportsOnDeviceRecognition() || !(await installed(lang)) ? "no_offline_pack" : null;
+    if (!why) return { ok: true };
+    mixed = lang !== "en" && (await own("en"));
+    return mixed ? { ok: true } : { ok: false, why };
   },
 
   async warm(lang) {
@@ -72,6 +77,8 @@ export const recognizer: Recognizer = {
     const late = new Promise<Heartbeat>((r) => (id = setTimeout(() => r("silent"), RESTART_MS)));
     return Promise.race([ears.restart(full).catch(() => "silent" as const), late]).finally(() => clearTimeout(id));
   },
+
+  mixed: () => mixed,
 
   knowsName: () => !!ears && ears.isReady(),
   ...(ears ? { teach: ears.teach, taught: ears.taught, unteach: ears.unteach, sky: listenSky } : {}),
@@ -102,7 +109,7 @@ export const recognizer: Recognizer = {
 
   listen(lang, hints, on, opts) {
     closeLast?.();
-    if (ears && ears.isReady() && (lang === "en" || opts?.how)) {
+    if (ears && ears.isReady() && (lang === "en" || mixed || opts?.how)) {
       const stop = ownListen(ears, on, opts);
       const end = () => {
         if (closeLast !== end) return;

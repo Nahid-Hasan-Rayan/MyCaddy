@@ -8,6 +8,8 @@
 | melspectrogram and speech_embedding (Google, as packaged by openWakeWord 0.5.1) | The first layers that turn sound into numbers, inside `words/wake.bin` | Apache 2.0 |
 | CED-tiny sound tagging model (H. Dinkel and others, as packaged by k2-fsa) | Knows thunder and sirens by their sound | Apache 2.0 |
 | ESC-50 clips (K. J. Piczak and Freesound authors) | Measuring the listening for thunder and sirens. Not shipped, and nothing was trained on them beyond the ESC-10 part below | CC BY-NC 3.0 |
+| Kokoro 82M, v0.19 and v1.0 (hexgrad) | Recorded the caddy's English and Malay ahead of time. The model is not shipped, only the recordings | Apache 2.0 |
+| eSpeak NG | Turned the words into sounds for those recordings. Not shipped | GPL 3.0, which does not cover what it produces |
 | jpeg-js 0.4.4 (Eugene Ware and others) | Opens the photo of a paper card | BSD 3-Clause, with parts under Apache 2.0 |
 | MNIST digits (LeCun, Cortes, Burges) | Taught the card reader handwriting. Not shipped, except six test cards drawn with them | CC BY-SA 3.0 |
 | ESC-10 clips (K. J. Piczak and Freesound authors) | Outdoor sounds the detector was taught to ignore. Not shipped | CC BY |

@@ -231,6 +231,7 @@ function Bench({ free }: { free: boolean }) {
         <>
           <H3>{`How to hit the ${club}`}</H3>
           <SwingView play={swing} hand={hand} slow={slow} />
+          <Small style={{ marginTop: 6 }}>The dots are equal times apart, so a wide gap means speed.</Small>
           <Row gap={8} style={{ marginTop: 10 }}><Button flex={1} kind="alt" title={slow ? "Play the swing slowly" : "Play the swing"} icon="refresh" onPress={() => setSwing((x) => x + 1)} /></Row>
           <View style={{ backgroundColor: p.surface, borderRadius: radius.md, paddingHorizontal: 16, marginTop: 12 }}>
             {howTo(twin.swing).map((x, i) => (

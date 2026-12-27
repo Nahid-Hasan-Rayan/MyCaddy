@@ -47,8 +47,10 @@ export function spokenSetting(t: string, tees: string[], number: (t: string) => 
   }
   if (/\b(use|in|switch to|change to|tukar ke|guna)\b.*\b(metres?|meters?|meter)\b/.test(t)) return { patch: () => ({ units: "m" }), say: ["Distances in metres.", "Jarak dalam meter."] };
   if (/\b(use|in|switch to|change to|tukar ke|guna)\b.*\b(yards?|ela)\b/.test(t)) return { patch: () => ({ units: "yd" }), say: ["Distances in yards.", "Jarak dalam ela."] };
-  if (/\b(speak|talk|switch|change|cakap|tukar)\b.*\b(malay|bahasa|melayu)\b/.test(t)) return { patch: () => ({ lang: "ms" }), say: ["Baik, saya cakap Bahasa Melayu.", "Baik, saya cakap Bahasa Melayu."] };
-  if (/\b(speak|talk|switch|change|cakap|tukar)\b.*\b(english|inggeris)\b/.test(t)) return { patch: () => ({ lang: "en" }), say: ["Okay, English it is.", "Okay, English it is."] };
+  // NHR: English first, because "bahasa Inggeris" holds the word for language too; alone, the name of the language is enough
+  if (/\b(speak|talk|switch|change|use|go back|back|cakap|tukar|guna|dalam|balik|kembali|spik)\b.*\b(english|inggeris|inggris|inggelis|ingris)\b|^(?:in )?(?:english|bahasa inggeris|inggeris)(?: please)?$/.test(t)) return { patch: () => ({ lang: "en" }), say: ["Okay, English it is.", "Okay, English it is."] };
+  if (/\b(speak|talk|switch|change|use|go back|back|cakap|tukar|guna|dalam|balik|kembali)\b.*\b(malay|malaysian|bahasa|melayu|malays|my lay)\b|^(?:in )?(?:malay|melayu|bahasa|bahasa melayu)(?: please)?$/.test(t)) return { patch: () => ({ lang: "ms" }), say: ["Baik, saya cakap Bahasa Melayu.", "Baik, saya cakap Bahasa Melayu."] };
+  if (/\b(speak|talk|switch|change|use|cakap|tukar|guna)\b.*\b(mandarin|chinese|cina|tamil|bengali|bangla|hindi|arabic|japanese)\b/.test(t)) return { patch: () => ({}), say: ["I speak English and Malay for now.", "Buat masa ini saya cakap Bahasa Melayu dan Inggeris."] };
   if (/\b(text|letters|font|tulisan)\b/.test(t)) {
     const v = /\b(largest|larger|biggest|bigger|paling besar)\b/.test(t) ? 1.3 : /\b(large|big|besar)\b/.test(t) ? 1.15 : /\b(normal|small\w*|biasa|kecil)\b/.test(t) ? 1 : null;
     if (v !== null) return { patch: () => ({ textScale: v }), say: ["Text size changed.", "Saiz tulisan ditukar."] };
