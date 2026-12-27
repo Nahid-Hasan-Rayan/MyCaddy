@@ -47,7 +47,7 @@ for (const a of Object.values(KNOW_MS)) {
   for (const s of a.match(/[^.!?]+[.!?]+/g) ?? []) add(s);
 }
 // NHR: clubs, units and the short words that join numbers
-for (const x of ["Mod demo.", "Mod demo tidak dibuka.", "Demo tamat.", "driver", "kayu tiga", "kayu lima", "hybrid", "besi empat", "besi lima", "besi enam", "besi tujuh", "besi lapan", "besi sembilan", "pitching wedge", "gap wedge", "sand wedge", "lob wedge", "putter", "meter", "ela", "peratus", "perpuluhan", "ribu", "ratus", "darjah", "minit", "jam", "lubang", "par", "Selebihnya ada di skrin anda.", "Jawapannya ada di skrin anda.", "Satu pukulan pada satu masa.", "Bukit Jalil", "KLGCC West"]) add(x);
+for (const x of ["Mod demo.", "Skrin dihidupkan.", "Skrin digelapkan.", "Mod demo tidak dibuka.", "Demo tamat.", "driver", "kayu tiga", "kayu lima", "hybrid", "besi empat", "besi lima", "besi enam", "besi tujuh", "besi lapan", "besi sembilan", "pitching wedge", "gap wedge", "sand wedge", "lob wedge", "putter", "meter", "ela", "peratus", "perpuluhan", "ribu", "ratus", "darjah", "minit", "jam", "lubang", "par", "Selebihnya ada di skrin anda.", "Jawapannya ada di skrin anda.", "Satu pukulan pada satu masa.", "Bukit Jalil", "KLGCC West"]) add(x);
 for (const w of [...words, ...PEOPLE]) add(w);
 
 // NHR: numbers as Malay says them

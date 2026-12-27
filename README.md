@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-885%20passing-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-892%20passing-0a5a45">
   <img alt="Mutation score" src="https://img.shields.io/badge/mutation-207%2F207-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
@@ -369,7 +369,7 @@ To walk it yourself, switch on the **demo walk** instead: with $L$ the hole leng
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 885 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 892 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never stores a doubtful score, or replaces one, without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts`, `app/test/golfAsk.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
@@ -419,7 +419,7 @@ Requires Node 22.
 npm ci                                        # engine, contracts, relay, tools
 npm run typecheck
 npm test                                      # 344 engine, relay, contract and tool tests
-npx vitest run --config vitest.app.config.ts  # 541 app tests, including the live relay e2e
+npx vitest run --config vitest.app.config.ts  # 548 app tests, including the live relay e2e
 npm run quality:mutate                        # mutation score
 npm run site:build                            # rebuild the simulation pages from engine/src
 npm run relay:sim                             # four simulated phones against a local relay

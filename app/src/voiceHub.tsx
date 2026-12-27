@@ -2,6 +2,7 @@
 // voiceHub.tsx: lets each screen answer the voice commands it owns; one place decides who carries out a command
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { signal, useSignal, type Signal } from "./live";
+import { wakeScreen } from "./ui/rest";
 import type { Waiting } from "./core/wake";
 import type { Command, Tab, View } from "./core/dialog";
 
@@ -22,6 +23,9 @@ export interface ViewRequest {
 
 // NHR: a reply that asks the conversation to try again once the play screen is on show
 export const RETRY = "__retry__";
+
+// NHR: requests that change what is on the screen
+const SHOWS = new Set<Command["do"]>(["go", "open", "hole", "holeN", "leaders", "group", "scroll", "close", "scene", "shot", "startRound", "endRound", "mode", "set"]);
 
 interface Hub {
   register(h: Handlers, priority?: number): () => void;
@@ -138,6 +142,8 @@ export function VoiceHubProvider({ children }: { children: ReactNode }) {
   const find = (kind: Command["do"]) => ordered().find((h) => typeof h[kind] === "function");
 
   const run = useCallback(async (c: Command) => {
+    // NHR: a page asked for by voice is worth nothing on a dark screen
+    if (SHOWS.has(c.do)) wakeScreen();
     for (const h of ordered()) {
       const f = h[c.do] as ((x: Command) => Reply | Promise<Reply>) | undefined;
       if (typeof f !== "function") continue;

@@ -142,6 +142,8 @@ const Ground = memo(function Ground({ line, green, water, sand, width, plain, ar
 // NHR: a circle as part of a longer path
 const disc = (x: number, y: number, r: number) => `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(r * 2).toFixed(1)} 0a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(-r * 2).toFixed(1)} 0z`;
 let made = 0;
+// NHR: the trees of a hole are placed once, however often it is shown
+const WOODS = new WeakMap<PackHole, ReturnType<typeof treesFor>>();
 
 // NHR: the golfer on the map: glides from one position to the next on the drawing thread, inside a circle as wide as the give-or-take, so it is never seen to jump or freeze
 const Me = memo(function Me({ x, y, round }: { x: number; y: number; round: number }) {
@@ -177,8 +179,12 @@ export const HoleMap = memo(function HoleMap({ hole, player, pin, oval, tap, onT
     return { line: pts(hole.line ?? []), green: pts(hole.green), centre: f.fwd(centroidOf(hole.green)), hz: hole.hazards.map((h) => ({ t: h.type, pts: pts(h.polygon) })) };
   }, [hole, f]);
   const woods = useMemo(() => {
+    const kept = WOODS.get(hole);
+    if (kept) return kept;
     const l = shapes.line, xs = l.map((q) => q.x), ys = l.map((q) => q.y);
-    return treesFor(l, [shapes.green, ...shapes.hz.map((h) => h.pts)], { x0: Math.min(...xs) - 330, x1: Math.max(...xs) + 220, y0: Math.min(...ys) - 60, y1: Math.max(...ys) + 80 });
+    const grown = treesFor(l, [shapes.green, ...shapes.hz.map((h) => h.pts)], { x0: Math.min(...xs) - 330, x1: Math.max(...xs) + 220, y0: Math.min(...ys) - 60, y1: Math.max(...ys) + 80 });
+    WOODS.set(hole, grown);
+    return grown;
   }, [shapes]);
   const id = useRef(`m${++made}`).current;
   const dotXY = useMemo(() => (dots ?? []).map((d) => ({ ...f.fwd(d.at), bad: d.bad })), [dots, f]);

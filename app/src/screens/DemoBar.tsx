@@ -99,7 +99,11 @@ export function useScenes(setTab: (t: Tab) => void, closeTop: () => boolean) {
     now.current.app.setTour(n);
     void play(SCENES[n]!);
   }, [play]);
+  const heard = useRef(false);
   const start = useCallback(async () => {
+    // NHR: the caddy listens from the first scene on, and afterwards the microphone is as it was before
+    heard.current = now.current.hub.live;
+    if (now.current.app.mic) now.current.hub.setLive(true);
     await now.current.app.startTour();
     await play(SCENES[0]!);
   }, [play]);
@@ -107,7 +111,7 @@ export function useScenes(setTab: (t: Tab) => void, closeTop: () => boolean) {
     turn.current++;
     closeTop();
     now.current.hub.setOpen(false);
-    now.current.hub.setLive(false);
+    if (!heard.current) now.current.hub.setLive(false);
     await now.current.hub.run({ do: "close" });
     await now.current.app.endTour();
     setTab("play");

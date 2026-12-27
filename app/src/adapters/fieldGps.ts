@@ -38,10 +38,8 @@ export class FieldGps implements Gps {
   }
 
   async permission() {
-    if (this.compass) this.compassOk = await this.compass.available().catch(() => false);
-    if (this.source === "gps") return this.real.permission();
-    if (this.steps) this.stepsOk = await this.steps.available().catch(() => false);
-    return true;
+    // NHR: a simulated position never waits for a sensor or for an answer to a question of the phone's; they join in when they are ready
+    return this.source === "gps" ? this.real.permission() : true;
   }
 
   // NHR: steps and buttons report once a second; GPS reports whenever the phone has a new fix
@@ -49,13 +47,23 @@ export class FieldGps implements Gps {
 
   watch(onFix: (f: Fix) => void, failed?: () => void): () => void {
     const stops: (() => void)[] = [];
-    if (this.compass && this.compassOk) stops.push(this.compass.watch((deg) => {
+    let over = false;
+    stops.push(() => void (over = true));
+    const steer = () => this.compass && stops.push(this.compass.watch((deg) => {
       this.walk.onHeading(deg);
       const now = Date.now();
       if (now - this.turnedAt < 250) return;
       this.turnedAt = now;
       this.onTurn?.();
     }));
+    // NHR: one question at a time, as the phone shows only one
+    void (async () => {
+      this.compassOk ??= this.compass ? await this.compass.available().catch(() => false) : false;
+      if (!over && this.compassOk) steer();
+      if (this.source === "gps") return;
+      this.stepsOk ??= this.steps ? await this.steps.available().catch(() => false) : false;
+      if (!over && this.steps && this.stepsOk) stops.push(this.steps.watch((n) => this.walk.onSteps(n)));
+    })();
     if (this.source === "gps") {
       stops.push(this.real.watch((f) => {
         this.walk.onFix(f);
@@ -63,7 +71,6 @@ export class FieldGps implements Gps {
         onFix({ ...at, radius68: f.radius68, ts: f.ts });
       }, failed));
     } else {
-      if (this.steps && this.stepsOk) stops.push(this.steps.watch((n) => this.walk.onSteps(n)));
       this.emit = () => {
         this.t++;
         const r = this.trees ? 12 : 4;

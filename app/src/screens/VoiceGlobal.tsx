@@ -140,7 +140,7 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       if (app.alert) return (app.dismiss(), null);
       const was = closeTop();
       if (app.guide) return (app.setGuide(false), null);
-      if (was || hub.open) return null;
+      if (was || hub.open || app.tour !== null) return null;
       setTab("play");
       return null;
     },

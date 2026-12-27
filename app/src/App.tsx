@@ -9,6 +9,7 @@ import { composePorts } from "./compose";
 import { Button, KeyboardRoom, OnShow, SheetFoot, T, ThemeProvider, Toast, ToastCtx, useLook } from "./ui/kit";
 import { Icon, Mark } from "./ui/icons";
 import { useOnTop } from "./ui/onTop";
+import { darkScreen, wakeScreen } from "./ui/rest";
 import { MotionProvider } from "./ui/motion";
 import { RestScreen, touched } from "./screens/RestScreen";
 import { BEAT_MS, smooth } from "./core/smooth";
@@ -119,10 +120,16 @@ function Shell() {
   const scenes = useScenes(setTab, closeTop);
   const ms0 = app.settings.lang === "ms";
   useVoiceHandlers({
+    screen: (c) => {
+      if (!c.on) return (darkScreen(), ms0 ? "Skrin digelapkan." : "Going dark.");
+      wakeScreen();
+      return ms0 ? "Skrin dihidupkan." : "The screen is on.";
+    },
     scene: async (c) => {
+      if (c.to === "start") return (void scenes.start(), ms0 ? "Mod demo." : "Demo mode.");
       if (app.tour === null) return ms0 ? "Mod demo tidak dibuka." : "Demo mode is not open.";
       if (c.to === "end") return (await scenes.finish(), ms0 ? "Demo tamat." : "The demo is finished.");
-      const n = stepTo(app.tour, c.to === "next" ? 1 : -1);
+      const n = typeof c.to === "number" ? c.to : stepTo(app.tour, c.to === "next" ? 1 : -1);
       scenes.go(n);
       return `${SCENES[n]!.title}.`;
     },
@@ -167,7 +174,7 @@ function Shell() {
               <Text maxFontSizeMultiplier={1.3} style={{ color: p.ink, fontWeight: "700", fontSize: 15 }}>Safety</Text>
             </Pressable>
           </View>
-          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{caddyLabel(app.settings)} is quiet. Safety alerts still sound.</Text></View> : app.tour === null && ((app.demo.on && app.round) || app.settings.demoData) ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open demo mode.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{[app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
+          {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{caddyLabel(app.settings)} is quiet. Safety alerts still sound.</Text></View> : app.tour === null && ((app.demo.on && app.round) || app.settings.demoData) ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open demo mode.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.demo.assumed !== "no" && app.round ? (app.demo.assumed === "away" ? (ms ? "Jauh dari padang. Bermula di tee, ikut langkah anda" : "Away from the course. You start on the tee, and your steps move you") : ms ? "Belum ada GPS. Bermula di tee" : "No GPS yet. You start on the tee") : [app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
           <KeyboardRoom offset={top}>
           <View style={styles.fill}>
             {TABS.filter((t) => made.has(t)).map((t) => <Page key={t} tab={t} shown={t === shown} />)}

@@ -1,5 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // Rehearse.tsx: play any hole before the round with your own twin, or a changed one: the app suggests ways to play each shot, you try them, and it shows what each shot cost
+import { useVoiceHandlers } from "../voiceHub";
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useApp } from "../state";
@@ -95,6 +96,7 @@ function Stage() {
     setGo((k) => k + 1);
     app.haptic();
   };
+  useVoiceHandlers({ shot: () => (stand.done ? again() : stand.lie === "green" ? putt() : hit(), "") }, 5);
   const putt = () => { setPlayed([...played, puttOut(r, stand, Math.random)]); setShow3(null); app.haptic(); };
   const place = useMemo(() => (show3 ? placeFor(hole, pin, show3.from.at, show3.angle) : null), [show3, hole, pin]);
   const last = played[played.length - 1];

@@ -97,7 +97,7 @@ export function Me() {
       </Fold>
       <Fold title="Demo and battery" summary="Battery saver, demo walk and sample golfer">
         <Toggle label="Dark resting screen" hint="After 45 seconds without a touch, one number on black. Saves battery and heat." value={s.restScreen} onChange={(v) => void app.update({ restScreen: v })} />
-        <Toggle label="Battery saver" hint="Draws a plain map" value={s.saver} onChange={(v) => void app.update({ saver: v })} />
+        <Toggle label="Battery saver" hint="Less movement on the screen" value={s.saver} onChange={(v) => void app.update({ saver: v })} />
         <Item label="Speed check" hint={slow ? `${slow} ${slow === 1 ? "pause" : "pauses"} since you opened the app` : "Smooth since you opened the app"}><Button kind="alt" title="Share the speed check" onPress={() => void app.shareText(smooth.report(appJson.expo.version, `Android ${Platform.Version}`))} /></Item>
         <Toggle label="Demo walk" hint="For a classroom or a field: your steps move you along the hole" value={s.demoGps} onChange={(v) => void app.update({ demoGps: v })} />
         <Toggle last={!s.demoData} label="Demo data" hint="A sample golfer fills My Game, tee insight, practice and a group round. Your own data is kept apart and comes back when you switch this off." value={s.demoData} onChange={(v) => void app.setDemoData(v).then(() => app.flash(v ? "Demo data on. Your own history is kept safe." : "Your own history is back"))} />

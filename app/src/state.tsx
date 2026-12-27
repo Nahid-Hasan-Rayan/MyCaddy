@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { randomUUID } from "expo-crypto";
-import { learn as learnCause, type Cause, type Skills, missTendency, recordTee, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
+import { centroidOf, haversine, learn as learnCause, type Cause, type Skills, missTendency, recordTee, newCard, review, type Card as RecallCard, type HoleArms, type Visit } from "./engine";
 import { loadCourse, playOrder, type Course } from "./core/course";
 import { readSettings, shownName, type Settings } from "./core/settings";
 import { scorecard, scoreEvent, resolveEvent, cellKey, simLocked, type Cell, type Round, type Player, type Format } from "./core/round";
@@ -99,6 +99,10 @@ export interface Storm {
   siren: boolean;
 }
 
+// NHR: farther than this from the course is not playing it, and this long without a position is long enough to wait (proposals)
+const FAR_M = 3000;
+const ASSUME_MS = 6000;
+
 // NHR: gps state type
 export type GpsState = "waiting" | "ok" | "denied" | "off";
 
@@ -133,7 +137,7 @@ interface Api {
   poke(): void;
   quiet: boolean;
   warm: boolean;
-  demo: { on: boolean; simulated: boolean; gps: WalkGps; field: FieldGps; source: Settings["walk"] };
+  demo: { assumed: "no" | "lost" | "away"; on: boolean; simulated: boolean; gps: WalkGps; field: FieldGps; source: Settings["walk"] };
   mic: Recognizer | null;
   lobby: ReturnType<typeof useLobby>;
   wordOnline(m: Message, poorGps: boolean): Promise<Message>;
@@ -260,6 +264,11 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const heardFix = useRef(Date.now());
   const tries = useRef(0);
   const again = useRef(false);
+  // NHR: whether the golfer is only taken to be on the hole: no, for want of a position, or because the phone is far from the course
+  const [assumed, setAssumed] = useState<"no" | "lost" | "away">("no");
+  const assumedNow = useRef(assumed);
+  assumedNow.current = assumed;
+  const farAway = (f: Fix) => haversine(f, centroidOf(course.pack.holes[0]!.green)) > FAR_M;
   const retryGps = useCallback(() => setGpsTry((n) => n + 1), []);
   const [guide, setGuide] = useState(false);
   const learned = useRef(signal<Memory>(emptyMemory())).current;
@@ -345,7 +354,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   // NHR: GPS runs only during a round; demo mode walks the hole instead
   useEffect(() => {
     if (!round || round.ended) return;
-    const demoOn = settings.demoGps || !!ports.simulated;
+    const demoOn = settings.demoGps || !!ports.simulated || assumed !== "no";
     field.source = settings.walk;
     field.walk.setSpace(settings.walkSpace);
     const src = !demoOn ? ports.gps : settings.walk === "slider" || (ports.simulated && settings.walk === "gps") ? walk : field;
@@ -367,6 +376,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       stop = src.watch((f: Fix) => {
         heardFix.current = Date.now();
         tries.current = 0;
+        // NHR: far from the course: the golfer is put on the tee, and moves from there
+        if (src === ports.gps && settingsNow.current.demoGps === false && farAway(f)) return setAssumed("away");
         fixes.push(f);
         if (!first) return;
         first = false;
@@ -377,7 +388,34 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       on = false;
       stop();
     };
-  }, [round?.id, round?.ended, settings.demoGps, settings.walk, ports, gpsTry]);
+  }, [round?.id, round?.ended, settings.demoGps, settings.walk, ports, gpsTry, assumed]);
+
+  // NHR: the app always takes the golfer to be at the course. Without a position after a few seconds, or with location refused, it starts on the tee and follows the steps; the real position takes over as soon as it is there
+  useEffect(() => setAssumed("no"), [round?.id]);
+  const real = !settings.demoGps && !ports.simulated && !!round && !round.ended;
+  useEffect(() => {
+    if (!real || assumed !== "no") return;
+    if (gps === "denied" || gps === "off") return setAssumed("lost");
+    if (gps !== "waiting") return;
+    const id = setTimeout(() => setAssumed("lost"), ASSUME_MS);
+    return () => clearTimeout(id);
+  }, [real, assumed, gps]);
+  useEffect(() => {
+    if (!real || assumed !== "lost") return;
+    let stop = () => {}, on = true;
+    void (ports.gps.ready?.() ?? Promise.resolve(false)).catch(() => false).then((ok) => {
+      if (ok && on) stop = ports.gps.watch((f) => setAssumed(farAway(f) ? "away" : "no"));
+    });
+    return () => {
+      on = false;
+      stop();
+    };
+  }, [real, assumed, ports]);
+  // NHR: nobody plays this course from kilometres away, so such a round is a demo round: it never counts, and the simulator stays open
+  useEffect(() => {
+    const r = roundNow.current;
+    if (assumed === "away" && r && !r.ended && !r.demo) void saveRound({ ...r, demo: true });
+  }, [assumed]);
 
   // NHR: a phone that stops giving positions is noticed and asked again by itself, also after the app was in the background
   useEffect(() => {
@@ -410,7 +448,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     setGpsTry((n) => n + 1);
     await new Promise((r) => setTimeout(r, 0));
     for (;;) {
-      if (settingsNow.current.demoGps || ports.simulated) (field.poke(), walk.poke());
+      if (settingsNow.current.demoGps || ports.simulated || assumedNow.current !== "no") (field.poke(), walk.poke());
       const at = fixes.position();
       const now = pinState(fixes.count, at?.radius68 ?? null, Math.max(0.5, at?.intervalS ?? 1), Date.now() - began);
       if (mine !== pinRun.current) return now;
@@ -661,6 +699,8 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
   const dropCheckIn = useCallback(async (id: string) => saveData((d) => ({ ...d, checkins: d.checkins.filter((x) => x.id !== id) })), [saveData]);
 
   const logShot = useCallback(async (s: Shot, teeMiss?: Visit) => {
+    // NHR: without a real position there is nothing true to learn from
+    if (assumedNow.current === "lost") return flash("No GPS yet, so this shot is not measured.");
     await saveData((d) => {
       const visits = { ...d.visits };
       if (teeMiss && s.hole) visits[String(s.hole)] = [...(visits[String(s.hole)] ?? []), teeMiss].slice(-12);
@@ -784,7 +824,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       raise({ title: "Daylight", text }, text);
     } else {
       void update({ saver: true });
-      raise({ title: "Battery low (simulated 15%)", text: `${ph.battery} The map is drawn plainly to save power.` }, ph.battery);
+      raise({ title: "Battery low (simulated 15%)", text: `${ph.battery}` }, ph.battery);
     }
   }, [settings, round, ports, sawFlash, heardThunder, raise, flash, update]);
 
@@ -983,7 +1023,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     missed, get memory() { return learned.get(); }, learned, lines, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
-    ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, warm, demo: { on: settings.demoGps || !!ports.simulated, simulated: !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
+    ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, warm, demo: { assumed, on: settings.demoGps || !!ports.simulated || assumed !== "no", simulated: !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,
     setPin, update, startRound, goHole, score, resolve, amendPast, board, camera: ports.camera, endRound, logShot, forgetHole, logPractice, answerRecall, answerFlight, send, setQuiet, raise,
     dismiss: () => setAlert(null), flash, outCtx, exportAll, saveCheckIn, dropCheckIn, setDemoData, speak, stopSpeaking, holdSpeaking: voice.hold, carryOn: voice.carryOn, like, haptic: () => ports.haptic.tick(), talking: voice.talking, saying: voice.line, voiceId, storm, heat, setHeat, sawFlash, heardThunder, sirenSounded, allClear, demoScene, watch, wipe, shareText: (t: string) => ports.share.text(t), dropSound: (u: string) => ports.audio?.remove(u),
   };

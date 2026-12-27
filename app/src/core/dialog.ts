@@ -2,6 +2,7 @@
 // dialog.ts: a short spoken conversation with the caddy; turns words into one command and remembers context
 import { isRequest, isStopMisheard, sameInEnglish, plainAsk, yesInItsWords } from "./plainAsk";
 import { skyAnswer } from "./sky";
+import { sceneAsk, type SceneTo } from "./sceneAsk";
 import { banter, CHANGED, DONT_KNOW, FUN, impossible, JOKES, NOT_CAUGHT, otherTongue, phoneJob, QUIZ, RIDDLES } from "./banter";
 import { direct, meant } from "./direct";
 import { figures, general } from "./general";
@@ -41,7 +42,11 @@ export type Command =
   // NHR: fresh readings for a precise position
   | { do: "pinpoint" }
   // NHR: the guided demo by voice
-  | { do: "scene"; to: "next" | "back" | "end" }
+  | { do: "scene"; to: SceneTo }
+  // NHR: the simulated shot on the screen: hit, or watched once more
+  | { do: "shot" }
+  // NHR: the dark resting screen, on or off
+  | { do: "screen"; on: boolean }
   | { do: "hazards" }
   | { do: "layup" }
   | { do: "why" }
@@ -149,6 +154,8 @@ export interface DialogContext {
   // NHR: the score already on the card, so it is never replaced without asking
   // NHR: thunder or a siren the caddy thinks it heard and asked about; fresh for the first minute
   sky?: { fresh: boolean } | null;
+  // NHR: true while the guided demo is open
+  tour?: boolean;
   onCard?: (playerId: string, hole: number) => number | null;
 }
 
@@ -637,6 +644,8 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
   const plain = meant(unmishear(bare));
   // NHR: the name said twice is one call
   if (new RegExp(`^(?:(?:hey|hi|ok|okay|so) )*${tidy(c.caddyName)}(?: (?:(?:hey|hi|ok|okay) )*${tidy(c.caddyName)})+$`).test(tidy(named))) return { state: { ...state, turns: state.turns + 1, lastSaid: c.lang === "ms" ? "Ya?" : "Yes?" }, say: c.lang === "ms" ? "Ya?" : "Yes?", expect: "any" };
+  const scene = state.pending?.kind === "teach" ? null : sceneAsk(tidy(bare), !!c.tour);
+  if (scene !== null) return { state: { ...state, turns: state.turns + 1, pending: null }, command: { do: "scene", to: scene }, expect: "any" };
   // NHR: "all good" after the caddy thought it heard thunder or a siren, before the words can mean anything else
   const sky = c.sky ? skyAnswer(tidy(plain), c.sky.fresh && !state.pending) ?? skyAnswer(tidy(bare), c.sky.fresh && !state.pending) : null;
   if (sky) return { state: { ...state, turns: state.turns + 1, pending: null }, command: { do: "safety", event: sky }, expect: "any" };
