@@ -2,6 +2,21 @@
 
 MyCaddy, by Nahid Hasan Rayan. Newest first.
 
+## v0.24.1: steady
+
+**Faults seen on the Galaxy M62, and what caused them**
+- **The caddy's voice broke up.** On every doubtful "stop" or name it paused and started again. It now talks on without a break, and ends when you say it clearly, or twice.
+- **"Finding you" that never ended, also in the demo.** The simulated position waited for the step counter and the compass. It starts at once now, and they join in when they are ready.
+- **A plain, white map.** It was drawn plainly on a warm phone and with battery saver. The full map is always shown now.
+- **Stuck while walking.** The best club was worked out again at every step. It is worked out when you stand still, and the trees of a hole are placed once.
+- **The caddy was deaf in the demo.** The microphone was off. It is on from the first scene.
+
+**New**
+- **You are always on the course.** Without GPS after six seconds, or far from Bukit Jalil, you start on the tee and your steps and compass move you. The page says that the position is simulated, a round far away never counts, and shots without a position are not measured. The real position takes over by itself.
+- **The demo by voice.** "Next", "back", "scene five", "start the demo", "end the demo", also while the caddy talks.
+- **The screen by voice.** "Turn on the screen", "turn off the screen". Asking for a page wakes the dark screen too.
+- "Home", "my rounds" and "go to Mango" open their pages, and "hit it again" and "hit the shot" work in the simulator.
+
 ## v0.24.0: a demo that runs itself, and a caddy that finishes its sentences
 
 **Faults found by testing, and what caused them**

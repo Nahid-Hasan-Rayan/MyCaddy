@@ -300,15 +300,34 @@ function Hole() {
   const free = isAllowed("club_advice", ctx.handicapRound ? "competition" : s.mode, { distanceAllowed: ctx.distanceAllowed });
   const callFor = (from: LatLng, gps: number, only?: string): Call | null => callShot({ hole, from, pin: from === rd?.at ? pinAt : pinPoint(hole, from, app.pin), gps, models: app.models, handicap: s.handicapIndex, only });
   const kept = useRef<{ of: unknown[]; at: LatLng; call: Call | null } | null>(null);
+  // NHR: the best club is worked out when the golfer stands still. While walking it would change with every step and hold everything else up
+  const [stood, setStood] = useState<Reading | null>(null);
+  const spot = `${hole.n}|${rd ? 1 : 0}`, lastSpot = useRef("");
+  const settling = useRef<{ at: Reading["at"]; id: ReturnType<typeof setTimeout> } | null>(null);
+  const newest = useRef(rd);
+  newest.current = rd;
+  useEffect(() => {
+    const drop = () => { if (settling.current) clearTimeout(settling.current.id); settling.current = null; };
+    if (!rd) return (drop(), setStood(null));
+    const same = lastSpot.current === spot;
+    if (stood && same && haversine(stood.at, rd.at) < 4) return drop();
+    // NHR: a trembling signal does not start the wait again, only real steps do
+    if (settling.current && same && haversine(settling.current.at, rd.at) < 6) return;
+    drop();
+    settling.current = { at: rd.at, id: setTimeout(() => { settling.current = null; lastSpot.current = spot; setStood(newest.current); }, same ? 1300 : 350) };
+  }, [rd, spot]);
+  useEffect(() => () => { if (settling.current) clearTimeout(settling.current.id); }, []);
+  // NHR: a few steps do not change the club, so the last answer stays up until the new one is there
+  const standing = !!stood && !!rd && lastSpot.current === spot && haversine(stood.at, rd.at) < 15;
   const call = useMemo(() => {
-    if (!rd || !free || away) return null;
+    if (!rd || !free || away || !standing) return null;
     const of = [hole, app.pin, app.models, s.handicapIndex, club];
     const k = kept.current;
     if (k && of.every((x, i) => x === k.of[i]) && haversine(k.at, rd.at) < 4) return k.call;
     const c = callFor(rd.at, rd.gps, club ?? undefined);
     kept.current = { of, at: rd.at, call: c };
     return c;
-  }, [rd, free, away, hole, app.pin, app.models, s.handicapIndex, club]);
+  }, [stood, !rd, standing, free, away, hole, app.pin, app.models, s.handicapIndex, club]);
   const via = tap && rd ? viaPoint(rd.at, tap, pinAt) : null;
   const untested = untestedTee(app.data.arms[String(hole.n)], app.models.map((m) => m.club));
   const strat = teeStrategy(app.data.arms[String(hole.n)], ctx.handicapRound ? "competition" : s.mode, riskOk, hole.n, Math.floor(Date.now() / 86400000));
@@ -499,7 +518,7 @@ function Hole() {
   const mapH = rd ? Math.max(290, Math.min(380, screenH * 0.35)) : 250;
   const map = banned ? null : (
     <View>
-      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={range} oval={!riskOk ? null : call && (call.kind === "approach" || call.kind === "position") ? app.models.find((m) => m.club === call.club) ?? null : call ? null : model} aim={call && (call.kind === "approach" || call.kind === "position") ? call.aim : null} tap={tap} onTap={setTap} plain={s.saver || app.warm} facing={ahead} near={closer} />
+      <HoleMap hole={hole} height={mapH} inset={138} marks units={u} player={rd?.at ?? null} pin={pinAt} band={range} oval={!riskOk ? null : call && (call.kind === "approach" || call.kind === "position") ? app.models.find((m) => m.club === call.club) ?? null : call ? null : model} aim={call && (call.kind === "approach" || call.kind === "position") ? call.aim : null} tap={tap} onTap={setTap} facing={ahead} near={closer} />
       <View pointerEvents="none" style={{ position: "absolute", left: 18, top: 18, width: 168 }}>
         {rd ? <Yardage rd={rd} units={u} poor={PHRASES[s.lang].poorGps} /> : (
           <View style={{ width: 138 }}>

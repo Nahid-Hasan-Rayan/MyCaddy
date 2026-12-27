@@ -34,6 +34,8 @@ const away = (p: Spot, poly: Spot[]): number => (poly.length < 3 ? Infinity : in
 export function treesFor(line: Spot[], keep: Spot[][], box: { x0: number; x1: number; y0: number; y1: number }): Tree[] {
   if (line.length < 2) return [];
   const out: Tree[] = [];
+  // NHR: only shapes whose surroundings hold the tree are looked at closely
+  const near = keep.filter((k) => k.length > 2).map((poly) => ({ poly, x0: Math.min(...poly.map((q) => q.x)) - 20, x1: Math.max(...poly.map((q) => q.x)) + 20, y0: Math.min(...poly.map((q) => q.y)) - 20, y1: Math.max(...poly.map((q) => q.y)) + 20 }));
   const step = 19;
   for (let i = 0, y = box.y0; y < box.y1; y += step, i++) {
     for (let j = 0, x = box.x0 + (i % 2 ? step / 2 : 0); x < box.x1; x += step, j++) {
@@ -41,7 +43,7 @@ export function treesFor(line: Spot[], keep: Spot[][], box: { x0: number; x1: nu
       if (k < 0.46) continue;
       const t = { x: x + (k - 0.5) * 12, y: y + (m - 0.5) * 12, r: 5 + m * 4.5 };
       if (Math.min(...line.slice(1).map((b, q) => gap(t, line[q]!, b))) < TREE_CLEAR_M + t.r) continue;
-      if (keep.some((poly) => away(t, poly) < EDGE_M + t.r)) continue;
+      if (near.some(({ poly, x0, x1, y0, y1 }) => t.x > x0 && t.x < x1 && t.y > y0 && t.y < y1 && away(t, poly) < EDGE_M + t.r)) continue;
       out.push(t);
     }
   }

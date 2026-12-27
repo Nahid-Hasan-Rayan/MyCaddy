@@ -30,8 +30,18 @@ const MAKER = /^(?:and |so |tell me )*(?:who|hu) (?:builds?|built|makes?|made|bi
 // NHR: the maker's own name as the engine writes it, asked about or said alone; "my name is" is left to the memory
 const NAHID = /^(?:(?:who|what|hu) (?:is|s|was) |tell me about |about )?(?:nahid|naheed|nahit|nahiba|nahida|na he|nah he|nahi|not hid|nah hid) (?:(?:hasan|hassan|has an|has|san|husan|hasen) )?(?:rayan|ryan|rayhan|rayon|raya|rian)$/;
 
-// NHR: "next scene", "previous scene", "finish the demo"
-const SCENE = /^(?:please |ok |okay |and |now )*(?:(next|previous|prev|go to the next|go back a|back a|last) (?:demo )?(?:scene|seen|step)|((?:finish|end|stop|close|exit|leave)(?: the| this)? demo(?: mode)?))(?: please| now)*$/;
+// NHR: "turn on the screen", from the dark resting screen; the engine often writes "scream" or "stream"
+const SCREEN = /^(?:(?:please|can you|could you|now|ok|okay|mango) )*(?:(?:turn|switch|put|bring|light|wake)(?: (?:on|up|back|the|my|your))* (?:screen|scream|screens|stream|display|phone)(?: (?:back|up|on|again|now|please))*|(?:screen|scream|display) (?:back )?on|show(?: me)? (?:the )?(?:screen|display|app)|(?:hidupkan|buka) (?:skrin|paparan))$/;
+// NHR: the main pages by their plain names, which are too short for the rest of the app to be sure about
+const PLACES: [RegExp, Command][] = [
+  [/^(?:play|home|the hole|hole|hole map|course map|main (?:page|screen))$/, { do: "go", tab: "play", view: "hole" }],
+  [/^(?:rounds|my rounds|past rounds|old rounds|round history)$/, { do: "go", tab: "improve", view: "rounds" }],
+  [/^(?:tees|tee page|tees page|tee choice)$/, { do: "go", tab: "improve", view: "tees" }],
+  [/^(?:caddy|caddie|mango|chat|the chat)$/, { do: "go", tab: "caddy" }],
+];
+const GO = /^(?:(?:please|can you|now|ok|okay) )*(?:(?:go|open|show|take|switch|move|bring)(?: (?:me|back|up|to|the|my|please))* )?(?:the |my )?(.+?)(?: (?:page|tab|screen|please|now))*$/;
+const SHOT = /^(?:(?:please|can you|now|ok|okay) )*(?:(?:hit|play|show|do|watch)(?: (?:it|that|this|the|shot|ball|me))* again|(?:hit|play|take)(?: (?:the|this|a))? (?:shot|ball|putt)|hit it|replay(?: (?:it|that|the shot))?|start the simulation|pukul(?: (?:lagi|bola|semula))*)(?: (?:please|now))*$/;
+const DARK = /^(?:(?:please|can you|could you|now|ok|okay|mango) )*(?:(?:turn|switch) (?:off (?:the |my )?(?:screen|scream|display)|(?:the |my )?(?:screen|scream|display) off)|(?:screen|scream|display) off|go (?:dark|black)|rest the screen|(?:matikan|tutup) (?:skrin|paparan))(?: (?:please|now))*$/;
 // NHR: a fresh, precise position: "refresh the gps", "pinpoint me", "get my exact location"
 const PINPOINT = new RegExp(`^(?:please |can you |could you |now |ok |okay |and |mango )*(?:(?:re ?fresh|re ?set|re ?start|update|fix|recheck|re check|check|re ?calibrate|sharpen|improve|correct|get|find|give me|take|lock)(?: (?:again|me|my|the|a|an|new|fresh|more|better|exact|precise|accurate|current))* ?(?:g ?p ?s|jeep ?(?:p ?)?s|location|position|spot|fix|reading|readings|satellites?)(?: (?:signal|position|location|reading|again|now|please|precisely|exactly|for me))*|pin ?point(?: (?:me|my|the|location|position|it|again|now|please))*|(?:precise|exact|accurate) (?:g ?p ?s|location|position|distance)(?: (?:please|now))*|(?:the )?(?:g ?p ?s|location|position|map) (?:is|s|seems|looks|has) (?:stuck|wrong|off|frozen|not moving|not right|old|lost)|(?:segar(?:kan)?|semak|kemas ?kini|betulkan|tepatkan|cari)(?: semula)? (?:g ?p ?s|lokasi|kedudukan|posisi)(?: (?:saya|sekarang|semula))*)$`);
 
@@ -76,8 +86,11 @@ const RULES_TEXT = {
 export function plainAsk(t: string, c: { lang: Lang; pending: Pending | null; inRound: boolean; par: number; hole: number }): Plain {
   const ms = c.lang === "ms";
   if (HELP.test(t)) return { command: { do: "safety", event: "emergency" } };
-  const scene = SCENE.exec(t);
-  if (scene) return { command: { do: "scene", to: scene[2] ? "end" : /^(?:prev|last|back|go back)/.test(scene[1]!) ? "back" : "next" } };
+  const place = GO.exec(t)?.[1];
+  if (place) for (const [re, command] of PLACES) if (re.test(place) && (place !== "mango" && place !== "caddy" && place !== "caddie" || t !== place)) return { command };
+  if (SHOT.test(t)) return { command: { do: "shot" } };
+  if (DARK.test(t)) return { command: { do: "screen", on: false } };
+  if (SCREEN.test(t)) return { command: { do: "screen", on: true } };
   if (PINPOINT.test(t)) return { command: { do: "pinpoint" } };
   if (ILL.test(t)) return { command: { do: "safety", event: "unwell" } };
   if (SINCE.test(t)) return { command: { do: "elapsed" } };

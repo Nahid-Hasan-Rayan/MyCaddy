@@ -14,9 +14,11 @@ On the M62 the caddy sometimes stopped in the middle of a sentence although nobo
 | Golfer: one "stop" ended it | 68% | 52% |
 | Golfer: a second "stop" within 8 seconds | not counted | ends it, whatever the ears were sure of |
 
-**What changed.** `core/cutting.ts` asks how sure the ears were. At 0.9 and above the sentence ends. Below that it is held, and ends only if the written words agree, also nearly ("stuff", "stub"), or if it is said again. After 1.4 seconds with no second sign it goes on from half a second before. Words alone count only when they are nothing but the request. The name works the same way: something like it, followed by words the caddy can do nothing with, no longer ends the answer.
+**What changed in v0.24.0.** `core/cutting.ts` asks how sure the ears were. At 0.9 and above the sentence ends. Below that it is held, and ends only if the written words agree, also nearly ("stuff", "stub"), or if it is said again. After 1.4 seconds with no second sign it goes on from half a second before. Words alone count only when they are nothing but the request. The name works the same way: something like it, followed by words the caddy can do nothing with, no longer ends the answer.
 
 **Limits.** All voices are computer-made, and the 0.9 and the 1.4 seconds were chosen on these same recordings, so expect a little less. The Stop button is still the sure way.
+
+**v0.24.1.** On the phone the holds themselves were heard as a broken voice. A doubtful "stop" or name no longer pauses anything: the sentence goes on, and the second sign, within 8 seconds, ends it. What counts as sure did not change, so the 4% and 52% above should hold; they were not measured again.
 
 **The position.** 60 simulated walks, with errors that last 5 seconds, as the GPS model assumes:
 

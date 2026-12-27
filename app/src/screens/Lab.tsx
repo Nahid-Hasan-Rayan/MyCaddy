@@ -1,5 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // Lab.tsx: the Shot Lab: the perfect shot for each club at the golfer's own speed, any swing to try, and flights to read
+import { useVoiceHandlers } from "../voiceHub";
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, View } from "react-native";
 import Svg, { Line } from "react-native-svg";
@@ -178,6 +179,7 @@ function Bench({ free }: { free: boolean }) {
   const read = readShot(twin.swing, use, calm, pure, hand);
   const start = launch(twin.swing, use, hand).side;
   const again = useCallback(() => { setHeld(false); setPlay((x) => x + 1); }, []);
+  useVoiceHandlers({ shot: () => (again(), "") }, 5);
   const turn = (part: Partial<Delivery>) => { setHeld(true); setPreset(null); setD((x) => ({ ...x, ...part })); };
   const change = (part: Partial<Day>, hold = false) => { setHeld(hold); setDay((x) => ({ ...x, ...part })); if (!hold) setPlay((x) => x + 1); };
   const most = Math.max(1, ...(help?.gains.map((g) => g.gain) ?? [1]));

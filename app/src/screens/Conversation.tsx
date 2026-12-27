@@ -10,8 +10,9 @@ import { shortDay } from "../core/dates";
 import { cellKey } from "../core/round";
 import { whyText, type Heartbeat } from "../core/listen";
 import { controlIn } from "../core/control";
-import { CONFIRM_MS, CutJudge, SURE_NAME, type Cut } from "../core/cutting";
-import { fresh, SPEAKER_TRUST, turn, voiceHelp, type DialogContext, type SpeakerGuess } from "../core/dialog";
+import { CutJudge, SURE_NAME, type Cut } from "../core/cutting";
+import { sceneAsk } from "../core/sceneAsk";
+import { fresh, SPEAKER_TRUST, turn, voiceHelp, withoutName, type DialogContext, type SpeakerGuess } from "../core/dialog";
 import { turns } from "../core/oneVoice";
 import { attend, calledFirst, FOLLOW_UP_MS, isEcho, isRepeat, isScrap, isSilence, ownWords, MAX_FAULTS, micFresh, micStep, named, restMs } from "../core/session";
 import { bestWay } from "../core/bothWays";
@@ -108,6 +109,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     // NHR: a card that counts is read back before anything is stored
     saveAtOnce: !competition,
     sky: app.watch.open(),
+    tour: app.tour !== null,
     onCard: (playerId, h) => app.cards.get(cellKey(playerId, h))?.strokes ?? null,
   });
   // NHR: "okay" and "take your time" are not what a golfer wants repeated
@@ -586,7 +588,6 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       ended = true;
       clearTimeout(limit);
       clearTimeout(rest);
-      clearTimeout(sure);
       taken.current = false;
       const close = guard.current;
       guard.current = null;
@@ -594,27 +595,29 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       then?.();
     };
     let limit: ReturnType<typeof setTimeout> | undefined;
-    let sure: ReturnType<typeof setTimeout> | undefined;
     // NHR: nobody called after all, so the caddy goes on from where it was held, and keeps an ear open
     let held = false;
     let byWords = false;
     let clear = 0;
+    // NHR: something like the name, but not surely: the caddy talks on while the words after it are looked at
+    let soft = false;
     let first = 0;
     const carryOn = () => end(() => {
       app.carryOn();
       setHeard("");
       hub.words.set("");
-      setPhase("speaking", line);
-      setTimeout(() => app.talking.get() && now.current.over(), 100);
+      if (app.talking.get()) setPhase("speaking", line);
+      // NHR: when the sentence has ended meanwhile, the usual listening takes over, so nobody is left without ears
+      setTimeout(() => (app.talking.get() ? now.current.over() : live.current ? later(200) : hub.nudge.set(hub.nudge.get() + 1)), 100);
     });
     // NHR: nothing usable came after the name: the usual listening goes on
     const goOn = () => (held ? carryOn() : live.current ? later(200) : hub.nudge.set(hub.nudge.get() + 1));
     const hand = (all: string) => {
       const words = notMine(all, [{ text: line, until: Date.now() }], first || Date.now());
       // NHR: the caddy's own voice sounded like its name, or nothing followed a name known only by its sound
-      if (held && !words && (all || !byWords)) return carryOn();
+      if ((held || soft) && !words && (all || !byWords)) return carryOn();
       // NHR: in a room full of talk something like the name is heard now and then; the sentence ends only for a clear name, or for words the caddy can do something with
-      if (held && !byWords && clear < SURE_NAME && !means(words)) return carryOn();
+      if ((held || soft) && !byWords && clear < SURE_NAME && !means(words)) return carryOn();
       end(() => {
       const text = words ? `Hey ${s.caddyName}, ${words}` : `Hey ${s.caddyName}`;
       app.stopSpeaking();
@@ -622,6 +625,11 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       else hub.wake(text);
       });
     };
+    const moveOn = (words: string) => end(() => {
+      app.stopSpeaking();
+      if (live.current) void now.current.respond(words);
+      else hub.wake(words);
+    });
     const quiet = (k: "stop" | "wait") => {
       app.haptic();
       end();
@@ -629,21 +637,20 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       hub.setStatus({ phase: live.current ? "listening" : "idle", line: k === "wait" ? (ms ? 'Baik. Kata "teruskan" bila sedia.' : 'Paused. Say "go on" when you are ready.') : ms ? "Baik, saya berhenti." : "Okay, I stopped." });
     };
     const line = app.saying();
-    // NHR: a "stop" that may have been somebody else in the room only holds the sentence; it ends when a second sign agrees, and goes on when none does
+    // NHR: a "stop" that may have been somebody else in the room changes nothing yet; the sentence ends when a second sign agrees
     const judge = new CutJudge(line, doubt.current.line === line ? doubt.current.at : -Infinity);
     const cut = (k: Cut): boolean => {
       if (!k) return false;
       doubt.current = { line, at: k === "hold" ? judge.last : -Infinity };
-      if (k !== "hold") return (clearTimeout(sure), quiet(k), true);
-      if (!app.holdSpeaking()) return (quiet("stop"), true);
-      hub.setStatus({ phase: "listening", line: ms ? 'Berhenti? Kata "henti" sekali lagi.' : 'Stop? Say "stop" once more, or tap Stop.' });
-      clearTimeout(sure);
-      sure = setTimeout(() => { if (!taken.current && !ended) { held = true; carryOn(); } }, CONFIRM_MS);
+      if (k !== "hold") return (quiet(k), true);
+      // NHR: the voice goes on without a break; a second sign within a few seconds ends it
       return true;
     };
     const called = () => {
-      if (taken.current) return;
+      if (taken.current && !soft) return;
       taken.current = true;
+      soft = !byWords && clear < SURE_NAME;
+      if (soft) return;
       app.haptic();
       // NHR: held and not ended, because it may have been the caddy's own voice
       held = app.holdSpeaking();
@@ -652,11 +659,14 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     };
     endGuard.current = end;
     guard.current = app.mic.listen(lang, hints(), {
-      stop: (level) => void (taken.current ? quiet("stop") : cut(judge.sound(level ?? 1, Date.now()))),
+      stop: (level) => void (taken.current && !soft ? quiet("stop") : cut(judge.sound(level ?? 1, Date.now()))),
       // NHR: the same, read from the written words, which are a second pair of ears
       aside: (h) => {
         const words = (h.alternatives[0] ?? "").trim();
-        if (!taken.current) {
+        if (!taken.current || soft) {
+          // NHR: in the demo "next" moves on at once, also in the middle of a sentence
+          const to = app.tour !== null && h.final ? sceneAsk(withoutName(words, s.caddyName).toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim(), true) : null;
+          if (to !== null) return moveOn(words);
           if (cut(judge.words(words, Date.now()))) return;
         }
         const from = ownWords(line, s.caddyName).includes("name") || /\b(caddy|caddies|caddie|kedi)\b/i.test(line) ? null : calledIn(words, s.caddyName);
@@ -680,19 +690,19 @@ export function Conversation({ openLog }: { openLog: () => void }) {
         clearTimeout(rest);
         called();
         if (lang !== "en") return hand("");
-        limit = setTimeout(() => (held ? carryOn() : end(goOn)), 6000);
+        limit = setTimeout(() => (held || soft ? carryOn() : end(goOn)), 6000);
       },
       alone: (ways) => hand(ways?.length ? pick(["", ...ways]) : ""),
       heard: (h) => {
         if (!taken.current) return;
         first ||= Date.now();
         const words = (h.final ? pick(h.alternatives) : h.alternatives[0] ?? "").trim();
-        setHeard(notMine(words, [{ text: line, until: Date.now() }], first));
-        hub.words.set(h.final ? "" : words);
+        if (!soft) setHeard(notMine(words, [{ text: line, until: Date.now() }], first));
+        if (!soft) hub.words.set(h.final ? "" : words);
         if (h.final) hand(words);
       },
-      ended: () => (held ? carryOn() : end(taken.current ? goOn : undefined)),
-      failed: () => (held ? carryOn() : end(taken.current ? goOn : undefined)),
+      ended: () => (held || soft ? carryOn() : end(taken.current ? goOn : undefined)),
+      failed: () => (held || soft ? carryOn() : end(taken.current ? goOn : undefined)),
     }, { continuous: true, how: "guard", deafTo: ownWords(line, s.caddyName), own: app.like(line), call: s.voice.rate !== 1 });
   };
 
