@@ -4,7 +4,7 @@ import { useVoiceHandlers } from "../voiceHub";
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useApp } from "../state";
-import { Badge, Button, Card, Fold, H1, H3, Num, Row, Seg, Small, T, Track, useLook } from "../ui/kit";
+import { Badge, Button, Card, Fold, H1, H2, H3, IconButton, Num, Row, Seg, Small, T, Track, useLook } from "../ui/kit";
 import { Rise } from "../ui/motion";
 import { radius } from "../ui/theme";
 import { HoleMap } from "./HoleMap";
@@ -108,8 +108,11 @@ function Stage() {
   const reset = () => { setTwin("me"); setSetup(AS_LOGGED); setDay(CALM); };
   return (
     <View>
-      <H1>Rehearse a hole</H1>
-      <View style={{ marginTop: 14 }}><Seg scroll label="Hole" options={app.course.pack.holes.map((h) => [h.n, `Hole ${h.n}`] as [number, string])} value={picked} onChange={setN} /></View>
+      <Row style={{ justifyContent: "space-between" }}>
+        <IconButton name="back" label="Rehearse the hole before" disabled={picked <= 1} onPress={() => setN(picked - 1)} />
+        <H2>{`Hole ${picked}`}</H2>
+        <IconButton name="next" label="Rehearse the next hole" disabled={picked >= app.course.pack.holes.length} onPress={() => setN(picked + 1)} />
+      </Row>
       <View style={{ marginTop: 10 }}><Seg scroll label="Twin to play with" options={TWINS.map((t) => [t.id, t.name] as [string, string])} value={twin} onChange={(id) => { setTwin(id); setHeld(false); setSetup(TWINS.find((t) => t.id === id)!.setup); }} /></View>
 
       <View style={{ marginTop: 16 }}>

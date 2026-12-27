@@ -975,7 +975,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
     lastForecast.current = sampleForecast(ports.clock.now());
     weather.set(lastForecast.current);
     await setDemoData(true, true);
-    await update({ demoGps: true, walk: "steps", walkSpace: 12, mode: "learn", distanceAllowed: true, talk: "full", routine: false, saver: false, consent: { ...s.consent, lobby: true }, ...(shownName(s) === "You" ? { identity: { ...s.identity, alias: "Alex", useAlias: true } } : {}) });
+    await update({ demoGps: true, walk: "steps", walkSpace: 12, mode: "learn", distanceAllowed: true, talk: "full", routine: false, saver: false, consent: { ...s.consent, lobby: true }, voice: { ...s.voice, handsFree: true, wakeAsked: true }, ...(shownName(s) === "You" ? { identity: { ...s.identity, alias: "Alex", useAlias: true } } : {}) });
     field.auto = field.trees = walk.trees = false;
     await startRound({ tee: s.tee, holes: 18, start: 10, format: "stroke", handicapRound: false, teeTime: "07:30", others: ["Aina"], demo: true });
     const r = roundNow.current!;
@@ -1010,7 +1010,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
       const now = settingsNow.current;
       await setDemoData(k.settings.demoData);
       // NHR: a look, a language or a voice chosen during the demo stays
-      const back = readSettings({ ...k.settings, theme: now.theme, lang: now.lang, voice: now.voice, textScale: now.textScale });
+      const back = readSettings({ ...k.settings, theme: now.theme, lang: now.lang, voice: { ...now.voice, handsFree: k.settings.voice.handsFree, wakeAsked: k.settings.voice.wakeAsked }, textScale: now.textScale });
       putSettings(back);
       await ports.store.set("settings", back);
     }

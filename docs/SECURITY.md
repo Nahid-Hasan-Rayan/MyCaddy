@@ -26,3 +26,24 @@ Published attacks show that copied and generated voices fool commercial assistan
 - Android 13 blocks notification access for some apps installed outside a store until the owner allows it, and Android 15 hides one-time codes from such apps
 - "Hello Me, Meet the Real Me: Audio Deepfake Attacks on Voice Assistants" (arXiv 2302.10328): more than 30% of attacks passed
 - "Evaluating Synthetic Command Attacks on Smart Voice Assistants" (arXiv 2411.08316)
+
+## Controls
+
+| Threat | Control |
+|---|---|
+| Stolen phone | SQLCipher database, key in the Android Keystore, readable only while unlocked, never backed up |
+| Cloud backup copies data | `allowBackup: false` |
+| Forwarded invite link | organiser approves every join, codes expire after 12 hours |
+| Player forges another's score | relay accepts a player's own scores only |
+| Relay restart or tampering | memory only, no logs of names or scores, clients keep the truth and resend |
+| Broken or tampered course pack | zod validation rejects a bad pack whole. Packs can be signed with Ed25519 (`tools/pack`), and checking the signature in the app is on the roadmap |
+| Wording proxy abuse | allow-listed facts only, Competition refused by schema, budget and cache, number guard on the server and again on the phone |
+| Leftover exports | delete-all removes the export file, the lobby token and the device id |
+| Voice recordings | read once for voice ID and deleted at once; only numeric models are kept, in the encrypted store, never exported |
+| Someone else's voice | voice ID needs each golfer's own agreement, matches under 60% are ignored, and a score for anyone but the phone owner is read back |
+
+Permissions: fine location while in use (also used for the compass in the demo walk), microphone only while a conversation is open or hands-free is switched on, with the app on screen, activity recognition for the demo step counter. Background location and contacts are blocked in the manifest.
+
+## Reporting a problem
+
+Please write to [nhrayan@gmail.com](mailto:nhrayan@gmail.com) and not in a public issue. Say what you did, what happened, and which version it was. You will get an answer.

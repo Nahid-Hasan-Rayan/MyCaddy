@@ -27,6 +27,8 @@ import { sayMissed } from "../core/missed";
 import { aboutMe, searchLog, addFact, addNote, addTurn, countHabit, factText, forget, learnPair, recall, shareable, teach, TEACHABLE } from "../core/memory";
 import { keepQuestion, learnAnswer, learnPhrase, unlearnPhrase } from "../brain/learn";
 import { warm } from "../brain/think";
+import { SCENES } from "../core/tour";
+import { sampleBoard } from "../core/demoData";
 import { forecastText } from "../core/online";
 import { shownName } from "../core/settings";
 import { smooth } from "../core/smooth";
@@ -37,6 +39,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const MAX_MISSES = 2;
 // NHR: commands that show something, so the sheet moves out of the way
 const SHOWS = ["log", "go", "open", "hole", "holeN", "startRound", "scroll", "close", "endRound"];
+const DEMO_HOSTS = sampleBoard(0).open.map((e) => e.host);
 const AWAKE = "mycaddy-voice";
 // NHR: an answer that takes longer than this is given up, so the microphone can never stay shut
 const GIVE_UP_MS = 20_000;
@@ -110,6 +113,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     saveAtOnce: !competition,
     sky: app.watch.open(),
     tour: app.tour !== null,
+    hosts: app.tour !== null ? DEMO_HOSTS : undefined,
     onCard: (playerId, h) => app.cards.get(cellKey(playerId, h))?.strokes ?? null,
   });
   // NHR: "okay" and "take your time" are not what a golfer wants repeated
@@ -498,7 +502,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     const ids = new Set(waiting.map((r) => r.playerId));
     for (const id of [...told.current]) if (!ids.has(id)) told.current.delete(id);
     const r = waiting.find((x) => !told.current.has(x.playerId));
-    if (!r) return;
+    // NHR: in the demo only the lobby scene talks about who is at the door
+    if (!r || (app.tour !== null && SCENES[app.tour]!.act !== "lobby")) return;
     let tries = 0;
     let id: ReturnType<typeof setTimeout>;
     const announce = () => {
@@ -506,7 +511,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       told.current.add(r.playerId);
       app.flash(ms ? `${r.name} mahu sertai kumpulan` : `${r.name} asks to join your group`);
       if (!live.current) return;
-      const q = ms ? `${r.name} mahu sertai kumpulan anda. Benarkan?` : `${r.name} asks to join your group. Let them in?`;
+      const q = ms ? "Seorang pemain mahu sertai kumpulan anda. Benarkan?" : "A golfer asks to join your group. Let them in?";
       dialog.current = { ...dialog.current, pending: { kind: "let_in", playerId: r.playerId, name: r.name }, lastSaid: q };
       app.outbox.say("caddy", q, "scoring");
       stopListening();

@@ -62,11 +62,11 @@ export const CourseMap = memo(function CourseMap({ pack, height: tall = 250, hig
   // NHR: a wood between the holes: decoration, the same every time, never on a hole
   const wood = useMemo(() => {
     const line = g.holes.flatMap((h) => h.line.slice(1).map((b, i) => [h.line[i]!, b] as const)), wet = g.holes.flatMap((h) => h.water.flat()), out: { x: number; y: number; r: number }[] = [];
-    const left = g.x0 - (X(g.x0) + 4) / s, right = g.x1 + (w - X(g.x1) + 4) / s, low = g.y0 - (height - Y(g.y0) + 4) / s, high = g.y1 + (Y(g.y1) + 4) / s, step = 13 / s;
+    const left = g.x0 - (X(g.x0) + 4) / s, right = g.x1 + (w - X(g.x1) + 4) / s, low = g.y0 - (height - Y(g.y0) + 4) / s, high = g.y1 + (Y(g.y1) + 4) / s, step = 19 / s;
     for (let y = low, i = 0; y < high; y += step, i++) for (let x = left, j = 0; x < right; x += step, j++) {
       const n = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453, k = n - Math.floor(n), m = (k * 71.7) % 1;
-      if (k < 0.42) continue;
-      const t = { x: x + (k - 0.5) * step, y: y + (m - 0.5) * step, r: 2.6 + m * 2.4 };
+      if (k < 0.5) continue;
+      const t = { x: x + (k - 0.5) * step, y: y + (m - 0.5) * step, r: 3.6 + m * 3 };
       const near = Math.min(...line.map(([a, b]) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((t.x - a.x) * dx + (t.y - a.y) * dy) / l)); return Math.hypot(t.x - a.x - u * dx, t.y - a.y - u * dy); }));
       if (near * s < 13 + t.r || wet.some((q) => Math.hypot(q.x - t.x, q.y - t.y) * s < 7 + t.r)) continue;
       out.push(t);
@@ -81,9 +81,9 @@ export const CourseMap = memo(function CourseMap({ pack, height: tall = 250, hig
       <Svg width={w} height={height}>
         <Defs><LinearGradient id="cmland" x1="0" y1="0" x2="0.4" y2="1"><Stop offset="0" stopColor={mix(p.rough, "#ffffff", p.dark ? 0.05 : 0.12)} /><Stop offset="1" stopColor={mix(p.rough, "#04140d", 0.12)} /></LinearGradient></Defs>
         <Rect x={0} y={0} width={w} height={height} fill="url(#cmland)" />
-        <Path d={wood[0]} fill="#04140d" fillOpacity={0.2} />
-        <Path d={wood[1]} fill={mix(p.green, "#0b3a24", 0.6)} />
-        <Path d={wood[2]} fill={mix(p.green, "#17573a", 0.3)} fillOpacity={0.8} />
+        <Path d={wood[0]} fill="#04140d" fillOpacity={0.08} />
+        <Path d={wood[1]} fill={mix(p.rough, mix(p.green, "#0b3a24", 0.6), 0.4)} />
+        <Path d={wood[2]} fill={mix(p.rough, mix(p.green, "#17573a", 0.3), 0.4)} fillOpacity={0.7} />
         {/* NHR: one path for each colour, so the whole course is a handful of shapes and not eighty */}
         {off.length ? <Path d={lines(off)} {...stroke} opacity={0.35} /> : null}
         <Path d={lines(on)} {...stroke} stroke={mix(p.rough, p.fairway, 0.4)} strokeWidth={stroke.strokeWidth + 4} />
@@ -92,8 +92,8 @@ export const CourseMap = memo(function CourseMap({ pack, height: tall = 250, hig
         <Path d={area(g.holes.flatMap((h) => h.water))} fill={p.water} />
         <Path d={area(g.holes.map((h) => h.green))} fill={p.green} stroke={p.green} strokeWidth={3} strokeLinejoin="round" />
         {off.length ? <Path d={spots(off)} fill={p.muted} opacity={0.5} /> : null}
-        <Path d={spots(on)} fill={p.ink} />
-        {g.holes.map((h) => (h.line[0] ? <Label key={h.n} x={X(h.line[0].x)} y={Y(h.line[0].y) + 3.4} textAnchor="middle" fill={p.bg} fontSize={9.5} fontWeight="700" fontFamily="sans-serif">{String(h.n)}</Label> : null))}
+        <Path d={spots(on)} fill={p.surface} />
+        {g.holes.map((h) => (h.line[0] ? <Label key={h.n} x={X(h.line[0].x)} y={Y(h.line[0].y) + 3.4} textAnchor="middle" fill={p.ink} fontSize={9.5} fontWeight="700" fontFamily="sans-serif">{String(h.n)}</Label> : null))}
       </Svg>
     </View>
   );

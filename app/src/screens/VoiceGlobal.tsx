@@ -300,6 +300,7 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
     holePlan: () => onHole(),
     leaders: () => {
       if (!app.round) return roundFirst;
+      setTab("play");
       const o = playOrder(app.round.holes, app.round.start);
       const strokes = (id: string, h: number) => app.cards.get(cellKey(id, h))?.strokes ?? null;
       return sayLeaders(standings(app.round.players, o, (h) => app.course.cards.find((k) => k.hole === h)?.par ?? 4, strokes), playTokens(app.round.players, o, strokes), s.lang);

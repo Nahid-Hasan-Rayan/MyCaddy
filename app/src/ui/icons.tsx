@@ -4,6 +4,8 @@ import React, { memo } from "react";
 import Svg, { Path, Rect } from "react-native-svg";
 
 const PATHS = {
+  run: "M8 5l11 7-11 7z",
+  pause: "M8 5v14M16 5v14",
   play: "M7 21V3l11 5-11 5",
   improve: "M4 20V10M12 20V4M20 20v-7",
   caddy: "M4 5h16v11H10l-6 4z",

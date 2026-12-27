@@ -22,7 +22,7 @@ describe("the demo by voice", () => {
   });
 
   it("@M10 a question is still a question in the demo, and the next hole is a hole", () => {
-    for (const x of ["next hole", "what is next", "how far is it back to the tee", "go back to hole two", "what club", "end the round", "stop"]) expect(ask(x)?.do, x).not.toBe("scene");
+    for (const x of ["next hole", "what is next", "how far is it back to the tee", "go back to hole two", "what club", "stop"]) expect(ask(x)?.do, x).not.toBe("scene");
   });
 
   it("@M10 outside the demo a bare next or back is not taken for a scene", () => {

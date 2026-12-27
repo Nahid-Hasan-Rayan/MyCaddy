@@ -5,7 +5,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import { Animated, Easing, PanResponder, View } from "react-native";
 import Svg, { Line } from "react-native-svg";
 import { useApp } from "../state";
-import { Badge, Button, Card, H1, H2, H3, Num, Row, Seg, Small, T, Track, useLook } from "../ui/kit";
+import { Badge, Button, Card, Fold, H1, H2, H3, Num, Row, Seg, Small, T, Track, useLook } from "../ui/kit";
 import { Rise, useMayPlay } from "../ui/motion";
 import { radius } from "../ui/theme";
 import { FlightView } from "./FlightView";
@@ -112,8 +112,6 @@ export function Lab() {
   }
   return (
     <View>
-      <H1>Shot Lab</H1>
-      <View style={{ height: 8 }} />
       <Track label="Lab section" options={[["perfect", "Perfect"], ["try", "Try it"], ["read", "Read it"]]} value={part} onChange={setPart} />
       {part === "read" ? <Read /> : <Bench free={part === "try"} />}
       <Small style={{ marginTop: 18 }}>The flight is worked out from gravity, drag, spin and wind. Carry was within 2% of 11 published tour averages that it was not fitted to. Off-centre hits, bounce and roll are rough rules. Real balls, slopes and weather differ.</Small>
@@ -242,7 +240,8 @@ function Bench({ free }: { free: boolean }) {
               </Row>
             ))}
           </View>
-          <Row style={{ justifyContent: "space-between", marginTop: 28 }}><T weight="700">What would help you most</T><Badge text={m.quality === "starter" ? "Estimate" : m.quality === "learning" ? "Learning" : "Reliable"} tone={m.quality === "reliable" ? "normal" : "gold"} /></Row>
+          <Fold title="What would help you most" summary="Your twin tries 200 balls for each change">
+          <Row style={{ justifyContent: "space-between" }}><T weight="700">{`Your ${club}`}</T><Badge text={m.quality === "starter" ? "Estimate" : m.quality === "learning" ? "Learning" : "Reliable"} tone={m.quality === "reliable" ? "normal" : "gold"} /></Row>
           <Small style={{ marginBottom: 8 }}>{help ? `Your average ${club} finishes ${show(help.now, u)} ${u} from the target. Your twin hit 200 balls for each change.` : "Your twin is hitting balls."}</Small>
           {help?.gains.map((g, i) => (
             <Rise key={g.fix}>
@@ -253,7 +252,8 @@ function Bench({ free }: { free: boolean }) {
               </Card>
             </Rise>
           ))}
-          <Learned />
+          </Fold>
+          <Fold title="What your twin has learned" summary="How close its guesses have become"><Learned /></Fold>
         </>
       )}
     </View>
@@ -275,7 +275,6 @@ function Learned() {
   const top = l ? Math.max(...l.steps) : 1;
   return (
     <>
-      <H3>What your twin has learned</H3>
       <Card style={{ marginTop: 0 }}>
         {l ? (
           <>

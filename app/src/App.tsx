@@ -128,6 +128,8 @@ function Shell() {
     scene: async (c) => {
       if (c.to === "start") return (void scenes.start(), ms0 ? "Mod demo." : "Demo mode.");
       if (app.tour === null) return ms0 ? "Mod demo tidak dibuka." : "Demo mode is not open.";
+      if (c.to === "auto") return (void scenes.alone(), ms0 ? "Mod demo." : "Demo mode.");
+      if (c.to === "hold") return (scenes.hold(), ms0 ? "Baik." : "Okay.");
       if (c.to === "end") return (await scenes.finish(), ms0 ? "Demo tamat." : "The demo is finished.");
       const n = typeof c.to === "number" ? c.to : stepTo(app.tour, c.to === "next" ? 1 : -1);
       scenes.go(n);
@@ -136,8 +138,6 @@ function Shell() {
   });
   const listScenes = useCallback(() => app.setGuide(true), [app.setGuide]);
   const bar = useMemo(() => (app.tour === null ? null : <DemoBar scenes={scenes} onList={listScenes} />), [app.tour === null, scenes.go, listScenes]);
-  // NHR: one tap turns the microphone on and the next turns it off; with "stay on" off, a tap opens the conversation
-  const tapMic = () => (!app.settings.voice.stayOn ? hub.setOpen(true) : hub.setLive(!hub.live));
   const { bottom, top } = useSafeAreaInsets();
   const ms = app.settings.lang === "ms";
   // NHR: a tapped answer cuts the question short, like a spoken one
@@ -166,12 +166,9 @@ function Shell() {
               <Mark size={26} ink={p.accent} flag={p.pin} />
               <T weight="700" numberOfLines={1} style={{ flex: 1 }}>{app.round && !app.round.ended ? app.course.pack.name.split(" Golf")[0]! : name === "You" ? "MyCaddy" : `Hello, ${name}`}</T>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={hub.live ? "Turn the microphone off" : app.settings.voice.handsFree ? `Talk to ${app.settings.caddyName}. Hands-free: say ${app.settings.caddyName}` : `Talk to ${app.settings.caddyName}`} onPress={tapMic} style={({ pressed }) => [styles.round, { backgroundColor: pressed ? p.line : hub.live ? p.accent : p.surface2 }]}>
-              <Icon name="mic" size={20} color={hub.live ? p.onAccent : p.ink} width={2.3} />
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Safety centre" onPress={() => setSafety(true)} style={({ pressed }) => [styles.shield, { backgroundColor: pressed ? p.line : p.surface2 }]}>
-              <Icon name="shield" size={19} color={p.ink} width={2.2} />
-              <Text maxFontSizeMultiplier={1.3} style={{ color: p.ink, fontWeight: "700", fontSize: 15 }}>Safety</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Safety centre" onPress={() => setSafety(true)} style={({ pressed }) => [styles.shield, { backgroundColor: pressed ? p.surface2 : "transparent" }]}>
+              <Icon name="shield" size={18} color={p.muted} width={2.2} />
+              <Text maxFontSizeMultiplier={1.3} style={{ color: p.muted, fontWeight: "600", fontSize: 15 }}>Safety</Text>
             </Pressable>
           </View>
           {competition ? <View style={[styles.banner, { backgroundColor: p.ink }]}><Text style={[styles.bannerText, { color: p.bg }]}>{!app.settings.distanceAllowed ? "Competition, scoring only" : app.round?.handicapRound ? "Handicap round, no advice" : "Competition, no advice"}</Text></View> : app.quiet ? <View style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{caddyLabel(app.settings)} is quiet. Safety alerts still sound.</Text></View> : app.tour === null && ((app.demo.on && app.round) || app.settings.demoData) ? <Pressable accessibilityRole="button" accessibilityLabel={`${[app.demo.on && app.round ? "Demo walk, position is simulated" : "", app.settings.demoData ? "demo data, a sample golfer" : ""].filter(Boolean).join(", ")}. Open demo mode.`} hitSlop={8} onPress={() => app.setGuide(true)} style={[styles.banner, { backgroundColor: p.surface2 }]}><Text style={[styles.bannerText, { color: p.ink }]}>{app.demo.assumed !== "no" && app.round ? (app.demo.assumed === "away" ? (ms ? "Jauh dari padang. Bermula di tee, ikut langkah anda" : "Away from the course. You start on the tee, and your steps move you") : ms ? "Belum ada GPS. Bermula di tee" : "No GPS yet. You start on the tee") : [app.demo.on && app.round ? "Demo walk" : "", app.settings.demoData ? "Demo data" : ""].filter(Boolean).join(" and ")}{app.demo.on && app.round ? ", position is simulated" : ", sample golfer"}. Guide</Text></Pressable> : null}
@@ -199,7 +196,7 @@ function Shell() {
       {app.settings.onboarded ? <><Conversation openLog={() => setLog(true)} /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} openMemory={() => setMemory(true)} openName={() => setCalled(true)} closeTop={closeTop} /><MemoryView open={memory} onClose={() => setMemory(false)} onLog={() => { setMemory(false); setLog(true); }} /><LogView open={log} onClose={() => setLog(false)} /><WakeSetup open={called} onClose={() => setCalled(false)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
       {app.settings.onboarded ? <SceneList open={app.guide} onClose={() => app.setGuide(false)} scenes={scenes} /> : null}
       <Modal visible={alertUp} transparent animationType="fade" onRequestClose={app.dismiss}>
-        <View style={styles.center}>
+        <View style={[styles.center, bar ? { paddingBottom: 190 + bottom } : null]}>
           <View accessibilityRole="alert" style={[styles.alert, { backgroundColor: p.surface, borderTopColor: p.danger }]}>
             <T size={24} weight="800" color={p.danger}>{app.alert?.title}</T>
             <T size={18} style={{ marginTop: 8 }}>{app.alert?.text}</T>
@@ -210,10 +207,10 @@ function Shell() {
               </>
             ) : <Button style={{ marginTop: 18 }} title="I understand" onPress={app.dismiss} />}
           </View>
-          {bar ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 74 + bottom }}>{bar}</View> : null}
+          {bar ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 114 + bottom }}>{bar}</View> : null}
         </View>
       </Modal>
-      <Toast bottom={160 + bottom} />
+      <Toast bottom={(bar ? 194 : 130) + bottom} />
     </SafeAreaView>
     {inside ? <RestScreen sheet={safety || voiceSetup || memory || log || called || app.guide || app.tour !== null} /> : null}
     </View>
@@ -223,16 +220,15 @@ function Shell() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 8, gap: 10 },
-  shield: { flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 999, paddingHorizontal: 16, minHeight: 48 },
-  round: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 18, paddingRight: 8, paddingVertical: 2, gap: 6 },
+  shield: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 12, minHeight: 48 },
   banner: { paddingHorizontal: 18, paddingVertical: 8, marginBottom: 8 },
   bannerText: { fontWeight: "700", fontSize: 15 },
   tabs: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 8, paddingBottom: 8, minHeight: 66, gap: 3 },
-  pill: { width: 58, height: 32, alignItems: "center", justifyContent: "center" },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 6, paddingBottom: 6, minHeight: 60, gap: 2 },
+  pill: { width: 56, height: 30, alignItems: "center", justifyContent: "center" },
   // NHR: always drawn and only faded, because Android forgets round corners on a colour that appears later
-  pillBack: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 16 },
+  pillBack: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 15 },
   center: { flex: 1, backgroundColor: "rgba(4,14,11,0.6)", justifyContent: "center", padding: 18 },
   alert: { borderRadius: 24, padding: 24, borderTopWidth: 10 },
 });
