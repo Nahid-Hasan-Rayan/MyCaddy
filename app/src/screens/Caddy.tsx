@@ -15,7 +15,7 @@ import { useVoiceHub } from "../voiceHub";
 const LABEL: Record<string, string> = { club_advice: "club", layup: "lay up", distance: "distance", pace: "reminder", routine: "routine", tee_insight: "insight", safety_alert: "safety", scoring: "note", request: "you" };
 
 // NHR: things to say when nothing has been said yet; each one works without a round
-const STARTERS = ["What can you do?", "What happens if I lose my ball?", "What should I work on?", "Open the shot lab"];
+const STARTERS = ["Introduce yourself", "Explain the app", "How do I break 90?", "What happens if I lose my ball?", "What should I work on?"];
 
 // NHR: caddy screen
 export function Caddy() {

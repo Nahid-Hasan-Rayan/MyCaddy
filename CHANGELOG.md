@@ -2,6 +2,22 @@
 
 MyCaddy, by Nahid Hasan Rayan. Newest first.
 
+## v0.26.0: a caddy that knows its game
+
+**It can present itself**
+- "Introduce yourself", "explain the app", "what makes it unique", "why is it reliable", "how were you built" and "what can't you do" have proper answers, in English and Malay. "Tell me more" and "yes" go on with the next part. The first and the last scene of the demo use them.
+
+**It knows more golf**
+- 93 new answers, matched by the words of the question before anything is guessed: how to start, breaking 100, 90 and 80, draw, fade, spin, low and high shots, every kind of club, handicap sums, strokes gained, launch numbers, etiquette, the majors, the tours and the Ryder Cup. Of 135 common golf questions tried on the version before, about a third went to a wrong page, a wrong answer or a strange "did you mean".
+- Advice among them stays behind the Rules gate in Competition.
+
+**Heard on a real phone on 27 December, and put right**
+- "Tell me about the app" gave a rule about distance devices. "Tell me the time" and "check the time" were not understood. "Lap shot", "two short lab" and "triad option" open the Shot Lab. "Why driver" is the question why. "I am not playing now" no longer reads out the score.
+
+**The repository**
+- The full README is back, with the swinging golfer on top, and with the browser version and the self-running demo added.
+- The website is published with current versions of the Pages actions. The old ones could no longer hand over the finished site.
+
 ## v0.25.0: calm
 
 A recording of the whole demo on the Galaxy M62 was gone through second by second. Six layers were stacked on the hole screen, and the map had a fifth of it.

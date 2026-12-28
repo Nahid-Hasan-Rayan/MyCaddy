@@ -1,6 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // linesMs.ts: everything the caddy may need to say in Malay, read from the source, for speakMs.py to record; run: npx tsx tools/voice/linesMs.ts lines-ms.json
 import { readFileSync, writeFileSync } from "node:fs";
+import { STORY } from "../../app/src/core/about";
 import { KNOW_MS } from "../../app/src/brain/knowledgeMs";
 import { pieceKey, spokenText } from "../../app/src/core/voicePack";
 import { PEOPLE } from "./names";
@@ -47,6 +48,7 @@ for (const a of Object.values(KNOW_MS)) {
   for (const s of a.match(/[^.!?]+[.!?]+/g) ?? []) add(s);
 }
 // NHR: clubs, units and the short words that join numbers
+for (const p of STORY) for (const s of p.ms.match(/[^.!?]+[.!?]+/g) ?? []) add(s.trim());
 for (const x of ["Mod demo.", "Seorang pemain mahu sertai kumpulan anda. Benarkan?", "Skrin dihidupkan.", "Skrin digelapkan.", "Mod demo tidak dibuka.", "Demo tamat.", "driver", "kayu tiga", "kayu lima", "hybrid", "besi empat", "besi lima", "besi enam", "besi tujuh", "besi lapan", "besi sembilan", "pitching wedge", "gap wedge", "sand wedge", "lob wedge", "putter", "meter", "ela", "peratus", "perpuluhan", "ribu", "ratus", "darjah", "minit", "jam", "lubang", "par", "Selebihnya ada di skrin anda.", "Jawapannya ada di skrin anda.", "Satu pukulan pada satu masa.", "Bukit Jalil", "KLGCC West"]) add(x);
 for (const w of [...words, ...PEOPLE]) add(w);
 
