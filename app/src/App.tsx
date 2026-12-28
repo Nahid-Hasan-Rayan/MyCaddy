@@ -9,6 +9,7 @@ import { composePorts } from "./compose";
 import { Button, KeyboardRoom, OnShow, SheetFoot, T, ThemeProvider, Toast, ToastCtx, useLook } from "./ui/kit";
 import { Icon, Mark } from "./ui/icons";
 import { useOnTop } from "./ui/onTop";
+import { STORY } from "./core/about";
 import { darkScreen, wakeScreen } from "./ui/rest";
 import { MotionProvider } from "./ui/motion";
 import { RestScreen, touched } from "./screens/RestScreen";
@@ -125,6 +126,7 @@ function Shell() {
       wakeScreen();
       return ms0 ? "Skrin dihidupkan." : "The screen is on.";
     },
+    story: (c) => { const s = STORY.find((x) => x.id === c.id)!; return (ms0 ? s.ms : s.en).replaceAll("Mango", app.settings.caddyName); },
     scene: async (c) => {
       if (c.to === "start") return (void scenes.start(), ms0 ? "Mod demo." : "Demo mode.");
       if (app.tour === null) return ms0 ? "Mod demo tidak dibuka." : "Demo mode is not open.";

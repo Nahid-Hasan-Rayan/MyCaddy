@@ -7,6 +7,8 @@ import { BANTER_LINES } from "../../app/src/core/banter";
 import { OFTEN } from "../../app/src/core/askedOften";
 import { ASKED } from "../../app/src/core/soundalike";
 import { ON_SCREEN, pieceKey, spokenText } from "../../app/src/core/voicePack";
+import { STORY } from "../../app/src/core/about";
+import { KNOWN } from "../../app/src/core/golfPro";
 import { PEOPLE } from "./names";
 import { SCENES } from "../../app/src/core/tour";
 
@@ -18,7 +20,7 @@ for (const e of Object.values(ENTRIES)) add(e.answer);
 for (const id of [...Object.keys(ENTRIES).map((k) => `k:${k}`), ...Object.keys(ASKS).map((k) => `r:${k}`)]) add(`${offer(id)}?`);
 
 // NHR: humour and general knowledge; a reply of several sentences is kept whole and in parts
-for (const x of [...BANTER_LINES, ...WORLD_LINES]) add(x);
+for (const x of [...BANTER_LINES, ...WORLD_LINES, ...KNOWN.map((k) => k[2]), ...STORY.map((s) => s.en)]) add(x);
 for (const x of ["I'm back, and I'm listening.", "I keep missing you. Say \"refresh\", and I'll restart my ears.", "Press on it firmly with something clean, and keep pressing.", "If it doesn't stop in ten minutes, or you feel faint, call 999.", "Stop there, and don't swing through pain.", "Rest it and cool it.", "If you can't move it, can't stand on it, or it looks out of shape, get help or call 999.", "Good morning.", "Good afternoon.", "Good evening.", "Ask \"how far\", tell me your score, or just talk.", "Sorry about that. Try asking it another way.", "That's nearly all I have.", "I work in English and Malay.", "Keep the good ones for the holes with no water.", "One day. Christmas is tomorrow.", "I count strokes for a living, so I have to be strict.", "One extra day for golf.", "It's the capital.", "I counted them one by one:", "There's no ordinary number for that. Mathematicians call it i, the imaginary one. Like my best round.", ...["Konnichiwa", "Bonjour", "Hola", "Namaste", "Ni hao", "Annyeong haseyo", "Marhaba", "Hallo", "Ciao"].map((h) => `${h}.`)]) add(x);
 for (const x of [...ASKED, ...OFTEN]) add(`Did you say, ${x}?`);
 

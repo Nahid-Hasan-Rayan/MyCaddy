@@ -37,9 +37,9 @@ jobs:
           npm ci
           node -e 'const f="app.json",a=JSON.parse(require("fs").readFileSync(f,"utf8"));a.expo.experiments={...a.expo.experiments,baseUrl:"/MyCaddy/app"};require("fs").writeFileSync(f,JSON.stringify(a))'
           npx expo export --platform web --output-dir ../docs/site/app
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

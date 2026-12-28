@@ -26,7 +26,7 @@ export interface Scene {
 
 // NHR: the scenes in order
 export const SCENES: readonly Scene[] = [
-  { id: "start", part: "On the course", title: "A round in progress", show: "Bukit Jalil, hole 1. Nine holes are already on the card. The position is simulated, and everything else is the real app.", tab: "play", view: "hole", hole: 1, act: "still", ask: "where am I", command: { do: "where" }, button: "Where am I?" },
+  { id: "start", part: "On the course", title: "Meet Mango", show: "Bukit Jalil, hole 1. Nine holes are already on the card. The position is simulated, and everything else is the real app.", tab: "play", view: "hole", hole: 1, act: "still", ask: "introduce yourself", command: { do: "story", id: "intro" }, button: "Introduce yourself" },
   { id: "walk", title: "Distances that admit doubt", show: "We are walking to the green. The number falls with every step, and the plus or minus says how sure it is.", tab: "play", view: "hole", hole: 1, act: "walk", ask: "how far", command: { do: "distance" }, button: "How far?" },
   { id: "pin", title: "A precise position", show: "One tap throws the old readings away and takes fresh ones. The circle on the map shrinks as they agree.", tab: "play", view: "hole", hole: 1, act: "pinpoint", ask: "refresh the GPS", command: { do: "pinpoint" }, button: "Do it again" },
   { id: "club", title: "The caddy's call", show: "It tries every club and aim on the real map and picks the one that costs the fewest strokes. Then ask why.", tab: "play", view: "hole", hole: 1, act: "still", ask: "what club, and then: why", command: { do: "club" }, button: "What club?" },
@@ -41,7 +41,7 @@ export const SCENES: readonly Scene[] = [
   { id: "lobby", part: "Playing together", title: "The lobby", show: "Groups that are out, and groups looking for a player. Open your own, and golfers ask to join within seconds.", tab: "play", view: "hole", hole: 1, act: "lobby", ask: "is any group looking for a player" },
   { id: "leaders", title: "Leaders and tokens", show: "Everyone's card on every phone, with the lead and the tokens worked out as scores arrive.", tab: "play", view: "scorecard", hole: 1, act: "board", ask: "who is winning", command: { do: "leaders" }, button: "Who is winning?" },
   { id: "rules", part: "Fair play", title: "Inside the Rules", show: "Competition is on. Ask for a club and it refuses, because Rule 4.3a allows distances and no advice.", tab: "play", view: "hole", hole: 1, act: "competition", ask: "what club", command: { do: "club" }, button: "What club?" },
-  { id: "end", title: "That was MyCaddy", show: "Finish, and your own round, history and settings come back as they were.", tab: "play", view: "hole", hole: 1, act: "still" },
+  { id: "end", title: "That was MyCaddy", show: "Finish, and your own round, history and settings come back as they were.", tab: "play", view: "hole", hole: 1, act: "still", ask: "what makes this app different", command: { do: "story", id: "different" }, button: "What makes it different?" },
 ];
 
 // NHR: the next scene in a direction, never past either end

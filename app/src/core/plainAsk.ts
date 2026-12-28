@@ -71,6 +71,25 @@ const SAME_WORDS: Partial<Record<Pending["kind"], RegExp>> = {
 // NHR: true when the golfer says yes in the words of the question itself
 export const yesInItsWords = (t: string, p: Pending | null): boolean => !!p && !!SAME_WORDS[p.kind]?.test(t);
 
+// NHR: things said on a real phone on 27 December 2026 that mean a plainer request: the time, reading aloud, the lab, a club question
+const MEANT: [RegExp, string][] = [
+  [/^(?:(?:can you|please|now|just|ok|okay) )*(?:(?:tell|say|give|show|check|read|get)(?: (?:me|us))? )?(?:what )?(?:the |is the )?(?:current )?time(?: (?:it is|is it|now|please|right now))*$/, "what is the time"],
+  [/^(?:(?:can you|please|now) )*(?:read|say)(?: (?:it|that|this))(?: (?:out|out loud|aloud|loud|again|to me|please))+$/, "say that again"],
+  [/^(?:go )?(?:clothes|clothe|closed|cloth)$/, "close"],
+  [/^(?:go|please go|now) ((?:turn|switch) (?:on|off) the (?:screen|scream))$/, "$1"],
+  [/^(?:the |all |our |whole |my )*conversations?(?: (?:we had|all of it|history|so far|please))*$/, "remember our conversation"],
+  [/^(?:i am|i m|i keep|i keep on) slicing(?: (?:the ball|it|again|everything))*$/, "how do i stop slicing"],
+  [/^(?:i am|i m|my ball is|it s|it is) (?:stuck )?in (?:the|a) (?:greenside )?(?:bunker|sand)(?: (?:what (?:do|should) i do|help|now))*$/, "how do i get out of a bunker"],
+  [/^(?:(?:why|y|whydriver|wy)(?: (?:the|that|this|a))? ?(?:driver|hybrid|wedge|putter|club|(?:\d|three|four|five|six|seven|eight|nine)[ -]?(?:iron|wood))?|club and why|and why)$/, "why"],
+  [/^(?:(?:open|show|go|take|see|start|play|try|give|let|or|two|to|me|us|the|a|my|auto|now|please|mango|i want|want) )*(?:(?:shot|shots|short|shoot|shirt|shop|show|lab|lap|love|lapse|sort) (?:lab|lap|labs|love|laugh|live|shot|shots|short|laps)|(?:triad|try it|tried) (?:option|page|tab|part|button))$/, "open the shot lab"],
+  [/^(?:start|begin|change|charge) (?:the|a|my) (?:match|game)(?: (?:first|now|please))*$/, "start a round"],
+];
+// NHR: the plainer request, or null when the words are already plain
+export const plainerWords = (t: string): string | null => {
+  for (const [re, to] of MEANT) if (re.test(t)) { const x = t.replace(re, to); return x === t ? null : x; }
+  return null;
+};
+
 // NHR: "stop" is often written as "top"; alone, it is never about the swing
 export const isStopMisheard = (t: string): boolean => /^(?:top|stob|stub|stopp)$/.test(t);
 
@@ -110,6 +129,8 @@ export function plainAsk(t: string, c: { lang: Lang; pending: Pending | null; in
   }
   if (t !== "par" && /\b(?:par|pa|pah|pars)\b/.test(t) && PAR.test(t)) return { say: ms ? "Par ialah bilangan pukulan yang dijangka untuk satu lubang. Kurang satu ialah birdie, lebih satu ialah bogey." : "Par is the number of strokes a very good player should need. One less is a birdie, one more is a bogey.", gate: "small_talk" };
   if (NAHID.test(t) && !c.pending) return { say: ms ? "Nahid Hasan Rayan yang membina saya. Dia belajar kejuruteraan perisian di UTM Kuala Lumpur." : "Nahid Hasan Rayan made me. He studies software engineering at UTM Kuala Lumpur, and he taught me to say when I'm not sure. I'm biased, so ask his professor.", gate: "small_talk" };
+  if (!c.pending && /^(?:but )?(?:i am|i m|we are|we re) not playing(?: (?:now|yet|today|right now|at the moment|golf))*$/.test(t)) return { say: ms ? 'Tiada masalah. Tanya apa sahaja tentang golf, atau kata "buka makmal pukulan".' : 'No problem. Ask me anything about golf, or say "open the shot lab".', gate: "small_talk" };
+  if (!c.pending && /^(?:\d{1,3}|(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|and) ?)+) (?:meters?|metres?|yards?)$/.test(t)) return { say: ms ? 'Itu satu jarak. Kata "kayu apa", dan saya pilih dari tempat anda berdiri.' : 'That sounds like a distance. Say "what club", and I\'ll choose one from where you stand.', gate: "small_talk" };
   if (MAKER.test(t)) return { say: ms ? "Nahid Hasan Rayan yang membina saya di Kuala Lumpur." : "Nahid Hasan Rayan built me in Kuala Lumpur.", gate: "small_talk" };
   if (/^(?:talk|talking|speak|say something)(?: (?:to me|mango|now))*$/.test(t)) return { say: ms ? "Saya dengar. Apa yang anda perlukan?" : "I'm listening. What do you need?", gate: "small_talk" };
   // NHR: "one" by itself is far more often the start of something than a hole in one

@@ -1,7 +1,9 @@
 // NHR - Nahid Hasan Rayan
 // dialog.ts: a short spoken conversation with the caddy; turns words into one command and remembers context
-import { isRequest, isStopMisheard, sameInEnglish, plainAsk, yesInItsWords } from "./plainAsk";
+import { isRequest, isStopMisheard, plainerWords, sameInEnglish, plainAsk, yesInItsWords } from "./plainAsk";
 import { skyAnswer } from "./sky";
+import { storyFor, type Part } from "./about";
+import { proAnswer } from "./golfPro";
 import { hearClub, joinWhom, onlyClub } from "./hearClub";
 import { sceneAsk, type SceneTo } from "./sceneAsk";
 import { banter, CHANGED, DONT_KNOW, FUN, impossible, JOKES, NOT_CAUGHT, otherTongue, phoneJob, QUIZ, RIDDLES } from "./banter";
@@ -44,6 +46,8 @@ export type Command =
   | { do: "pinpoint" }
   // NHR: the guided demo by voice
   | { do: "scene"; to: SceneTo }
+  // NHR: one part of the story of the app, told in the demo by a tap
+  | { do: "story"; id: Part["id"] }
   // NHR: the simulated shot on the screen: hit, or watched once more
   | { do: "shot" }
   // NHR: the dark resting screen, on or off
@@ -200,6 +204,8 @@ export interface DialogState {
   asked?: string[];
   told?: { joke: number; riddle: number; quiz: number; fun: number; last: "joke" | "fun" | "riddle" | "quiz" | null };
   missed?: number;
+  // NHR: the part of the story of the app that was told last, and the turn it was told in, for "tell me more"
+  story?: { id: Part["id"]; at: number } | null;
   // NHR: the last answer that was not about golf, so "times two", "and Germany?" and "are you sure" can follow it
   wit?: { num?: number; capital?: boolean } | null;
   // NHR: the last score stored by voice and what was on the card before it, for "undo" and "no, five"
@@ -668,6 +674,17 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
     // NHR: golf questions in Malay have their own answers
     const known = c.lang === "ms" && (!state.pending || state.pending.kind === "teach" || /^(?:apa|bila|macam mana|kenapa|berapa|boleh|siapa|patut)\b/.test(tidy(bare))) ? knowMs(tidy(bare)) : null;
     if (known && !own) return { state: { ...state, turns: state.turns + 1, asked: [...(state.asked ?? []), bare].slice(-6), pending: null, wit: null, lastSaid: known.answer }, say: known.answer, gate: isAdvice(known.topic as Topic) ? "golf_note" : "small_talk", expect: "any" };
+    // NHR: a plainer way to say the same, then the story of the app, then golf questions known by their words
+    const easier = state.pending ? null : plainerWords(tidy(bare));
+    if (easier) return turn(state, easier, c);
+    const free = !state.pending || !["confirm_teach", "riddle", "knock", "teach"].includes(state.pending.kind) && isQuestion(tidy(bare));
+    const part = free || state.pending?.kind === "teach" ? storyFor(tidy(bare), !state.pending && state.story?.at === state.turns ? state.story.id : null) : null;
+    if (part) {
+      const say = (c.lang === "ms" ? part.ms : part.en).replaceAll("Mango", c.caddyName);
+      return { state: { ...state, turns: state.turns + 1, asked: [...(state.asked ?? []), bare].slice(-6), pending: null, wit: null, guess: null, lastSaid: say, story: { id: part.id, at: state.turns + 1 } }, say, gate: "small_talk", expect: "any" };
+    }
+    const pro = c.lang === "en" && (free || state.pending?.kind === "teach") && !(c.memory?.taught.length && taughtFor(c.memory, bare, brain())) ? proAnswer(tidy(bare)) ?? proAnswer(tidy(plain)) : null;
+    if (pro) return { state: { ...state, turns: state.turns + 1, asked: [...(state.asked ?? []), bare].slice(-6), pending: null, wit: null, guess: null, lastSaid: pro.answer }, say: pro.answer, gate: isAdvice(pro.topic) ? "golf_note" : "small_talk", expect: "any" };
     const x = own ? null : plainAsk(tidy(bare), { lang: c.lang, pending: state.pending, inRound: c.inRound, par: c.par, hole: c.hole }) ?? (tidy(plain) !== tidy(bare) ? plainAsk(tidy(plain), { lang: c.lang, pending: state.pending, inRound: c.inRound, par: c.par, hole: c.hole }) : null);
     if (x) {
       const st = { ...state, turns: state.turns + 1, asked: [...(state.asked ?? []), bare].slice(-6), wit: null };
