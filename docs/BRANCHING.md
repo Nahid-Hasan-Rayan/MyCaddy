@@ -4,7 +4,7 @@
 - Work on short branches named `p1/engine-hazards`, `p2/relay-resume` and so on.
 - Open a pull request into `main` even when working alone. CI runs typecheck and tests.
 - Merge only when CI is green. Use squash merge so `main` has one commit per feature.
-- Tag each phase when its zip is made: `p1`, `p2`, ...
+- Tag a version after its merge, never before.
 
 GitHub setup (Settings, Rules, New branch ruleset):
 

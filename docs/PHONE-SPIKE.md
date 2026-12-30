@@ -11,7 +11,7 @@ Purpose: find out what really works on the M62 before more is built on it. The s
 | 5 | How accurate is the GPS? | Distance error over a measured line: 90% within 5 m (a target, report the real number) |
 | 6 | Does the app keep working offline? | A round in airplane mode works and the relay `/health` shows no new connection |
 
-Later, once the app runs: 20 kill-and-restart trials (`docs/evidence/KILL-RESTART-LOG.md`) and the one-hour battery run (`docs/evidence/BATTERY.md`).
+Later, once the app runs: 20 kill-and-restart trials and the one-hour battery run (`docs/evidence/BATTERY.md`).
 
 ## A. Prepare the phone
 
@@ -23,15 +23,11 @@ Later, once the app runs: 20 kill-and-restart trials (`docs/evidence/KILL-RESTAR
 
 1. Open `https://mycaddy-relay.onrender.com/health` in the phone's browser on WiFi. Wait up to a minute if it was asleep.
 2. Turn WiFi off and repeat on mobile data.
-3. Note `lobbies` and `connections`. You will compare them later.
+3. Note `lobbies` and `connections`. They are compared again in part D.
 
 ## C. Question 2: build and install the APK
 
-Use whichever route Account A's `SHIP-P5A-APP.md` gives. Send me that file if you are not sure, and I will write exact steps for it. The routes are:
-
-- GitHub Actions: its `android-apk` workflow builds an APK that you download from the run page. No Android tools on the laptop. The workflow has never been run, so expect fixes.
-- A cloud build service, if the workflow fails.
-- A local build with Android Studio, which is the heaviest.
+The `android-apk` workflow builds the APK on GitHub, so the laptop needs no Android tools. If it ever fails, Android Studio can build the same app locally.
 
 Install without a cable: copy the APK to the phone, open it, allow "install unknown apps" for that app when asked. Install with a cable: install Android platform-tools, plug in the phone, accept the prompt on the phone, check that `adb devices` lists it, then `adb install app.apk`. Use the cable when you need logs: `adb logcat`.
 
@@ -80,4 +76,4 @@ Absolute position error (`gps.ts readings.csv`, columns `point,true_lat,true_lng
 | 5 | | | |
 | 6 | | | |
 
-Send me the table and any error text. A failed row is a useful result: it tells us what to change before the app is built further.
+A failed row is a useful result: it shows what I have to change before I build further.

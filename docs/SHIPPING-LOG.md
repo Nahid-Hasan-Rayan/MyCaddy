@@ -134,7 +134,6 @@ e5470e8 (main) Merge pull request #9 from Nahid-Hasan-Rayan/p5/hardening-patch
 | Delete `MyCaddy-NHR` | Repository settings |
 | Branch coverage margin | 85.18% against a gate of 85%, so one untested branch can fail CI. Add tests with the next change |
 | Phone spike | `docs/PHONE-SPIKE.md` |
-| Account A's app | Unzip into a separate folder, copy only `app/` and reviewed files onto a branch, tag `app-v0.7.0` |
 | KLGCC West | Hand mapping of greens, tees, hole lines and bunkers (3 to 4 hours) before the pack builder is useful |
 | Vercel and OpenRouter | When the AI proxy phase starts |
 

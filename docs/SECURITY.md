@@ -7,7 +7,7 @@ No app can promise that nobody will ever break it. This page says what MyCaddy d
 | Attack | What stops it | How it is checked | What is left |
 |---|---|---|---|
 | Read the data from a copied or lost phone | SQLCipher database, key in the phone's keystore, no phone backups | `security.test.ts`, P0 spike | An unlocked phone in someone's hand |
-| A fake update signed with the public Android debug key | The project's own signing key, once `tools/signing-key.ps1` has been run | The build prints who signed the APK | **Until that script is run, releases carry the public debug key** |
+| A fake update signed with the public Android debug key | My own signing key, once `tools/signing-key.ps1` has been run | The build prints who signed the APK | **Until that script is run, releases carry the public debug key** |
 | Listen to the network | TLS only, one network adapter, two read-only hosts, no cookies | `security.test.ts` | The services see the request itself |
 | Join a group uninvited | Random six-character code, ten tries a minute, twelve hours, and the organiser's yes for every player | Relay tests | A person the organiser lets in |
 | Take over a group | Organiser token made with a server secret, compared in constant time | Relay tests | A leaked server secret |

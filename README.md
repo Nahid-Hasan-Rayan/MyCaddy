@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-907%20passing-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-908%20passing-0a5a45">
   <img alt="Mutation score" src="https://img.shields.io/badge/mutation-207%2F207-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
@@ -210,7 +210,7 @@ flowchart LR
 | Tee insight | yes | yes | no | yes | **no** | no |
 | Safety alert, scoring | yes | yes | yes | yes | yes | yes |
 
-Never used in any mode: elevation, slope, "plays like" distances, measured wind, heart rate or any body data. The readings of Rule 4.3a and Model Local Rule G-5 are the project's own and are awaiting confirmation by a referee.
+Never used in any mode: elevation, slope, "plays like" distances, measured wind, heart rate or any body data. The readings of Rule 4.3a and Model Local Rule G-5 are my own and are awaiting confirmation by a referee.
 
 ### 2. The give-or-take
 
@@ -380,7 +380,7 @@ To walk it yourself, switch on the **demo walk** instead: with $L$ the hole leng
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 907 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 908 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never stores a doubtful score, or replaces one, without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts`, `app/test/golfAsk.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
@@ -430,7 +430,7 @@ Requires Node 22.
 npm ci                                        # engine, contracts, relay, tools
 npm run typecheck
 npm test                                      # 344 engine, relay, contract and tool tests
-npx vitest run --config vitest.app.config.ts  # 563 app tests, including the live relay e2e
+npx vitest run --config vitest.app.config.ts  # 564 app tests, including the live relay e2e
 npm run quality:mutate                        # mutation score
 npm run site:build                            # rebuild the simulation pages from engine/src
 npm run relay:sim                             # four simulated phones against a local relay
@@ -469,7 +469,7 @@ npx expo start --web                          # browser preview with the demo wa
 ## Limits and open questions
 
 - **Field accuracy is unproven.** The software can be correct and still show a poor distance if the phone or the map is wrong. A tape-measured walk is the next step.
-- **Rules readings are our own.** Rule 4.3a and Local Rule G-5 readings need a referee or the Malaysian Golf Association.
+- **The Rules readings are my own.** Rule 4.3a and Local Rule G-5 readings need a referee or the Malaysian Golf Association.
 - **One phone model.** Tested on a Galaxy M62 with Android 13. iPhone is a design target only.
 - **Simulated learning results.** The twin, learner and drift figures come from simulated golfers with stated assumptions.
 - **Course data.** The map and the scorecard differ on holes 1, 14 and 17. Hazards were traced from imagery.

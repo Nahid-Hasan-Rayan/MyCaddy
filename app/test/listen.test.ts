@@ -1,7 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // listen.test.ts: choosing a spoken score from the recogniser's guesses
 import { describe, it, expect } from "vitest";
-import { bestParse, hints, whyText } from "../src/core/listen";
+import { barShows, bestParse, hints, whyText } from "../src/core/listen";
 import type { Player } from "../src/core/round";
 
 const players: Player[] = [
@@ -35,5 +35,13 @@ describe("spoken scores", () => {
 
   it("@C5 every refusal says typing still works", () => {
     for (const w of ["no_permission", "no_offline_pack", "no_service", "network"]) expect(whyText(w)).toMatch(/type/i);
+  });
+});
+
+describe("the bar in a copy without a microphone", () => {
+  it("[M10] says nothing about a broken voice in the browser, and can still stop the caddy", () => {
+    expect(barShows(false, false)).toBe(false);
+    expect(barShows(false, true)).toBe(true);
+    expect(barShows(true, false)).toBe(true);
   });
 });

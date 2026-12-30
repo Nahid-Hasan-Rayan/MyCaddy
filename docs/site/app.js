@@ -301,7 +301,7 @@
       const c = COL();
       const space = +$("w-space").value;
       const scale = space ? len / space : 1;
-      const on = Math.min(len + 20, steps * STRIDE * scale);
+      const on = Math.min(len, steps * STRIDE * scale);
       const me = at(on);
       const pts = { line: L.map(fwd), green: hole.green.map(fwd), hz: hole.hazards.map((z) => ({ t: z.type, p: z.polygon.map(fwd) })) };
       const all = [...pts.line, ...pts.green];
@@ -332,11 +332,15 @@
       $("w-on").textContent = `${fmt(on)} m`;
       $("w-scale").textContent = `${fmt(STRIDE * scale)} m`;
     };
-    $("w-step").addEventListener("click", () => { steps++; draw(); });
+    // NHR: the walk ends at the green, and so do the steps
+    const there = () => { const space = +$("w-space").value; return steps * STRIDE * (space ? len / space : 1) >= len; };
+    const step = () => { if (!there()) { steps++; draw(); } };
+    const rest = () => { clearInterval(auto); auto = null; $("w-auto").textContent = "Auto walk"; };
+    $("w-step").addEventListener("click", step);
     $("w-back").addEventListener("click", () => { steps = Math.max(0, steps - 1); draw(); });
     $("w-reset").addEventListener("click", () => { steps = 0; draw(); });
     $("w-space").addEventListener("change", () => { steps = 0; draw(); });
-    $("w-auto").addEventListener("click", () => { if (auto) { clearInterval(auto); auto = null; $("w-auto").textContent = "Auto walk"; } else { auto = setInterval(() => { steps++; draw(); }, 700); $("w-auto").textContent = "Stop"; } });
+    $("w-auto").addEventListener("click", () => { if (auto) rest(); else { if (there()) steps = 0; auto = setInterval(() => { step(); if (there()) rest(); }, 700); $("w-auto").textContent = "Stop"; } });
     draw();
   })();
 
