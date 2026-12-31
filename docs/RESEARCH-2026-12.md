@@ -33,7 +33,7 @@ Author: Nahid Hasan Rayan (NHR). Re-check every source before citing it in a gra
 
 ## 4. Google Play readiness
 
-- Data safety form: no data collected by the developer in a solo round; name and score events shared only in a group round, in memory, deleted within 24 hours.
+- Data safety form: I collect no data in a solo round; name and score events shared only in a group round, in memory, deleted within 24 hours.
 - Account deletion policy applies only if accounts exist. MyCaddy has none; Delete everything removes all local data and the key.
 
 ## 5. Next upgrades, ranked by value for effort

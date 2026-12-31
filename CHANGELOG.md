@@ -2,6 +2,11 @@
 
 MyCaddy, by Nahid Hasan Rayan. Newest first.
 
+## Website, 30 December 2026
+
+- The browser app no longer says that voice is not working. It has no microphone.
+- The demo walk stops at the green, and the page fits narrow phones.
+
 ## v0.26.0: a caddy that knows its game
 
 **It can present itself**

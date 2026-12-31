@@ -9,7 +9,7 @@ import { useVoiceHub, useVoiceStatus } from "../voiceHub";
 import { Icon } from "../ui/icons";
 import { Orb } from "../ui/motion";
 import { caddyLabel } from "../core/settings";
-import { whyText } from "../core/listen";
+import { barShows, whyText } from "../core/listen";
 import { Button, Small, T, useLook } from "../ui/kit";
 
 // NHR: always on show while the microphone is open, so nobody nearby is listened to without a sign
@@ -40,8 +40,9 @@ export function MicBar({ onTeach }: { onTeach: () => void }) {
       </Pressable>
     );
   }
+  // NHR: a copy without ears, such as the one in the browser, has no microphone to show or to mend
+  if (!barShows(!!app.mic, talking)) return null;
   if (!hub.live && !v.handsFree) {
-    if (!app.mic) return null;
     // NHR: off, the bar stays where it is, so there is one place to look for the microphone on every page
     if (v.wakeAsked) return (
       <Pressable accessibilityRole="button" accessibilityLabel={`Talk to ${app.settings.caddyName}`} onPress={() => (v.stayOn ? hub.setLive(true) : hub.setOpen(true))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 6, marginHorizontal: 10, marginBottom: 6, minHeight: 48, borderRadius: 24, backgroundColor: p.surface2, opacity: pressed ? 0.7 : 1 })}>
