@@ -27,6 +27,8 @@ export interface Now {
   talking: boolean;
   busy: boolean;
   ready: boolean;
+  // NHR: a listener for words is really open; the sound alone does not prove it, because thunder is listened for in the same sound
+  open?: boolean;
 }
 // NHR: what it does about it
 export interface Acts {
@@ -59,7 +61,7 @@ export class Keeper {
       return "ok";
     }
     this.from ||= now;
-    if (heardAt > this.from) {
+    if (heardAt > this.from && s.open !== false) {
       this.from = heardAt;
       this.tries = 0;
       deafNow.set(false);

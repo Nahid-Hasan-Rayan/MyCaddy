@@ -10,7 +10,7 @@ export type Plain = { command: Command } | { say: string; gate?: "golf_note" | "
 const NINES = "(?:9 ?9 ?9|1 ?1 ?2|triple (?:nine|9)|(?:nine|9)(?: (?:nine|9)){2}|double (?:nine|9) (?:nine|9)|one one two|one double two)";
 const PEOPLE = "(?:somebody|someone|anybody|anyone|people|help|a doctor|the doctor|doctor|the police|police|the hospital|hospital|the clubhouse|emergency|bomba)";
 // NHR: a call for help in any of the ways it comes out; a wrong guess only opens the emergency page
-const HELP = new RegExp(`^(?:please |can you |could you |quick |quickly |now |i need to |we need to )*(?:call|called|calls|calling|dial|dialled|ring|phone|cold|hubungi|panggil) (?:for )?(?:${NINES}|${PEOPLE})(?: (?:now|know|no|please|quick|quickly|for me|for help|right now))*$|^${NINES}(?: (?:now|please))*$`);
+const HELP = new RegExp(`^(?:please |can you |could you |quick |quickly |now |i need to |we need to )*(?:call|called|calls|calling|dial|dialled|ring|phone|cold|hubungi|panggil) (?:for )?(?:${NINES}|${PEOPLE}|(?:triple|tripple|treble|cripple|people|ripple|try pull) [a-z]+)(?: (?:now|know|no|please|quick|quickly|for me|for help|right now))*$|^${NINES}(?: (?:now|please))*$`);
 // NHR: a plain "nine" in a score is "nine", never three of them
 const ILL = /\b(?:i|we|he|she|my friend|my partner) (?:do not|don t|dont|did not|didn t|does not|doesn t|am not|m not|is not|isn t|not) (?:really |quite |very )?(?:feel(?:ing)?|felt) (?:so |too |very |that |really )?(?:good|well|great|ok|okay|fine|right|alright|myself)$|\bi (?:am|m|feel) (?:really |very |so |a bit |quite )?(?:unwell|not well(?= *$| and| today| now| at all)|too hot|overheated|light ?headed|going to faint|about to faint)\b|\bi feel (?:very |really |so )?hot and \w+$|\btak (?:sedap badan|berapa sihat)\b/;
 const SINCE = /\bhow long (?:has it been|have (?:i|we) (?:been )?play(?:ed|ing)|have (?:i|we) been (?:out|here|going)|(?:am i|are we) playing|is (?:this|the|my) round|did (?:i|we) play)\b|^(?:it s been |time |how long |the time )?since (?:i|we) (?:have )?(?:started|start|began|begin|teed off)(?: (?:playing|play|the round|this round|golf))?$|\b(?:when|what time) did (?:i|we|this round|the round) (?:start|begin|tee off)\b|^berapa lama (?:saya|kami|kita) (?:sudah |dah )?(?:main|bermain)$/;
@@ -39,9 +39,13 @@ const PLACES: [RegExp, Command][] = [
   [/^(?:tees|tee page|tees page|tee choice)$/, { do: "go", tab: "improve", view: "tees" }],
   [/^(?:caddy|caddie|mango|chat|the chat)$/, { do: "go", tab: "caddy" }],
 ];
+// NHR: the same request as a real phone wrote it: "darn on the screen", "dine on the screen", or only "turn on the"
+const SCREEN_HEARD = /^(?:(?:please|now|mango) )*(?:(?:turned|turning|torn|tan|darn|diarn|diam|dine|done|down|dawn|don|town|turn|then|term) (?:on|down|the)(?: (?:the|my))?(?: (?:screen|screens|scream|stream|display))?|turn)$/;
+// NHR: "birdie" and "bogey" are often written with the same word, so both are explained
+export const EITHER = /^(?:what (?:is|s|does)|tell me what|explain|define|meaning of)(?: (?:is|a|an|the))* ?(?:body|bardy|birdy|burdy|purdy|buddy|bertie|birthday|bird|bardie)(?: (?:is|mean|means|in golf))*$/;
 const GO = /^(?:(?:please|can you|now|ok|okay) )*(?:(?:go|open|show|take|switch|move|bring)(?: (?:me|back|up|to|the|my|please))* )?(?:the |my )?(.+?)(?: (?:page|tab|screen|please|now))*$/;
 const SHOT = /^(?:(?:please|can you|now|ok|okay) )*(?:(?:hit|play|show|do|watch)(?: (?:it|that|this|the|shot|ball|me))* again|(?:hit|play|take)(?: (?:the|this|a))? (?:shot|ball|putt)|hit it|replay(?: (?:it|that|the shot))?|start the simulation|pukul(?: (?:lagi|bola|semula))*)(?: (?:please|now))*$/;
-const DARK = /^(?:(?:please|can you|could you|now|ok|okay|mango) )*(?:(?:turn|switch) (?:off (?:the |my )?(?:screen|scream|display)|(?:the |my )?(?:screen|scream|display) off)|(?:screen|scream|display) off|go (?:dark|black)|rest the screen|(?:matikan|tutup) (?:skrin|paparan))(?: (?:please|now))*$/;
+const DARK = /^(?:(?:please|can you|could you|now|ok|okay|mango) )*(?:(?:turn|switch) (?:off? (?:the |my )?(?:screen|scream|display)|(?:the |my )?(?:screen|scream|display) off)|(?:screen|scream|display) off|go (?:dark|black)|rest the screen|(?:matikan|tutup) (?:skrin|paparan))(?: (?:please|now))*$/;
 // NHR: a fresh, precise position: "refresh the gps", "pinpoint me", "get my exact location"
 const PINPOINT = new RegExp(`^(?:please |can you |could you |now |ok |okay |and |mango )*(?:(?:re ?fresh|re ?set|re ?start|update|fix|recheck|re check|check|re ?calibrate|sharpen|improve|correct|get|find|give me|take|lock)(?: (?:again|me|my|the|a|an|new|fresh|more|better|exact|precise|accurate|current))* ?(?:g ?p ?s|jeep ?(?:p ?)?s|location|position|spot|fix|reading|readings|satellites?)(?: (?:signal|position|location|reading|again|now|please|precisely|exactly|for me))*|pin ?point(?: (?:me|my|the|location|position|it|again|now|please))*|(?:precise|exact|accurate) (?:g ?p ?s|location|position|distance)(?: (?:please|now))*|(?:the )?(?:g ?p ?s|location|position|map) (?:is|s|seems|looks|has) (?:stuck|wrong|off|frozen|not moving|not right|old|lost)|(?:segar(?:kan)?|semak|kemas ?kini|betulkan|tepatkan|cari)(?: semula)? (?:g ?p ?s|lokasi|kedudukan|posisi)(?: (?:saya|sekarang|semula))*)$`);
 
@@ -57,6 +61,9 @@ const SAME: [RegExp, string][] = [
 ];
 // NHR: the English request a Malay one stands for, or null
 export const sameInEnglish = (t: string, ms: boolean): string | null => {
+  // NHR: "tukar ke Bahasa Melayu" heard with English ears keeps little more than these words
+  const b = /(?:^| )(?:bahasa|bahsa|bahasah|bahas|basa|the hassan|bahasan) (mal[a-z]*|mel[a-z]*|mlay\w*|eng[a-z]*|ing[a-z]*)$/.exec(t);
+  if (b && t.split(" ").length <= 7) return /^(?:eng|ing)/.test(b[1]!) ? "speak english" : "speak malay";
   const l = /^(?:(?:can|could|will|would) (?:you|we)|please|i want you to|let s|boleh (?:awak|anda|tak)?) ?(?:please )?(?:speak|talk|use|switch|change|go|cakap|guna|tukar)(?: back)?(?: in| to| into| ke| dalam)? ?(malay|melayu|bahasa melayu|english|bahasa inggeris|inggeris)(?: (?:please|now|again|instead))*$/.exec(t);
   if (l) return /eng|ing/.test(l[1]!) ? "speak english" : "speak malay";
   return ms ? SAME.find(([re]) => re.test(t))?.[1] ?? null : null;
@@ -73,6 +80,7 @@ export const yesInItsWords = (t: string, p: Pending | null): boolean => !!p && !
 
 // NHR: things said on a real phone on 27 December 2026 that mean a plainer request: the time, reading aloud, the lab, a club question
 const MEANT: [RegExp, string][] = [
+  [/^what (?:did|have) i (?:tell|told|ask|asked) you to (?:remember|keep|note)(?: down)?$/, "what do you remember about me"],
   [/^(?:(?:can you|please|now|just|ok|okay) )*(?:(?:tell|say|give|show|check|read|get)(?: (?:me|us))? )?(?:what )?(?:the |is the )?(?:current )?time(?: (?:it is|is it|now|please|right now))*$/, "what is the time"],
   [/^(?:(?:can you|please|now) )*(?:read|say)(?: (?:it|that|this))(?: (?:out|out loud|aloud|loud|again|to me|please))+$/, "say that again"],
   [/^(?:go )?(?:clothes|clothe|closed|cloth)$/, "close"],
@@ -109,6 +117,7 @@ export function plainAsk(t: string, c: { lang: Lang; pending: Pending | null; in
   if (place) for (const [re, command] of PLACES) if (re.test(place) && (place !== "mango" && place !== "caddy" && place !== "caddie" || t !== place)) return { command };
   if (SHOT.test(t)) return { command: { do: "shot" } };
   if (DARK.test(t)) return { command: { do: "screen", on: false } };
+  if (!c.pending && SCREEN_HEARD.test(t)) return { command: { do: "screen", on: true } };
   if (SCREEN.test(t)) return { command: { do: "screen", on: true } };
   if (PINPOINT.test(t)) return { command: { do: "pinpoint" } };
   if (ILL.test(t)) return { command: { do: "safety", event: "unwell" } };

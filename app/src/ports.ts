@@ -104,6 +104,15 @@ export interface Calls {
   take(): unknown[];
 }
 
+// NHR: reminders the phone shows by itself when the app is closed or the screen is off
+export interface RemindPort {
+  // NHR: exactly these are to come; anything set before and not in the list is taken away
+  sync(list: { id: string; at: number; title: string; text: string }[]): void;
+  allowed(): boolean;
+  // NHR: asks once for the phone's permission to show them; false when it was refused
+  ask(): Promise<boolean>;
+}
+
 // NHR: one photo of a paper scorecard, already turned the right way up and made small enough to read; the file is deleted by done()
 export interface Photo {
   uri: string;
@@ -134,6 +143,7 @@ export interface Ports {
   recognizer?: Recognizer;
   net?: Net;
   calls?: Calls;
+  remind?: RemindPort;
   // NHR: how warm the phone says it is, and a way to ask the ears for less work
   warmth?(): number;
   ease?(on: boolean): void;

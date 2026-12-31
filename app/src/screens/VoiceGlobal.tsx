@@ -82,8 +82,12 @@ export function VoiceGlobal({ setTab, openSafety, openVoiceSetup, openMemory, op
       else await app.update(patch);
       return c.change.say[(patch.lang ?? s.lang) === "ms" ? 1 : 0];
     },
-    tally: () => {
+    tally: (c) => {
       if (!app.round) return roundFirst;
+      if (c.hole) {
+        const x = app.cards.get(cellKey("p1", c.hole))?.strokes;
+        return x == null ? (ms ? `Belum ada skor untuk lubang ${c.hole}.` : `No score on hole ${c.hole} yet.`) : ms ? `Anda ada ${x} di lubang ${c.hole}.` : `You have ${x} on hole ${c.hole}.`;
+      }
       let strokes = 0, par = 0, n = 0;
       for (const h of playOrder(app.round.holes, app.round.start)) {
         const x = app.cards.get(cellKey("p1", h))?.strokes;

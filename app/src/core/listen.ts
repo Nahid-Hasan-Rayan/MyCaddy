@@ -34,12 +34,12 @@ export interface ListenOptions {
   own?: [number, number] | null;
 }
 
-// NHR: aside gives the words written down before the name was known by its sound: talk between players, the caddy's own voice, or the name and "stop" as words
 // NHR: the bar at the bottom is for a copy with a microphone; while the caddy talks it is there anyway, so it can be stopped
 export function barShows(mic: boolean, talking: boolean): boolean {
   return mic || talking;
 }
 
+// NHR: aside gives the words written down before the name was known by its sound: talk between players, the caddy's own voice, or the name and "stop" as words
 // NHR: recognizer port; speech is turned into text on the phone only, never sent to a server
 export interface Recognizer {
   ready(lang: "en" | "ms"): Promise<{ ok: true } | { ok: false; why: Unavailable }>;

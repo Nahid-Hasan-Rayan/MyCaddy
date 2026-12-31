@@ -90,6 +90,8 @@ export interface Alert {
   text: string;
   // NHR: thunder or a siren the caddy thinks it heard, so the golfer can answer
   sky?: SkyKind;
+  // NHR: a reminder the golfer asked for, which is no danger
+  calm?: boolean;
 }
 
 // NHR: lightning timing and heat values, held here so voice and the safety screen share them
@@ -171,7 +173,7 @@ interface Api {
   answerFlight(cause: Cause, right: boolean): Promise<void>;
   send(m: Message): ReturnType<Outbox["send"]>;
   setQuiet(q: boolean): void;
-  raise(a: Alert, speakText?: string): void;
+  raise(a: Alert, speakText?: string, facts?: number[]): void;
   dismiss(): void;
   flash(text: string): void;
   outCtx(): OutCtx;
@@ -191,6 +193,8 @@ interface Api {
   haptic(): void;
   // NHR: calls and messages noted during the round
   missed: ReturnType<typeof useMissed>;
+  // NHR: the phone's own alarms for reminders; absent where the phone has none
+  remind: Ports["remind"];
   // NHR: true while the caddy talks, whoever asked it to
   talking: Signal<boolean>;
   // NHR: what is being spoken now
@@ -1020,7 +1024,7 @@ export function AppProvider({ ports, children }: { ports: Ports; children: React
 
   const api: Api = {
     pinpoint, pinning, weather, tour, startTour, setTour, endTour, simLocked: simLocked(round, rulesMode()),
-    missed, get memory() { return learned.get(); }, learned, lines, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
+    missed, remind: ports.remind, get memory() { return learned.get(); }, learned, lines, learn, forecast, lookUp: search, chat, chatReady: PROXY_READY,
     wordOnline, proxyReady: PROXY_READY, guide, setGuide,
     attention: attentionNow, noteIgnored,
     ready, settings, course, round, cards, data, models, outbox, live, gps, retryGps, poke, quiet, warm, demo: { assumed, on: settings.demoGps || !!ports.simulated || assumed !== "no", simulated: !!ports.simulated, gps: walk, field, source: settings.walk }, mic: ports.recognizer ?? null, lobby, fixes, pin, alert, toast,

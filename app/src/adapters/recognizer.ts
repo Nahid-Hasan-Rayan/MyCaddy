@@ -12,10 +12,17 @@ const LOCALE = { en: "en-GB", ms: "ms-MY" } as const;
 // NHR: the region actually installed, so a phone with only US English still understands
 const use: { en: string; ms: string } = { ...LOCALE };
 
+// NHR: the phone may never answer; after this long the caddy goes on without the answer
+const ANSWER_MS = 2500;
+const soon = <T, U>(p: Promise<T>, late: U): Promise<T | U> => {
+  let id: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([p, new Promise<U>((r) => (id = setTimeout(() => r(late), ANSWER_MS)))]).finally(() => clearTimeout(id));
+};
+
 // NHR: whether the offline pack is there; a phone that gives no list is tried anyway, since the recogniser is on-device only
 async function installed(lang: "en" | "ms"): Promise<boolean> {
   try {
-    const { installedLocales, locales } = await Mic.getSupportedLocales({});
+    const { installedLocales, locales } = await soon(Mic.getSupportedLocales({}), { installedLocales: ["none"], locales: [] });
     if (!installedLocales.length && !locales.length) return true;
     const found = packFor(lang, LOCALE[lang], installedLocales);
     if (found) use[lang] = found.replace("_", "-");
@@ -53,7 +60,8 @@ const RESTART_MS = 4000;
 // NHR: recognizer
 export const recognizer: Recognizer = {
   async ready(lang) {
-    const perm = await Mic.requestMicrophonePermissionsAsync();
+    // NHR: asking Android again for what it already gave can lose the answer, and then nothing is ever heard; so it is asked only when it is missing
+    const perm = (await soon(Mic.getMicrophonePermissionsAsync(), null))?.granted ? { granted: true } : await Mic.requestMicrophonePermissionsAsync();
     if (!perm.granted) return { ok: false, why: "no_permission" };
     mixed = false;
     if (await own(lang)) return { ok: true };

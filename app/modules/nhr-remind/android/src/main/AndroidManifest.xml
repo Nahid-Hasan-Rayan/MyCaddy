@@ -1,0 +1,10 @@
+<!-- NHR - Nahid Hasan Rayan -->
+<!-- AndroidManifest.xml: reminders at the minute they were asked for; only this app can reach the receiver -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+  <application>
+    <receiver android:name="my.nhr.remind.RemindReceiver" android:exported="false" />
+  </application>
+</manifest>

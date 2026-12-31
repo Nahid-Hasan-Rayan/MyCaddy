@@ -74,6 +74,7 @@ jobs:
           grep -q "assets/others.bin" files.txt
           grep -q "lib/arm64-v8a/libsherpa-onnx-jni.so" files.txt
           unzip -p app/android/app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -ac 'my/nhr/ears/EarsModule'
+          unzip -p app/android/app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -ac 'my/nhr/remind/RemindModule'
       - name: who signed it
         run: |
           signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)

@@ -38,6 +38,10 @@ export function RestScreen({ sheet }: { sheet: boolean }) {
     }, 3000);
     return () => clearInterval(id);
   }, []);
+  // NHR: talking with the caddy keeps the screen on as a touch does; a screen that is already dark stays dark
+  useEffect(() => {
+    if ((words || talking || phase === "thinking") && !at.current.rest) touched();
+  }, [words, talking, phase]);
   const wish = useSignal(restWish);
   useEffect(() => {
     if (!wish.n) return;

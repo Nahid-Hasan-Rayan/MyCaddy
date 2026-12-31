@@ -739,6 +739,12 @@
   },
   {
     "tag": "C6",
+    "title": "@C6 advice among them stays behind the Rules gate, and facts do not",
+    "file": "app/test/introduce.test.ts",
+    "line": 59
+  },
+  {
+    "tag": "C6",
     "title": "@C6 counts only decisions made since the round started",
     "file": "app/test/legal.test.ts",
     "line": 63
@@ -1336,6 +1342,18 @@
     "title": "@M05 keeps the shown reading while GPS only wanders, and changes when it means something",
     "file": "app/test/live.test.ts",
     "line": 47
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 there is a position at once, although the phone never answers about its sensors",
+    "file": "app/test/steady.test.ts",
+    "line": 57
+  },
+  {
+    "tag": "M05",
+    "title": "@M05 the steps join in when they are ready, and a watch that has ended is not joined",
+    "file": "app/test/steady.test.ts",
+    "line": 68
   },
   {
     "tag": "M06",
@@ -2155,6 +2173,18 @@
   },
   {
     "tag": "M10",
+    "title": "@M10 ending the round in the demo ends the demo, and only there",
+    "file": "app/test/calm.test.ts",
+    "line": 45
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 it runs by itself when asked, and can be held",
+    "file": "app/test/calm.test.ts",
+    "line": 52
+  },
+  {
+    "tag": "M10",
     "title": "@M10 every scene says what it shows, and the steps stay inside the list",
     "file": "app/test/demo.test.ts",
     "line": 61
@@ -2320,6 +2350,24 @@
     "title": "@M10 keeps only the newest pauses",
     "file": "app/test/smooth.test.ts",
     "line": 32
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 a bare next, back or end moves the demo, with or without the name, also as the phone mishears it",
+    "file": "app/test/steady.test.ts",
+    "line": 15
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 a question is still a question in the demo, and the next hole is a hole",
+    "file": "app/test/steady.test.ts",
+    "line": 24
+  },
+  {
+    "tag": "M10",
+    "title": "@M10 outside the demo a bare next or back is not taken for a scene",
+    "file": "app/test/steady.test.ts",
+    "line": 28
   },
   {
     "tag": "Q3",
@@ -3367,6 +3415,18 @@
   },
   {
     "tag": "S01",
+    "title": "@S01 a group looking for a player is found in grouped and grew",
+    "file": "app/test/calm.test.ts",
+    "line": 23
+  },
+  {
+    "tag": "S01",
+    "title": "@S01 the host is found by sound, and an unknown name is not guessed",
+    "file": "app/test/calm.test.ts",
+    "line": 34
+  },
+  {
+    "tag": "S01",
     "title": "@S01 a group opened in the demo is asked for, fills up and scores, with nothing sent anywhere",
     "file": "app/test/demo.test.ts",
     "line": 28
@@ -3796,6 +3856,18 @@
     "title": "@S02 with memory off it is honest and does not ask to be taught",
     "file": "app/test/brain.test.ts",
     "line": 193
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a 7 iron is found in item, iran and heat, and is never a score",
+    "file": "app/test/calm.test.ts",
+    "line": 16
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 a score is still a score",
+    "file": "app/test/calm.test.ts",
+    "line": 28
   },
   {
     "tag": "S02",
@@ -4279,6 +4351,54 @@
   },
   {
     "tag": "S02",
+    "title": "@S02 it introduces itself, and explains the app, in many wordings",
+    "file": "app/test/introduce.test.ts",
+    "line": 16
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 'tell me more' and 'yes' go on with the story, and only right after it",
+    "file": "app/test/introduce.test.ts",
+    "line": 24
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 it speaks Malay too",
+    "file": "app/test/introduce.test.ts",
+    "line": 35
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 it says plainly what is not proven yet",
+    "file": "app/test/introduce.test.ts",
+    "line": 40
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 each gets its own answer, in a round and outside",
+    "file": "app/test/introduce.test.ts",
+    "line": 55
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 requests are still requests",
+    "file": "app/test/introduce.test.ts",
+    "line": 64
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 every answer has been recorded, is short enough to hear, and is written once",
+    "file": "app/test/introduce.test.ts",
+    "line": 69
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the time, the lab, the screen and the rest are understood",
+    "file": "app/test/introduce.test.ts",
+    "line": 80
+  },
+  {
+    "tag": "S02",
     "title": "@S02 it opens by voice, and a lobby is not a lab",
     "file": "app/test/lab.test.ts",
     "line": 76
@@ -4666,6 +4786,18 @@
     "title": "@S02 sounds and distances behave",
     "file": "app/test/soundalike.test.ts",
     "line": 30
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 short names open their page, and the simulated shot is hit again when asked",
+    "file": "app/test/steady.test.ts",
+    "line": 34
+  },
+  {
+    "tag": "S02",
+    "title": "@S02 the dark screen comes back, and goes, when asked",
+    "file": "app/test/steady.test.ts",
+    "line": 45
   },
   {
     "tag": "S02",

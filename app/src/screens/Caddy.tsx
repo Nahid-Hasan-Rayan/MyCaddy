@@ -6,7 +6,7 @@ import { useApp } from "../state";
 import { Button, Card, Fold, H1, H2, IconButton, Num, Row, Screen, Sheet, Small, T, useField, useLook } from "../ui/kit";
 import { Icon } from "../ui/icons";
 import { radius } from "../ui/theme";
-import { clock } from "../core/dates";
+import { clock, shortDay } from "../core/dates";
 import { cardNote } from "../core/caddy";
 import { caddyLabel, show } from "../core/settings";
 import { useSignal } from "../live";
@@ -59,6 +59,17 @@ export function Caddy() {
         <Button flex={1.2} kind="alt" title={app.quiet ? "Resume" : "Quiet"} onPress={() => app.setQuiet(!app.quiet)} />
         <Button flex={1.6} kind="alt" title="Caddie card" label="Card for my caddie" onPress={() => setCard(true)} />
       </Row>
+      {app.settings.reminders.map((x) => (
+        <Card key={x.id}>
+          <Row style={{ justifyContent: "space-between" }}>
+            <View style={{ flex: 1 }}>
+              <T weight="700">{x.hole !== null ? (ms ? `Lubang ${x.hole}` : `Hole ${x.hole}`) : `${new Date(x.at!).toDateString() === new Date().toDateString() ? "" : `${shortDay(x.at!, ms)}, `}${clock(x.at!)}`}</T>
+              <Small>{x.what || (x.kind === "timer" ? (ms ? "Pemasa" : "Timer") : x.kind === "alarm" ? (ms ? "Penggera" : "Alarm") : ms ? "Peringatan" : "Reminder")}</Small>
+            </View>
+            <Button kind="ghost" title={ms ? "Batal" : "Cancel"} label={ms ? "Batalkan peringatan ini" : "Cancel this reminder"} onPress={() => void app.update((o) => ({ reminders: o.reminders.filter((y) => y.id !== x.id) }))} />
+          </Row>
+        </Card>
+      ))}
       {lines.length === 0 ? (
         <View style={{ paddingTop: 18 }}>
           <T weight="700">Try one of these</T>

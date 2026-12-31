@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Nahid-Hasan-Rayan/MyCaddy/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-908%20passing-0a5a45">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-926%20passing-0a5a45">
   <img alt="Mutation score" src="https://img.shields.io/badge/mutation-207%2F207-0a5a45">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0a5a45">
   <img alt="Expo SDK 57" src="https://img.shields.io/badge/Expo%20SDK-57-0a5a45">
@@ -295,13 +295,14 @@ flowchart LR
 |---|---|---|
 | It has to hear its name | A small network on top of a speech embedding, trained on about a thousand computer-made voices, with an optional lesson from the golfer | [docs/evidence](docs/evidence) |
 | It has to hear "stop" while it talks | A frequency-domain Kalman filter removes the known sound, then the detector listens to the rest | Simulated: 55 to 83% on the first try, 23 to 53% before |
-| Its voice must never change | 6,500 recorded pieces in two languages, joined on the phone. What was never recorded stays on the screen | Every fixed answer is checked by a test |
+| Its voice must never change | 7,500 recorded pieces in two languages, joined on the phone. What was never recorded stays on the screen | Every fixed answer is checked by a test |
 | A doubtful score must not be stored | A clear score is stored and said back. A doubtful one, and every score in Competition, waits for a yes | Turn-by-turn dialog tests |
 | Emergencies come first | "Call triple nine", "I don't feel good", thunder and sirens are answered before anything else | Sentences exactly as a real phone wrote them |
 
 - **The whole app by voice:** distances, club, hazards, why; scorecard, bag, practice, settings; next hole, pin position, log a shot; modes, language, speed.
 - **Ask it about golf.** The Rules, scoring, clubs, the swing, playing the course, the majors: more than 300 written answers, all said without the internet. Advice among them stays silent in Competition.
 - **It can present itself.** "Introduce yourself", "explain the app", "what makes it different" and "why should I trust you" tell the story in parts, and "tell me more" goes on. It also says what is not proven yet.
+- **Reminders, timers and alarms.** "Remind me in 30 minutes about this", "set a timer for 10 minutes", "remind me on hole 5 to drink water". Said aloud in the app, and shown as a notification when it is closed.
 - **Follow-ups keep context:** "what club?", then "and the 3 wood?". "End the round" asks first.
 - **It remembers.** The conversation, notes, facts and words you teach it are kept, encrypted, until you delete them. Health details and passwords are not kept.
 - **Speech never leaves the phone.** Malay needs the phone's offline Malay pack. Without it the caddy still understands English, and answers in Malay.
@@ -380,7 +381,7 @@ To walk it yourself, switch on the **demo walk** instead: with $L$ the hole leng
 
 | Claim | Method | Result | Where |
 |---|---|---|---|
-| Logic is correct | 908 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
+| Logic is correct | 926 automated tests, tagged with requirement IDs | all pass | `npm test`, `vitest.app.config.ts` |
 | A conversation never stores a doubtful score, or replaces one, without a yes | turn-by-turn dialog tests, including several golfers and voice matches | all pass | `app/test/dialog.test.ts`, `app/test/golfAsk.test.ts` |
 | Voice features are computed correctly | MFCCs against `python_speech_features` | within 0.05 | `app/test/voiceprint.test.ts` |
 | Voice ID tells golfers apart | synthetic voices, 4 speakers, 4 styles, clean and noisy | 26 of 32 right, 3 wrong, 3 unsure | `app/test/voiceprint.test.ts` |
@@ -418,7 +419,7 @@ Simulated results are labelled as simulated everywhere. No result from real golf
 | Voice recordings | read once for voice ID and deleted at once; only numeric models are kept, in the encrypted store, never exported |
 | Someone else's voice | voice ID needs each golfer's own agreement, matches under 60% are ignored, and a score for anyone but the phone owner is read back |
 
-Permissions: fine location while in use (also used for the compass in the demo walk), microphone only while a conversation is open or hands-free is switched on, with the app on screen, activity recognition for the demo step counter. Background location and contacts are blocked in the manifest.
+Permissions: fine location while in use (also used for the compass in the demo walk), microphone only while a conversation is open or hands-free is switched on, with the app on screen, activity recognition for the demo step counter, and notifications with exact alarms for reminders only. Background location and contacts are blocked in the manifest.
 
 ---
 
@@ -430,7 +431,7 @@ Requires Node 22.
 npm ci                                        # engine, contracts, relay, tools
 npm run typecheck
 npm test                                      # 344 engine, relay, contract and tool tests
-npx vitest run --config vitest.app.config.ts  # 564 app tests, including the live relay e2e
+npx vitest run --config vitest.app.config.ts  # 582 app tests, including the live relay e2e
 npm run quality:mutate                        # mutation score
 npm run site:build                            # rebuild the simulation pages from engine/src
 npm run relay:sim                             # four simulated phones against a local relay

@@ -119,7 +119,8 @@ export class SqliteStore implements Store {
 // NHR: foreground GPS only, one fix a second on the move and one in four seconds standing still; nothing is stored
 export const gps: Gps = {
   async permission() {
-    const r = await Location.requestForegroundPermissionsAsync();
+    const had = await Location.getForegroundPermissionsAsync();
+    const r = had.granted ? had : await Location.requestForegroundPermissionsAsync();
     return r.granted;
   },
   async ready() {
