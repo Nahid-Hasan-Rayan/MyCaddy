@@ -2,6 +2,13 @@
 
 MyCaddy, by Nahid Hasan Rayan. Newest first.
 
+## v0.26.2: small corrections
+
+- The cards for reminders had a Malay button, "Batal", on an English page. They now follow the language of the app.
+- The library that carries the group server's messages is updated, because of a new advisory (`ws` 8.23.4).
+- Four tests for places where a random change to the code had gone unnoticed: the chance of water under "Why?", the range of the next round, how often the forecast is asked for, and "siren" for "thunder" in Malay.
+- What the recording of 31 December showed, counted request by request, is in `docs/evidence/phone.md`.
+
 ## v0.26.1: tested in my room
 
 I recorded ten minutes of use on the M62 on 31 December and fixed what went wrong.

@@ -120,4 +120,11 @@ describe("the clock, the date and the weather", () => {
     }
     expect([...missing].slice(0, 12)).toEqual([]);
   });
+
+  it("[S05] the reminder cards follow the app's language, not the language of the caddie card", () => {
+    const src = readFileSync(new URL("../src/screens/Caddy.tsx", import.meta.url), "utf8");
+    const from = src.indexOf("{app.settings.reminders.map"), cards = src.slice(from, src.indexOf("</Card>", from));
+    expect(cards).toContain('ms0 ? "Batal" : "Cancel"');
+    expect(cards).not.toMatch(/\bms\b/);
+  });
 });

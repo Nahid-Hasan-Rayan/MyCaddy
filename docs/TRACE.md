@@ -15,7 +15,7 @@
 | A93 | 1 | engine/test/handicap.test.ts |
 | A94 | 1 | engine/test/handicap.test.ts |
 | A97 | 18 | app/test/core.test.ts, engine/test/rng.test.ts, engine/test/scoring.test.ts |
-| A102 | 3 | engine/test/estimate.test.ts |
+| A102 | 4 | engine/test/estimate.test.ts, engine/test/gaps.test.ts |
 | A106 | 4 | engine/test/simulate.test.ts |
 | A107 | 9 | engine/test/practice.test.ts, engine/test/recall.test.ts |
 | A108 | 6 | app/test/core.test.ts, app/test/smart.test.ts, engine/test/strategy.test.ts |

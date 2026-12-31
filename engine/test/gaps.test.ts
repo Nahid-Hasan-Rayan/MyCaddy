@@ -2,6 +2,7 @@
 // gaps.test.ts: cases that a random change to the code once slipped past
 import { describe, expect, it } from "vitest";
 import { pHazard2D } from "../src/hazards";
+import { estimateScore } from "../src/estimate";
 import { heatIndexC } from "../src/safety";
 
 const box = (u0: number, u1: number, v0: number, v1: number) => [{ u: u0, v: v0 }, { u: u1, v: v0 }, { u: u1, v: v1 }, { u: u0, v: v1 }];
@@ -25,5 +26,13 @@ describe("cases found by chance", () => {
     // NHR: and drier air a little cooler: 95 F at 8 percent takes off (5 / 4) x 1
     const D = 95, H = 8, dry = -42.379 + 2.04901523 * D + 10.14333127 * H - 0.22475541 * D * H - 0.00683783 * D * D - 0.05481717 * H * H + 0.00122874 * D * D * H + 0.00085282 * D * H * H - 0.00000199 * D * D * H * H;
     expect(back(heatIndexC(f(D), H))).toBeCloseTo(dry - 1.25, 3);
+  });
+
+  it("@A102 uneven rounds give a wide range for the next one, worked by hand", () => {
+    const cards = Array.from({ length: 18 }, (_, i) => ({ hole: i + 1, par: 4, strokeIndex: i + 1 })) as unknown as Parameters<typeof estimateScore>[0];
+    // NHR: 80, 90 and 100 spread by 10, so the range is 1.645 x sqrt(100 + 100 / 3) = 19 each way
+    const e = estimateScore(cards, 18, [80, 90, 100]);
+    expect(e.basis).toBe("history");
+    expect(Math.abs((e.high - e.low) / 2 - 19)).toBeLessThanOrEqual(0.5);
   });
 });
