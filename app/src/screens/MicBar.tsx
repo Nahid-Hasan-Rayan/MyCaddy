@@ -61,9 +61,9 @@ export function MicBar({ onTeach }: { onTeach: () => void }) {
   const open = waiting === "waiting" || waiting === "called";
   const word = hub.live
     ? phase === "thinking" ? (ms ? "Berfikir" : "Thinking") : phase === "speaking" ? name : ms ? "Mikrofon hidup" : "Microphone on"
-    : waiting === "called" ? (ms ? "Ya, saya dengar" : "Yes, listening") : open ? (ms ? `Kata "${call}"` : `Say "${call}"`) : ms ? "Suara tidak berfungsi" : "Voice is not working";
+    : waiting === "called" ? (ms ? "Ya, saya dengar" : "Yes, listening") : open ? (ms ? `Kata "${call}"` : `Say "${call}"`) : waiting === "off" ? (ms ? "Sebentar" : "One moment") : ms ? "Suara tidak berfungsi" : "Voice is not working";
   // NHR: the words are shown while they are being said, so the golfer sees at once that they got through
-  const text = words && phase !== "thinking" ? `"${words}"` : hub.live ? line || (ms ? "Tanya apa-apa, atau minta apa-apa." : "Ask me anything.") : open ? (ms ? 'kemudian "berapa jauh?"' : 'then "how far?"') : whyText(waiting);
+  const text = words && phase !== "thinking" ? `"${words}"` : hub.live ? line || (ms ? "Tanya apa-apa, atau minta apa-apa." : "Ask me anything.") : open ? (ms ? 'kemudian "berapa jauh?"' : 'then "how far?"') : waiting === "off" ? (ms ? "Saya sedang buka telinga saya." : "I'm opening my ears.") : whyText(waiting);
   // NHR: Off ends the talk first; while only waiting, it switches the waiting off as well
   const off = () => {
     if (hub.live) return hub.setLive(false);

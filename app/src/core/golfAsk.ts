@@ -235,6 +235,10 @@ export function golfAsk(heard: string, caddyName: string, c: AskContext): Asked 
   if (!/\b(saw|heard|hear|i see|flash|siren)\b/.test(t)) for (const [re, x] of ANYTIME) if (re.test(t)) return go(/\btomorrow\b/.test(t) ? { do: "weather", when: "tomorrow" } : /\brain/.test(t) ? { ...x, about: "rain" } as Command : x);
   if (c.inRound) {
     if (TALLY.test(t) && !holeOf(t)) return go({ do: "tally" });
+    // NHR: "what is my score on hole one" asks for that one hole
+    const oneHole = / (?:on|for|at|in|of) (?:the )?hole \S+$/;
+    const which = oneHole.test(t) && TALLY.test(t.replace(oneHole, "")) ? holeOf(t) : null;
+    if (which) return go({ do: "tally", hole: which });
     const putts = t.match(new RegExp(`^(?:(?:i|we) )?(?:just )?(?:(?:had|have|took|take|made|needed|need|with|used|got) )?(${VERY}|to|too|we do|do|a) (?:putts?|puts|butts?|but|pots?|pats?|puds?|buds|buts|box|parts?|pups|puths|puffs|pads|birds|paths?|boards|pets|put|pup|pud|cut|pot)(?: (?:on|for) (?:this|the) hole)?$`));
     const pn = putts ? (putts[1] === "a" ? 1 : /^(?:to|too|do|we do)$/.test(putts[1]!) ? 2 : value(putts[1]!)?.n ?? -1) : -1;
     if (pn >= 0 && pn <= 9) return go({ do: "putts", n: pn });

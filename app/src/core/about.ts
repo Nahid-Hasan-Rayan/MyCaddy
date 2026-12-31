@@ -73,7 +73,7 @@ export const STORY: Part[] = [
 
 // NHR: "tell me more" after one part goes on with the next of these
 const CHAIN: Part["id"][] = ["intro", "app", "different", "trust", "inside", "limits", "next"];
-const MORE = /^(?:(?:yes|yeah|yep|sure|ok|okay|please|and|ya|boleh|baik) ?)*(?:(?:tell|give|say)(?: (?:me|us))? (?:some )?more|more|go on|carry on|continue|what else|anything else|go ahead|please|do it|why|lagi|teruskan)?(?: please)?$/;
+const MORE = /^(?:(?:oh|ah|uh|hey|yes|yeah|yep|sure|ok|okay|please|and|ya|boleh|baik) ?)*(?:(?:tell|give|say)(?: (?:me|us))? (?:some )?more|more|go on|carry on|continue|what else|anything else|go ahead|please|do it|why|lagi|teruskan)?(?: please)?$/;
 const lead = /^(?:(?:please|ok|okay|so|now|and|well|mango|can you|could you|would you|will you|i want you to|i want to know|do you want to|let s|just) )+/;
 
 // NHR: the part that is asked for, or null; before is the part told in the last turn

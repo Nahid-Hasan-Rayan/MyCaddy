@@ -1,5 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // App.tsx: root view, header with the safety shield, bottom tabs, alerts and toasts
+import { ReminderWatch } from "./screens/ReminderWatch";
 import React, { Activity, memo, useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, AppState, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -122,7 +123,7 @@ function Shell() {
   const ms0 = app.settings.lang === "ms";
   useVoiceHandlers({
     screen: (c) => {
-      if (!c.on) return (darkScreen(), ms0 ? "Skrin digelapkan." : "Going dark.");
+      if (!c.on) return (closeTop(), hub.setOpen(false), darkScreen(), ms0 ? "Skrin digelapkan." : "Going dark.");
       wakeScreen();
       return ms0 ? "Skrin dihidupkan." : "The screen is on.";
     },
@@ -195,19 +196,20 @@ function Shell() {
         </>
       )}
       <Safety open={safety} onClose={() => setSafety(false)} />
-      {app.settings.onboarded ? <><Conversation openLog={() => setLog(true)} /><VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} openMemory={() => setMemory(true)} openName={() => setCalled(true)} closeTop={closeTop} /><MemoryView open={memory} onClose={() => setMemory(false)} onLog={() => { setMemory(false); setLog(true); }} /><LogView open={log} onClose={() => setLog(false)} /><WakeSetup open={called} onClose={() => setCalled(false)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
+      {app.settings.onboarded ? <><Conversation openLog={() => setLog(true)} /><ReminderWatch />
+      <VoiceGlobal setTab={setTab} openSafety={() => setSafety(true)} openVoiceSetup={() => setVoiceSetup(true)} openMemory={() => setMemory(true)} openName={() => setCalled(true)} closeTop={closeTop} /><MemoryView open={memory} onClose={() => setMemory(false)} onLog={() => { setMemory(false); setLog(true); }} /><LogView open={log} onClose={() => setLog(false)} /><WakeSetup open={called} onClose={() => setCalled(false)} /><VoiceSetup open={voiceSetup} onClose={() => setVoiceSetup(false)} /></> : null}
       {app.settings.onboarded ? <SceneList open={app.guide} onClose={() => app.setGuide(false)} scenes={scenes} /> : null}
       <Modal visible={alertUp} transparent animationType="fade" onRequestClose={app.dismiss}>
         <View style={[styles.center, bar ? { paddingBottom: 190 + bottom } : null]}>
-          <View accessibilityRole="alert" style={[styles.alert, { backgroundColor: p.surface, borderTopColor: p.danger }]}>
-            <T size={24} weight="800" color={p.danger}>{app.alert?.title}</T>
+          <View accessibilityRole="alert" style={[styles.alert, { backgroundColor: p.surface, borderTopColor: app.alert?.calm ? p.accent : p.danger }]}>
+            <T size={24} weight="800" color={app.alert?.calm ? p.accent : p.danger}>{app.alert?.title}</T>
             <T size={18} style={{ marginTop: 8 }}>{app.alert?.text}</T>
             {app.alert?.sky ? (
               <>
                 <Button style={{ marginTop: 18 }} kind="danger" title={ms ? "Kami masuk sekarang" : "Going in now"} onPress={() => answerSky(app.watch.real())} />
                 <Button style={{ marginTop: 10 }} kind="alt" title={ms ? "Semua okay, teruskan" : "All good, carry on"} onPress={() => answerSky(app.watch.fine())} />
               </>
-            ) : <Button style={{ marginTop: 18 }} title="I understand" onPress={app.dismiss} />}
+            ) : <Button style={{ marginTop: 18 }} title={app.alert?.calm ? "Okay" : "I understand"} onPress={app.dismiss} />}
           </View>
           {bar ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 114 + bottom }}>{bar}</View> : null}
         </View>

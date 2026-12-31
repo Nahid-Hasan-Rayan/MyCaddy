@@ -2,6 +2,17 @@
 
 MyCaddy, by Nahid Hasan Rayan. Newest first.
 
+## v0.26.1: tested in my room
+
+I recorded ten minutes of use on the M62 on 31 December and fixed what went wrong.
+
+- **Listening could die until a restart.** The app asked Android for the microphone permission before every listen, although it had it. One lost answer blocked every later one. It is now asked once. A second check notices when nothing is listening for words and opens the ears again.
+- **Reminders, timers and alarms.** "Remind me in 30 minutes about this", "set a timer for 10 minutes", "remind me on hole 5 to drink water". They are said aloud in the app and come as a notification when it is closed. After a phone restart, open the app once.
+- **More is said aloud.** Saved scores, changes, pages, modes, the time, the date, sunset and the forecast, in English and Malay.
+- **The dark screen.** "Turn off the screen" also works from the chat, and talking keeps the screen on.
+- **Misheard words from the recording** now work: "darn on the screen", "Bahasa Malai", "call triple me". "What is a body" explains birdie and bogey.
+- "Yes" goes on with the story after a sentence I did not follow, and "what is my score on hole one" answers for that hole.
+
 ## Website, 30 December 2026
 
 - The browser app no longer says that voice is not working. It has no microphone.

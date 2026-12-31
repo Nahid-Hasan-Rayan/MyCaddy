@@ -1,6 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // dialog.ts: a short spoken conversation with the caddy; turns words into one command and remembers context
-import { isRequest, isStopMisheard, plainerWords, sameInEnglish, plainAsk, yesInItsWords } from "./plainAsk";
+import { remindAsk, whenAnswer, type RemindAsk, type ReminderKind } from "./reminders";
+import { EITHER, isRequest, isStopMisheard, plainerWords, sameInEnglish, plainAsk, yesInItsWords } from "./plainAsk";
 import { skyAnswer } from "./sky";
 import { storyFor, type Part } from "./about";
 import { proAnswer } from "./golfPro";
@@ -106,7 +107,9 @@ export type Command =
   | { do: "lookup"; q: string }
   | { do: "online"; on: boolean }
   | { do: "set"; change: SpokenSetting }
-  | { do: "tally" }
+  | { do: "tally"; hole?: number }
+  // NHR: reminders, timers and alarms; span says whether a length or a clock time was asked for
+  | { do: "remind"; ask: Exclude<RemindAsk, { act: "when" }>; span?: boolean }
   | { do: "where" }
   | { do: "scroll"; to: "down" | "up" | "top" | "bottom" }
   | { do: "close" }
@@ -176,6 +179,8 @@ export type Pending =
   // NHR: "go to hole", with the number lost
   | { kind: "which_hole" }
   | { kind: "which_screen" }
+  // NHR: a reminder whose time is still missing
+  | { kind: "remind_when"; what: string; remind: ReminderKind }
   | { kind: "let_in"; playerId: string; name: string }
   | { kind: "join_code" }
   | { kind: "confirm_group"; act: "start" | "leave" | "join" | "open" | "ask"; code?: string; name?: string }
@@ -302,7 +307,7 @@ function widerRequest(said: string, t: string, c: DialogContext, s: DialogState)
   if (SAFETY.test(t)) return null;
   let m = said.match(/^(?:please )?when i say (.+?),? (?:i mean|it means|that means|do) (.+?)[.!]?$/i);
   if (m) return { do: "teach", say: m[1]!, means: m[2]! };
-  if (/\b(what do you (know|remember) about me|tell me about myself|what have i told you|apa (awak|anda) tahu tentang saya)\b/.test(t)) return { do: "aboutMe" };
+  if (/\b(what do you (know|remember) about me|tell me about myself|what have i told you|what (did|have) i (tell|told|ask|asked) you to (remember|keep|note)|apa (awak|anda) tahu tentang saya)\b/.test(t)) return { do: "aboutMe" };
   m = said.match(/^(?:do you remember|what did i (?:say|tell you)|what do you remember|what (?:was|is) my note|(?:read|show|check|find) (?:me )?my notes?|my notes|apa (?:yang )?saya (?:cakap|kata)|baca nota(?: saya)?)\b(?:\s*(?:about|on|for|of|tentang))?\s*(.*?)[?.!]*$/i);
   if (m) return { do: "recall", q: m[1] ?? "" };
   m = said.match(/^(?:please |can you |could you )?(?:remember|note down|note|make a note|take a note|write (?:this )?down|jot down|don'?t forget|ingatkan|ingat|catat)(?: that| this| of| bahawa)?[\s:,]+(.{3,})$/i);
@@ -657,6 +662,8 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
   if (scene !== null) return { state: { ...state, turns: state.turns + 1, pending: null }, command: { do: "scene", to: scene }, expect: "any" };
   const whom = c.hosts?.length && !state.pending ? joinWhom(tidy(bare), c.hosts) : null;
   if (whom) return { state: { ...state, turns: state.turns + 1 }, command: { do: "group", act: "ask", name: whom, agreed: true }, expect: "any" };
+  const reminder = isCrisis(tidy(plain)) || ["riddle", "knock", "confirm_teach"].includes(state.pending?.kind ?? "") ? null : remind(state, bare, c);
+  if (reminder) return reminder;
   if (!state.pending && onlyClub(tidy(bare))) {
     const club = clubIn(tidy(bare), c.clubs);
     if (club) return { state: { ...state, turns: state.turns + 1, topic: "club" }, command: { do: "myClub", club }, expect: "any" };
@@ -678,10 +685,15 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
     const easier = state.pending ? null : plainerWords(tidy(bare));
     if (easier) return turn(state, easier, c);
     const free = !state.pending || !["confirm_teach", "riddle", "knock", "teach"].includes(state.pending.kind) && isQuestion(tidy(bare));
-    const part = free || state.pending?.kind === "teach" ? storyFor(tidy(bare), !state.pending && state.story?.at === state.turns ? state.story.id : null) : null;
+    const part = free || state.pending?.kind === "teach" ? storyFor(tidy(bare), (!state.pending || state.pending.kind === "teach") && state.story && state.story.at === state.turns ? state.story.id : null) : null;
     if (part) {
       const say = (c.lang === "ms" ? part.ms : part.en).replaceAll("Mango", c.caddyName);
       return { state: { ...state, turns: state.turns + 1, asked: [...(state.asked ?? []), bare].slice(-6), pending: null, wit: null, guess: null, lastSaid: say, story: { id: part.id, at: state.turns + 1 } }, say, gate: "small_talk", expect: "any" };
+    }
+    // NHR: one word for "birdie" and "bogey" in the same recording, so the golfer hears what both mean
+    if (c.lang === "en" && !state.pending && EITHER.test(tidy(bare))) {
+      const say = "A birdie is one under par on one hole, like a three on a par four. A bogey is one over par on one hole, like a five on a par four.";
+      return { state: { ...state, turns: state.turns + 1, wit: null, lastSaid: say }, say, gate: "small_talk", expect: "any" };
     }
     const pro = c.lang === "en" && (free || state.pending?.kind === "teach") && !(c.memory?.taught.length && taughtFor(c.memory, bare, brain())) ? proAnswer(tidy(bare)) ?? proAnswer(tidy(plain)) : null;
     if (pro) return { state: { ...state, turns: state.turns + 1, asked: [...(state.asked ?? []), bare].slice(-6), pending: null, wit: null, guess: null, lastSaid: pro.answer }, say: pro.answer, gate: isAdvice(pro.topic) ? "golf_note" : "small_talk", expect: "any" };
@@ -716,7 +728,9 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
     const q = `Did you say, ${near.text}?`;
     return { state: { ...state, turns: state.turns + 1, pending: { kind: "sounded_like", text: near.text }, lastSaid: q }, say: q, expect: "yes_no" };
   }
-  const t = t0;
+  // NHR: a sentence nobody could follow does not break the thread of the story, so "yes" still goes on with it
+  const kept = t0.open && !t0.command && !t0.gate && state.story?.at === state.turns ? { ...state.story, at: t0.state.turns } : t0.state.story;
+  const t: Turn = { ...t0, state: { ...t0.state, story: kept } };
   // NHR: said to the caddy by name, not a question, and nothing to carry out: it is written down
   if (t.open && !t.command && !t.asked && c.memory && calledFirst(named, c.caddyName) && !isQuestion(bare) && isRemark(bare)) {
     const no = refuseToKeep(bare);
@@ -725,6 +739,27 @@ export function turn(state: DialogState, heard: string, c: DialogContext): Turn 
     return { state: st, command: { do: "note", text: bare }, expect: "any" };
   }
   return t;
+}
+
+// NHR: reminders, timers and alarms; "remind me about this" is about the last thing that was asked
+const spanAsked = (t: string): boolean => !/\b(?:at|pukul|tomorrow|esok|tonight|morning|evening|afternoon|noon|by)\b|\b[ap] ?m\b/.test(tidy(t));
+function remind(state: DialogState, bare: string, c: DialogContext): Turn | null {
+  const now = c.now ?? Date.now(), hole = c.inRound ? c.hole : null, ms = c.lang === "ms";
+  const done = (command: Command): Turn => ({ state: { ...state, turns: state.turns + 1, pending: null, wit: null }, command, expect: "any" });
+  const ask = remindAsk(bare, now, hole, (state.asked?.[state.asked.length - 1] ?? "").replace(/[.?!]+$/, "").toLowerCase());
+  if (ask && ask.act !== "when") return done({ do: "remind", ask, ...(ask.act === "set" ? { span: spanAsked(bare) } : {}) });
+  const p = state.pending;
+  if (p?.kind === "remind_when" && !ask) {
+    if (/^(?:no|nope|never mind|nevermind|cancel|forget it|don t|stop|tidak|tak|batal)(?: .*)?$/.test(tidy(bare))) {
+      const say = ms ? "Baik, tiada peringatan." : "Okay, no reminder.";
+      return { state: { ...state, turns: state.turns + 1, pending: null, lastSaid: say }, say, expect: "any" };
+    }
+    const when = whenAnswer(bare, now, hole);
+    return when ? done({ do: "remind", ask: { act: "set", kind: p.remind, what: p.what, when }, span: spanAsked(bare) }) : null;
+  }
+  if (!ask) return null;
+  const say = ms ? "Bila? Contohnya, dalam tiga puluh minit, atau pukul lima petang." : "When? Say something like in thirty minutes, or at five p m.";
+  return { state: { ...state, turns: state.turns + 1, pending: { kind: "remind_when", what: ask.what, remind: ask.kind }, lastSaid: say }, say, expect: "any" };
 }
 
 // NHR: five words or more that make a sentence of their own are taken as they are

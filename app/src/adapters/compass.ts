@@ -7,7 +7,8 @@ import type { Compass } from "../ports";
 export const compass: Compass = {
   async available() {
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
+      const had = await Location.getForegroundPermissionsAsync();
+      const perm = had.granted ? had : await Location.requestForegroundPermissionsAsync();
       return perm.granted;
     } catch {
       return false;

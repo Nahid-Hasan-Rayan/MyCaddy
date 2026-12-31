@@ -1,5 +1,6 @@
 // NHR - Nahid Hasan Rayan
 // settings.ts: the golfer's settings, validated on every load so a bad record never crashes the app
+import { MOST, Reminder } from "./reminders";
 import { z } from "zod";
 
 // NHR: clubs
@@ -59,6 +60,8 @@ export const Settings = z.object({
   checkins: z.boolean().default(false),
   // NHR: keep what the golfer tells the caddy, encrypted on this phone
   memory: z.boolean().default(true),
+  // NHR: reminders, timers and alarms still to come
+  reminders: z.array(Reminder).max(MOST).catch([]).default([]),
   // NHR: note who called or wrote during a round; off until the golfer turns it on and allows it on the phone
   notices: z.boolean().default(false),
   stated: z.record(z.string(), z.number().min(30).max(350)).default(DEFAULT_STATED),

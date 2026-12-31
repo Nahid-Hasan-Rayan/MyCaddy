@@ -1,0 +1,17 @@
+// NHR - Nahid Hasan Rayan
+// build.gradle: builds the small Android part that shows reminders on time
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'my.nhr'
+version = '1.0.0'
+
+android {
+  namespace "my.nhr.remind"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}

@@ -7,7 +7,8 @@ import type { Steps } from "../ports";
 export const steps: Steps = {
   async available() {
     if (!(await Pedometer.isAvailableAsync())) return false;
-    const perm = await Pedometer.requestPermissionsAsync();
+    const had = await Pedometer.getPermissionsAsync();
+    const perm = had.granted ? had : await Pedometer.requestPermissionsAsync();
     return perm.granted;
   },
   watch(onTotal) {

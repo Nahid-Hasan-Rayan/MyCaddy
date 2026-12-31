@@ -191,7 +191,10 @@ export function Conversation({ openLog }: { openLog: () => void }) {
   // NHR: one waiting start at most; a second request to listen replaces the first
   const later = (ms: number) => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void now.current.listen(), ms);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      void now.current.listen();
+    }, ms);
   };
 
   // NHR: send a reply through the outbox and rules gate, and return what may be said
@@ -745,14 +748,14 @@ export function Conversation({ openLog }: { openLog: () => void }) {
   };
   const look = () => {
     const mic = app.mic;
-    const mine = !!mic?.knowsName?.() && (lang === "en" || !live.current);
+    const mine = !!mic?.knowsName?.() && (lang === "en" || !live.current || !!mic.mixed?.());
     const should = mine && AppState.currentState === "active" && !hub.hold && s.onboarded && (live.current || s.voice.handsFree) && hub.status.get().phase !== "unavailable";
     keeper.current ??= new Keeper({
       free: () => now.current.free(),
       reopen: () => now.current.revive(false),
       restart: () => now.current.revive(true),
     });
-    keeper.current.look(Date.now(), { should, talking: app.talking.get() || taken.current, busy: busy.current, ready: !reviving.current });
+    keeper.current.look(Date.now(), { should, talking: app.talking.get(), busy: busy.current || taken.current, ready: !reviving.current, open: live.current ? !!stopMic.current || !!timer.current && !speaking.current : !["off", "keeps_stopping"].includes(hub.waiting.get()) });
   };
   // NHR: what the golfer can do about it, by what the phone says is wrong
   const troubleLine = (h: Heartbeat) => (h === "taken"
@@ -760,6 +763,8 @@ export function Conversation({ openLog }: { openLog: () => void }) {
     : ms ? "Mikrofon senyap. Semak Mic access di tetapan pantas telefon." : "The phone gives me only silence. Check Mic access in the quick settings.");
   // NHR: another microphone at once; when that did not help before, the engine is loaded afresh too, and the bar says what is wrong
   const reviving = useRef(false);
+  // NHR: counts up to wait for the name afresh, because a wait that has already ended cannot be woken
+  const [waits, setWaits] = useState(0);
   const revive = (full: boolean) => {
     reviving.current = true;
     smooth.note(`keeper: no sound, ${full ? "restarting the ears" : "opening the microphone again"}`);
@@ -770,7 +775,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       refreshed();
       if (h !== "sound" && deafNow.get()) put(troubleLine(h));
       if (live.current) later(100);
-      else hub.nudge.set(hub.nudge.get() + 1);
+      else setWaits((n) => n + 1);
     });
   };
   const free = () => {
@@ -994,7 +999,7 @@ export function Conversation({ openLog }: { openLog: () => void }) {
       hush();
       w.stop();
     };
-  }, [hub.live, hub.hold, s.voice.handsFree, s.caddyName, lang, s.onboarded]);
+  }, [hub.live, hub.hold, s.voice.handsFree, s.caddyName, lang, s.onboarded, waits]);
 
   if (!hub.open) return null;
   const retry = () => {

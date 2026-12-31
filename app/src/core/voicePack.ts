@@ -6,6 +6,21 @@ export type VoiceIndex = Record<string, [number, number, number?, number?]>;
 
 // NHR: "1,250" is one number
 const NUMBER: [RegExp, string][] = [[/(\d),(\d{3})\b/g, "$1$2"]];
+// NHR: "16:05" is said "4 oh 5 pm", and "2 January" is said "the second of January"
+const NTH = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth twenty-first twenty-second twenty-third twenty-fourth twenty-fifth twenty-sixth twenty-seventh twenty-eighth twenty-ninth thirtieth thirty-first".split(" ");
+const MONTH = "January|February|March|April|May|June|July|August|September|October|November|December";
+const TIME = /\b([01]?\d|2[0-3]):([0-5]\d)\b/g;
+const timeEn = (_: string, a: string, b: string): string => {
+  const h = Number(a), m = Number(b);
+  if (!m && h === 0) return "midnight";
+  if (!m && h === 12) return "noon";
+  return `${h % 12 || 12}${m ? (m < 10 ? ` oh ${m}` : ` ${m}`) : ""} ${h < 12 ? "a m" : "p m"}`;
+};
+const timeMs = (_: string, a: string, b: string): string => {
+  const h = Number(a), m = Number(b);
+  return `${h % 12 || 12}${m ? ` ${m} minit` : ""} ${h < 12 ? "pagi" : h < 14 ? "tengah hari" : h < 19 ? "petang" : "malam"}`;
+};
+const WHEN_EN: [RegExp, unknown][] = [[TIME, timeEn], [new RegExp(`\\b(\\d{1,2}) (${MONTH})\\b`, "g"), (_: string, d: string, m: string) => `the ${NTH[Number(d) - 1] ?? d} of ${m}`]];
 const UNIT: [RegExp, string][] = [
   [/(\d) ?m\b/g, "$1 metres"],
   [/(\d) ?yd\b/g, "$1 yards"],
@@ -30,7 +45,7 @@ const UNIT_MS: [RegExp, string][] = [
 // NHR: the languages the caddy's one voice speaks
 export type VoiceLang = "en" | "ms";
 // NHR: a reply as it should be said aloud: units and club names in full
-export const spokenText = (text: string, lang: VoiceLang = "en"): string => [...NUMBER, ...(lang === "ms" ? UNIT_MS : UNIT)].reduce((t, [re, to]) => t.replace(re, to), text).replace(/\s+/g, " ").trim();
+export const spokenText = (text: string, lang: VoiceLang = "en"): string => [...((lang === "ms" ? [[TIME, timeMs]] : WHEN_EN) as [RegExp, string][]), ...NUMBER, ...(lang === "ms" ? UNIT_MS : UNIT)].reduce((t, [re, to]) => t.replace(re, to), text).replace(/\s+/g, " ").trim();
 
 // NHR: the key of a piece: its words only
 export const pieceKey = (text: string): string => text.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -85,6 +100,8 @@ export function planVoice(text: string, index: VoiceIndex, lang: VoiceLang = "en
   const whole = pieceKey(spokenText(text, lang));
   if (!whole) return null;
   if (index[whole]) return [whole];
+  // NHR: what the golfer asked to be reminded of can be any words, so there, and only there, everyday words are put together one by one
+  const own = lang === "en" && /^(?:while you were away )?(?:here's your (?:reminder|alarm)|you have (?:one reminder|\d+ reminders)) /.test(whole);
   const out: string[] = [];
   const sentences = spokenText(text, lang).match(SENTENCE) ?? [];
   for (const [i, s] of sentences.entries()) {
@@ -108,7 +125,7 @@ export function planVoice(text: string, index: VoiceIndex, lang: VoiceLang = "en
         }
       }
       if (!n) {
-        const big = bigNumber(words[a]!.k, index, lang);
+        const big = bigNumber(words[a]!.k, index, lang) ?? (own && index[`w:${words[a]!.k}`] ? [`w:${words[a]!.k}`] : null);
         if (!big) return null;
         out.push(...big);
         n = 1;

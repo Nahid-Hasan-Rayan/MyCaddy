@@ -1,7 +1,7 @@
 // NHR - Nahid Hasan Rayan
 // online.ts: forecast, encyclopedia and open answers from the internet; off by default, the least possible is sent, every reply is checked
 import { z } from "zod";
-import { chatProblem, redact } from "../engine";
+import { chatProblem, numbersIn, redact } from "../engine";
 import { ChatRes, type ChatReq } from "../../../contracts/src/chat";
 import type { Net } from "./wording";
 
@@ -68,8 +68,8 @@ export function forecastText(f: Forecast, when: "now" | "tomorrow" | "sunset", l
   if (when === "sunset") {
     const [h, m] = (f.daily.sunset[0] ?? "").split("T")[1]?.split(":").map(Number) ?? [];
     if (h === undefined || m === undefined) return { text: ms ? "Saya tiada waktu matahari terbenam." : "I don't have the sunset time.", facts: [] };
-    const hm = `${h}.${String(m).padStart(2, "0")}`;
-    return { text: ms ? `Matahari terbenam pukul ${hm}.` : `Sunset is at ${hm}.`, facts: [Number(hm), h, m] };
+    const hm = `${h}:${String(m).padStart(2, "0")}`;
+    return { text: ms ? `Matahari terbenam pukul ${hm}.` : `Sunset is at ${hm}.`, facts: numbersIn(hm) };
   }
   if (when === "tomorrow") {
     const hi = r(f.daily.temperature_2m_max[1] ?? NaN), lo = r(f.daily.temperature_2m_min[1] ?? NaN), rain = r(f.daily.precipitation_probability_max[1] ?? NaN), code = f.daily.weather_code[1];
