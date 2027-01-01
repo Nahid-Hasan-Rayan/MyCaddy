@@ -402,6 +402,12 @@
     "line": 21
   },
   {
+    "tag": "A102",
+    "title": "@A102 uneven rounds give a wide range for the next one, worked by hand",
+    "file": "engine/test/gaps.test.ts",
+    "line": 31
+  },
+  {
     "tag": "A106",
     "title": "@A106 wind from ahead is a headwind, from the right pushes left",
     "file": "engine/test/simulate.test.ts",
@@ -1773,13 +1779,13 @@
     "tag": "M07",
     "title": "@M07 water short of the landing spot is still a risk, and mirrors the same water beyond it",
     "file": "engine/test/gaps.test.ts",
-    "line": 10
+    "line": 11
   },
   {
     "tag": "M07",
     "title": "@M07 very humid air feels hotter, by the published correction",
     "file": "engine/test/gaps.test.ts",
-    "line": 20
+    "line": 21
   },
   {
     "tag": "M08",

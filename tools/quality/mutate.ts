@@ -224,6 +224,11 @@ export const mutants: Mutant[] = [
   { file: "app/src/core/shot.ts", from: "side = dy * ex - dx * ey >= 0 ? 1 : -1", to: "side = dy * ex - dx * ey >= 0 ? -1 : 1", tests: ["app/test/shot.test"], why: "left and right of the middle swapped", app: true },
   { file: "engine/src/hazards.ts", from: "u1 < mean - 5 * sdAlong", to: "u1 < mean - 0 * sdAlong", tests: ["engine/test/gaps"], why: "water short of the landing spot is no risk" },
   { file: "engine/src/safety.ts", from: "hi += ((rh - 85) / 10)", to: "hi -= ((rh - 85) / 10)", tests: ["engine/test/gaps"], why: "very humid air feels cooler" },
+  { file: "engine/src/estimate.ts", from: "a + (b - m) ** 2", to: "a - (b - m) ** 2", tests: ["engine/test/gaps"], why: "uneven rounds give a narrow range" },
+  { file: "app/src/core/caddy.ts", from: "r(water.p * 100)", to: "r(water.p / 100)", tests: ["app/test/gaps"], why: "the chance of water under Why is always zero", app: true },
+  { file: "app/src/core/online.ts", from: "15 * 60_000", to: "15 / 60_000", tests: ["app/test/gaps"], why: "the forecast is fetched at every look", app: true },
+  { file: "app/src/screens/Caddy.tsx", from: 'ms0 ? "Batal"', to: 'ms ? "Batal"', tests: ["app/test/reminders"], why: "a Malay button on an English page", app: true },
+  { file: "app/src/core/sky.ts", from: `return kind === "siren" ? 'Saya rasa`, to: `return kind !== "siren" ? 'Saya rasa`, tests: ["app/test/gaps"], why: "thunder is called a siren in Malay", app: true },
 ];
 
 const vitest = (m: Mutant) => spawnSync("npx", ["vitest", "run", ...(m.app ? ["--config", "vitest.app.config.ts"] : []), ...m.tests], { encoding: "utf8", timeout: 120_000 }).status === 0;

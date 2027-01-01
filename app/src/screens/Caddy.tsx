@@ -28,6 +28,7 @@ export function Caddy() {
   const hub = useVoiceHub();
   useSignal(app.lines);
   const lines = app.outbox.transcript.slice(-12);
+  // NHR: the card for the caddie has its own language; everything else follows the app
   const ms = app.settings.caddieLang === "ms";
   const ms0 = app.settings.lang === "ms";
   const talk = app.outCtx().talk;
@@ -63,10 +64,10 @@ export function Caddy() {
         <Card key={x.id}>
           <Row style={{ justifyContent: "space-between" }}>
             <View style={{ flex: 1 }}>
-              <T weight="700">{x.hole !== null ? (ms ? `Lubang ${x.hole}` : `Hole ${x.hole}`) : `${new Date(x.at!).toDateString() === new Date().toDateString() ? "" : `${shortDay(x.at!, ms)}, `}${clock(x.at!)}`}</T>
-              <Small>{x.what || (x.kind === "timer" ? (ms ? "Pemasa" : "Timer") : x.kind === "alarm" ? (ms ? "Penggera" : "Alarm") : ms ? "Peringatan" : "Reminder")}</Small>
+              <T weight="700">{x.hole !== null ? (ms0 ? `Lubang ${x.hole}` : `Hole ${x.hole}`) : `${new Date(x.at!).toDateString() === new Date().toDateString() ? "" : `${shortDay(x.at!, ms0)}, `}${clock(x.at!)}`}</T>
+              <Small>{x.what || (x.kind === "timer" ? (ms0 ? "Pemasa" : "Timer") : x.kind === "alarm" ? (ms0 ? "Penggera" : "Alarm") : ms0 ? "Peringatan" : "Reminder")}</Small>
             </View>
-            <Button kind="ghost" title={ms ? "Batal" : "Cancel"} label={ms ? "Batalkan peringatan ini" : "Cancel this reminder"} onPress={() => void app.update((o) => ({ reminders: o.reminders.filter((y) => y.id !== x.id) }))} />
+            <Button kind="ghost" title={ms0 ? "Batal" : "Cancel"} label={ms0 ? "Batalkan peringatan ini" : "Cancel this reminder"} onPress={() => void app.update((o) => ({ reminders: o.reminders.filter((y) => y.id !== x.id) }))} />
           </Row>
         </Card>
       ))}
